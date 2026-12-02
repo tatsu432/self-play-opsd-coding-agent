@@ -862,27 +862,24 @@ const figure = (id, title, destination, variant, files, draw, opts = {}) => (
 
 
 function refinedMotivation(c) {
-  c.slide.background = {color:'111722'};
-  c.slide._slideObjects[0].options.color = 'F3F4F6';
-  const ink='F3F4F6', muted='C5CBD4', xs=[0.64,4.74,8.84], y=1.40, w=3.85;
+  const ink='1F2937', muted='64748B', xs=[0.64,4.74,8.84], y=1.40, w=3.85;
   function panel(x,title,sub,accent) {
-    c.shape('rect',x,y,w,5.60,'252B35',{border:'495362',weight:0.8});
-    c.shape('rect',x,y,w,0.065,accent);
+    c.shape('roundRect',x,y,w,5.60,'F8FAFC',{border:'CBD5E1',weight:0.9});
     c.text(title,x+0.23,y+0.22,w-0.46,0.40,{fontSize:22,bold:true,color:ink});
     c.text(sub,x+0.23,y+0.70,w-0.46,0.27,{fontSize:13,color:muted});
   }
-  function line(x1,y1,x2,y2,color='C5CBD4',arrow=false,width=1.5) {
+  function line(x1,y1,x2,y2,color='64748B',arrow=false,width=1.5) {
     c.line(x1,y1,x2,y2,color,width,{arrow,connector:true});
   }
   c.within('Absolute Zero',()=>{
     const x=xs[0]; panel(x,'Absolute Zero','2025  ·  Self-play','E69F00');
     for(const [dx,label] of [[0.31,'Proposer'],[2.32,'Solver']]){
-      c.shape('rect',x+dx,2.80,1.22,0.67,'313C4B',{border:'93A4BA',weight:1});
+      c.shape('roundRect',x+dx,2.80,1.22,0.67,'F1F8FC',{border:'0072B2',weight:1});
       c.text(label,x+dx,2.80,1.22,0.67,{fontSize:17,bold:true,color:ink,align:'center'});
     }
-    line(x+1.53,3.13,x+2.32,3.13,'C5CBD4',true);
+    line(x+1.53,3.13,x+2.32,3.13,'64748B',true);
     line(x+2.93,3.47,x+2.93,3.92); line(x+2.93,3.92,x+0.92,3.92);
-    line(x+0.92,3.92,x+0.92,3.47,'C5CBD4',true);
+    line(x+0.92,3.92,x+0.92,3.47,'64748B',true);
     c.text('Difficulty reward',x+0.35,4.17,3.15,0.36,{fontSize:18,bold:true,color:ink,align:'center'});
     c.text('Generates adaptive training tasks.',x+0.24,5.08,3.40,0.34,{fontSize:15,color:ink});
     c.text('Difficulty is an imperfect proxy\nfor training utility.',x+0.24,5.60,3.40,0.64,
@@ -891,10 +888,10 @@ function refinedMotivation(c) {
   c.within('CompassPlay',()=>{
     const x=xs[1]; panel(x,'CompassPlay','2026  ·  Gradient alignment','0072B2');
     const ox=x+0.62,oy=4.25;
-    line(ox,oy,ox,2.71,'6B7788'); line(ox,oy,x+3.30,oy,'6B7788');
-    line(ox,oy,x+2.49,2.93,'3B82F6',true,3); line(ox,oy,x+2.95,3.49,'21BD83',true,3);
-    c.text('reference',x+2.25,2.55,1.22,0.28,{fontSize:13,bold:true,color:'75A7FF'});
-    c.text('candidate',x+2.39,3.16,1.18,0.28,{fontSize:13,bold:true,color:'4AE0A8'});
+    line(ox,oy,ox,2.71,'94A3B8'); line(ox,oy,x+3.30,oy,'94A3B8');
+    line(ox,oy,x+2.49,2.93,'0072B2',true,3); line(ox,oy,x+2.95,3.49,'009E73',true,3);
+    c.text('reference',x+2.25,2.55,1.22,0.28,{fontSize:13,bold:true,color:'0072B2'});
+    c.text('candidate',x+2.39,3.16,1.18,0.28,{fontSize:13,bold:true,color:'009E73'});
     c.text('CE gradient alignment',x+0.25,4.45,3.35,0.35,{fontSize:17,bold:true,color:ink,align:'center'});
     c.text('Rewards useful gradient directions.',x+0.24,5.08,3.40,0.34,{fontSize:15,color:ink});
     c.text('Our study scores RL and hybrid\ncandidate gradients.',x+0.24,5.60,3.40,0.64,
@@ -904,9 +901,9 @@ function refinedMotivation(c) {
     const x=xs[2]; panel(x,'SDAR','2026  ·  Gated OPSD','009E73');
     for(let i=0;i<6;i++){
       const xx=x+0.32+i*0.54, h=[0.22,0.46,0.32,0.18,0.52,0.28][i];
-      c.shape('rect',xx,2.83,0.40,0.48,'394655',{border:'91A3B9',weight:1});
+      c.shape('roundRect',xx,2.83,0.40,0.48,'F1F5F9',{border:'94A3B8',weight:1});
       line(xx+0.20,3.37,xx+0.20,3.63,'8997A9');
-      c.shape('rect',xx,4.17-h,0.40,h,i===1||i===4?'21BD83':'64748B');
+      c.shape('roundRect',xx,4.17-h,0.40,h,i===1||i===4?'009E73':'CBD5E1');
     }
     c.text('Token-level guidance',x+0.25,4.45,3.35,0.35,{fontSize:17,bold:true,color:ink,align:'center'});
     c.text('Adds gated teacher feedback.',x+0.24,5.08,3.40,0.34,{fontSize:15,color:ink});
@@ -983,7 +980,7 @@ function simpleObjectives(c) {
 const library = [
   figure('3C', 'Gradient-guided self-play with gated OPSD', 3, 'simple white', [sources.methods, sources.report], simpleMethod, {framework: true}),
   figure('4D', 'Student objective and proposer reward', 3, 'simple white', [sources.methods, sources.design], simpleObjectives),
-  figure('1B', 'From self-play to gated distillation', 2, 'refined dark', [...papers, sources.methods], refinedMotivation),
+  figure('1B', 'From self-play to gated distillation', 2, 'refined white', [...papers, sources.methods], refinedMotivation),
   figure('1', 'Three ideas behind gradient-guided self-play', 2, 'compact', [...papers, sources.methods],
     relatedWork, {subtitle: 'Executable feedback, task valuation, and privileged guidance'}),
   figure('2', 'Why group-relative RL gradients vanish', 2, 'compact', [sources.methods, sources.examples],
