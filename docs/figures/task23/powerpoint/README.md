@@ -1,7 +1,7 @@
 # Editable research figures
 
 - [Figure library](editable_research_figures.pptx) has 22 pages covering motivation, methods, primary accuracy, mechanisms, inference budget, transfer, and development curves.
-- [Presentation panels](editable_presentation_panels.pptx) has three ready-to-copy layouts for methodology, results, and discussion.
+- [Presentation panels](editable_presentation_panels.pptx) has four ready-to-copy layouts, including a side-by-side inference budget comparison.
 - [Manifest](manifest.json) maps figure IDs to page numbers, sources, axes, and editing instructions.
 
 Select a named panel in PowerPoint's Selection Pane to copy it as a group. Ungroup to edit individual plot marks, labels, axes, or connectors. Native tables are individually selectable. For a data change that affects several marks, update the source and regenerate.

@@ -780,9 +780,31 @@
     ],
     "editable_presentation_panels.pptx": [
       {
+        "id": "D",
+        "title": "Repair accuracy at two inference budgets",
+        "page": 1,
+        "intended_destination": 5,
+        "variant": "side-by-side",
+        "source_files": [
+          "../sensitivity.csv",
+          "../statistics.json",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects."
+        ]
+      },
+      {
         "id": "A",
         "title": "Methodology",
-        "page": 1,
+        "page": 2,
         "intended_destination": 3,
         "variant": "combined",
         "source_files": [
@@ -807,7 +829,7 @@
       {
         "id": "B",
         "title": "Main results",
-        "page": 2,
+        "page": 3,
         "intended_destination": 4,
         "variant": "combined",
         "source_files": [
@@ -854,7 +876,7 @@
       {
         "id": "C",
         "title": "Inference budget and transfer",
-        "page": 3,
+        "page": 4,
         "intended_destination": 5,
         "variant": "combined",
         "source_files": [

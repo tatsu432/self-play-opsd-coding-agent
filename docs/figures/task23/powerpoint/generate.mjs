@@ -1054,7 +1054,57 @@ const library = [
     (c) => development(c, true)),
 ];
 
+
+function budgetAccuracyComparison(canvas) {
+  const panelWidth = 5.69;
+  const leftPositions = [0.65, 7.00];
+  const rowTop = 2.02;
+  const rowHeight = 0.58;
+  const plotWidth = 3.88;
+  const maximum = 60;
+  const labelColors = {Initial:'BFC5CD', Control:'64748B', A:'E69F00', B:'009E73', C:'0072B2', D:'8B5CF6'};
+
+  ['original', 'relaxed'].forEach((mode, panelIndex) => canvas.within(
+    mode === 'original' ? '4,096 tokens per turn' : '6,144 tokens per turn', () => {
+      const x = leftPositions[panelIndex];
+      const dataColumn = x + 1.05;
+      const bottom = rowTop + 6 * rowHeight + 0.07;
+      const chartScale = [dataColumn, plotWidth, 0, maximum];
+      const budget = data.budget[mode];
+      canvas.text(budget.cap.toLocaleString('en-US') + ' tokens / turn', x, 1.35,
+        panelWidth, 0.36, {fontSize:20, bold:true});
+      [0, 20, 40, 60].forEach((tick) => {
+        const tx = dataColumn + plotWidth * tick / maximum;
+        const grid = canvas.line(tx, rowTop - 0.10, tx, bottom, tick ? colors.grid : colors.gray, 0.7,
+          {id:mode + ' grid ' + tick});
+        canvas.record(grid, tick, chartScale, false, 'left');
+        canvas.text(String(tick) + '%', tx - 0.24, bottom + 0.08, 0.48, 0.22,
+          {fontSize:11, color:colors.gray, align:'center'});
+      });
+      methods.forEach((method, i) => {
+        const y = rowTop + i * rowHeight;
+        const value = budget.means[method];
+        canvas.text(method, x, y, 0.95, 0.32, {fontSize:15, bold:true});
+        const bar = canvas.shape('roundRect', dataColumn, y, plotWidth * value / maximum, 0.30,
+          labelColors[method], {id:mode + ' ' + method + ' bar'});
+        canvas.record(bar, 0, chartScale, false, 'left');
+        canvas.record(bar, value, chartScale, false, 'right');
+        const label = pct(value, 2);
+        const box = canvas.text(label, dataColumn + plotWidth + 0.12, y, 0.67, 0.30,
+          {fontSize:13, bold:true, align:'right', id:mode + ' ' + method + ' value'});
+        canvas.checkText(box, label);
+      });
+      const label = 'B − Control   ' + signed(budget.contrast) + ' pp';
+      const box = canvas.text(label, x, 6.27, panelWidth, 0.35,
+        {fontSize:17, bold:true, color:colors.B});
+      canvas.checkText(box, label);
+    }
+  ));
+  note(canvas, 'Mean accuracy across two seeds · 64 held-out repair tasks · Same checkpoints and tasks', 6.94);
+}
+
 const panels = [
+  figure('D', 'Repair accuracy at two inference budgets', 5, 'side-by-side', [sources.budget, sources.stats, sources.report], budgetAccuracyComparison),
   figure('A', 'Methodology', 3, 'combined', [sources.methods, sources.design, sources.report],
     combinedMethod, {native_tables: 1, framework: true}),
   figure('B', 'Main results', 4, 'combined', [sources.main, sources.contrasts, sources.stats, sources.report],
