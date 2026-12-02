@@ -30,9 +30,52 @@
   "decks": {
     "editable_research_figures.pptx": [
       {
+        "id": "3C",
+        "title": "Gradient-guided self-play with gated OPSD",
+        "page": 1,
+        "intended_destination": 3,
+        "variant": "simple white",
+        "source_files": [
+          "../../../methods.md",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": true,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "connectors and arrowheads"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects."
+        ]
+      },
+      {
+        "id": "4D",
+        "title": "Student objective and proposer reward",
+        "page": 2,
+        "intended_destination": 3,
+        "variant": "simple white",
+        "source_files": [
+          "../../../methods.md",
+          "../table-1-design.csv"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects."
+        ]
+      },
+      {
         "id": "1B",
         "title": "From self-play to gated distillation",
-        "page": 1,
+        "page": 3,
         "intended_destination": 2,
         "variant": "refined dark",
         "source_files": [
@@ -55,7 +98,7 @@
       {
         "id": "1",
         "title": "Three ideas behind gradient-guided self-play",
-        "page": 2,
+        "page": 4,
         "intended_destination": 2,
         "variant": "compact",
         "source_files": [
@@ -78,7 +121,7 @@
       {
         "id": "2",
         "title": "Why group-relative RL gradients vanish",
-        "page": 3,
+        "page": 5,
         "intended_destination": 2,
         "variant": "compact",
         "source_files": [
@@ -99,7 +142,7 @@
       {
         "id": "3A",
         "title": "Proposer, student, teacher, and verifier",
-        "page": 4,
+        "page": 6,
         "intended_destination": 3,
         "variant": "compact",
         "source_files": [
@@ -121,7 +164,7 @@
       {
         "id": "3B",
         "title": "Training and proposer reward pathways",
-        "page": 5,
+        "page": 7,
         "intended_destination": "Q&A",
         "variant": "detailed",
         "source_files": [
@@ -143,7 +186,7 @@
       {
         "id": "4A",
         "title": "Experimental configurations",
-        "page": 6,
+        "page": 8,
         "intended_destination": 3,
         "variant": "table",
         "source_files": [
@@ -166,7 +209,7 @@
       {
         "id": "4B",
         "title": "What changes between methods",
-        "page": 7,
+        "page": 9,
         "intended_destination": 3,
         "variant": "progression",
         "source_files": [
@@ -187,7 +230,7 @@
       {
         "id": "4C",
         "title": "Objectives, token weights, and proposer scores",
-        "page": 8,
+        "page": 10,
         "intended_destination": "Q&A",
         "variant": "equations",
         "source_files": [
@@ -208,7 +251,7 @@
       {
         "id": "5A",
         "title": "Primary held-out repair accuracy",
-        "page": 9,
+        "page": 11,
         "intended_destination": 4,
         "variant": "full",
         "source_files": [
@@ -246,7 +289,7 @@
       {
         "id": "5B",
         "title": "Held-out repair accuracy",
-        "page": 10,
+        "page": 12,
         "intended_destination": 4,
         "variant": "half-slide",
         "source_files": [
@@ -281,7 +324,7 @@
       {
         "id": "6",
         "title": "Paired held-out accuracy contrasts",
-        "page": 11,
+        "page": 13,
         "intended_destination": "Q&A",
         "variant": "forest plot",
         "source_files": [
@@ -316,7 +359,7 @@
       {
         "id": "7A",
         "title": "Gated OPSD recovers candidate gradients",
-        "page": 12,
+        "page": 14,
         "intended_destination": 4,
         "variant": "headline",
         "source_files": [
@@ -351,7 +394,7 @@
       {
         "id": "7B",
         "title": "Candidate gradient sparsity by rollout outcome",
-        "page": 13,
+        "page": 15,
         "intended_destination": "Q&A",
         "variant": "detailed",
         "source_files": [
@@ -388,7 +431,7 @@
       {
         "id": "8",
         "title": "Gating changes token weights and gradient strength",
-        "page": 14,
+        "page": 16,
         "intended_destination": 5,
         "variant": "two panels",
         "source_files": [
@@ -448,7 +491,7 @@
       {
         "id": "9A",
         "title": "Gated OPSD’s advantage narrows at a higher cap",
-        "page": 15,
+        "page": 17,
         "intended_destination": 5,
         "variant": "compact",
         "source_files": [
@@ -483,7 +526,7 @@
       {
         "id": "9B",
         "title": "Results at both inference budgets",
-        "page": 16,
+        "page": 18,
         "intended_destination": "Q&A",
         "variant": "detailed",
         "source_files": [
@@ -521,7 +564,7 @@
       {
         "id": "10A",
         "title": "Transfer depends on the task shift",
-        "page": 17,
+        "page": 19,
         "intended_destination": 5,
         "variant": "compact",
         "source_files": [
@@ -568,7 +611,7 @@
       {
         "id": "10B",
         "title": "Independent repair transfer by seed",
-        "page": 18,
+        "page": 20,
         "intended_destination": "Q&A",
         "variant": "detailed",
         "source_files": [
@@ -615,7 +658,7 @@
       {
         "id": "11A",
         "title": "Development repair accuracy over training",
-        "page": 19,
+        "page": 21,
         "intended_destination": "Q&A",
         "variant": "mean",
         "source_files": [
@@ -664,7 +707,7 @@
       {
         "id": "11B",
         "title": "Development outcomes across seeds",
-        "page": 20,
+        "page": 22,
         "intended_destination": "Q&A",
         "variant": "by seed",
         "source_files": [

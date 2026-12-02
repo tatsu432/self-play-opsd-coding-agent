@@ -915,7 +915,74 @@ function refinedMotivation(c) {
   });
 }
 
+
+function simpleMethod(c) {
+  const ink='1F2937', blue='0072B2', green='009E73', orange='C77700', gray='64748B';
+  function node(x,y,w,h,title,detail,color,bg) {
+    c.shape('roundRect',x,y,w,h,bg,{border:color,weight:1.5, radius:0.12});
+    c.text(title,x+0.12,y+0.13,w-0.24,0.34,{fontSize:19,bold:true,color:ink,align:'center'});
+    c.text(detail,x+0.12,y+0.56,w-0.24,0.28,{fontSize:13,color:ink,align:'center'});
+  }
+  function arrow(x1,y1,x2,y2,color=gray,dash) {
+    c.line(x1,y1,x2,y2,color,1.55,{arrow:true,dash,connector:true});
+  }
+  c.within('Repair and training loop',()=>{
+    node(0.71,1.66,2.45,1.05,'Correct program','Training parent',gray,'F6F8FB');
+    node(0.71,3.22,2.45,1.05,'Proposer','Introduces a bug',blue,'F1F8FC');
+    node(4.08,3.22,2.45,1.05,'Student','4 repair trajectories',blue,'F1F8FC');
+    node(7.45,3.22,2.45,1.05,'Verifier','Binary reward',orange,'FFF8ED');
+    node(4.08,1.66,2.45,1.05,'Self-teacher','Correct repair',green,'EFF9F5');
+    node(4.08,5.07,3.15,1.05,'Student objective','Dr. GRPO + optional OPSD',gray,'F6F8FB');
+    node(0.71,5.07,2.45,1.05,'Proposer reward','Difficulty or alignment',gray,'F6F8FB');
+    node(10.37,3.22,2.18,1.05,'Shared LoRA','Proposer + student',gray,'F6F8FB');
+    arrow(1.94,2.71,1.94,3.22); arrow(3.16,3.745,4.08,3.745);
+    arrow(6.53,3.745,7.45,3.745); arrow(3.16,2.18,4.08,2.18,green,'dash');
+    arrow(5.30,3.22,5.30,2.71,gray);
+    c.line(6.53,2.18,7.02,2.18,green,1.4,{dash:'dash',connector:true});
+    c.line(7.02,2.18,7.02,5.07,green,1.4,{dash:'dash',arrow:true,connector:true});
+    c.text('token scores',7.12,2.78,1.05,0.21,{fontSize:11,color:green});
+    arrow(5.30,4.27,5.30,5.07);
+    arrow(8.67,4.27,8.67,5.58,orange); arrow(8.67,5.58,7.23,5.58,orange);
+    arrow(4.08,5.59,3.16,5.59); arrow(1.94,5.07,1.94,4.27);
+
+    c.text('Buggy code',3.18,3.38,0.85,0.18,{fontSize:10,color:gray,align:'center'});
+    c.text('Training only',5.53,1.39,1.15,0.20,{fontSize:11,color:green,align:'center'});
+  });
+  c.within('Methodology caption',()=>{
+    c.text('Teacher scores the student’s sampled tokens using the correct repair.',
+      0.72,6.62,11.90,0.25,{fontSize:13,color:gray});
+  });
+}
+
+function simpleObjectives(c) {
+  const ink='1F2937', gray='64748B', blue='0072B2', green='009E73';
+  function box(x,y,w,h,heading,sub,color,bg) {
+    c.shape('roundRect',x,y,w,h,bg,{border:color,weight:1.5});
+    c.text(heading,x+0.12,y+0.12,w-0.24,0.34,{fontSize:18,bold:true,color:ink,align:'center'});
+    c.text(sub,x+0.10,y+0.55,w-0.20,0.25,{fontSize:13,color:ink,align:'center'});
+  }
+  c.within('Candidate gradient comparison',()=>{
+    c.text('Student objective',0.80,1.55,4.0,0.32,{fontSize:18,bold:true,color:ink});
+    box(0.80,2.04,3.65,1.07,'Dr. GRPO + gated OPSD','Methods B, C and D',blue,'F1F8FC');
+    c.text('Proposer reward',5.17,1.55,4.0,0.32,{fontSize:18,bold:true,color:ink});
+    box(5.17,2.04,3.14,1.07,'Difficulty','Method B',gray,'F6F8FB');
+    box(5.17,3.49,3.14,1.07,'RL gradient','Method C',blue,'F1F8FC');
+    box(5.17,4.94,3.14,1.07,'RL + gated OPSD','Method D',green,'EFF9F5');
+    box(9.25,4.21,3.23,1.07,'Reference gradient','Training repair examples',gray,'F6F8FB');
+    for(const yy of [4.025,5.475]){
+      c.line(8.31,yy,8.75,yy,gray,1.4,{connector:true});
+      c.line(8.75,yy,8.75,4.745,gray,1.4,{connector:true});
+    }
+    c.line(8.75,4.745,9.25,4.745,gray,1.4,{connector:true});
+    c.text('cosine',8.43,3.58,0.84,0.25,{fontSize:12,color:gray,align:'center'});
+    c.line(4.45,2.57,5.17,2.57,gray,1.4,{arrow:true,connector:true});
+    c.text('Same reference direction for C and D',5.20,6.43,7.14,0.29,{fontSize:14,color:gray});
+  });
+}
+
 const library = [
+  figure('3C', 'Gradient-guided self-play with gated OPSD', 3, 'simple white', [sources.methods, sources.report], simpleMethod, {framework: true}),
+  figure('4D', 'Student objective and proposer reward', 3, 'simple white', [sources.methods, sources.design], simpleObjectives),
   figure('1B', 'From self-play to gated distillation', 2, 'refined dark', [...papers, sources.methods], refinedMotivation),
   figure('1', 'Three ideas behind gradient-guided self-play', 2, 'compact', [...papers, sources.methods],
     relatedWork, {subtitle: 'Executable feedback, task valuation, and privileged guidance'}),
