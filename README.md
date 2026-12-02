@@ -124,6 +124,7 @@ fixed-curriculum GRPO baseline.
 
 - [Report-ready results and discussion](docs/report/task23-results-and-discussion.md)
 - [Five-minute presentation outline](docs/report/task23-presentation.md)
+- [Editable PowerPoint figures and panels](docs/figures/task23/powerpoint/README.md)
 - [Methods and objective definitions](docs/methods.md)
 - [Results, figures, tables, and underlying aggregate statistics](docs/figures/task23/)
 - [Execution, accounting, and reproducibility](docs/investigations/task23-status.md)

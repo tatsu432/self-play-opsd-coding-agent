@@ -1,0 +1,12 @@
+{
+  "name": "selfplay-task24-figures",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node generate.mjs",
+    "check": "python3 validate.py check ."
+  },
+  "dependencies": {
+    "pptxgenjs": "4.0.1"
+  }
+}

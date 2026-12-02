@@ -1,0 +1,849 @@
+{
+  "study_source_commit": "4ffe92fb94711388f880e5462eca2cce23b1ad16",
+  "data_reconciliation": "The verified numerical values match the requested display precision.",
+  "canvas_inches": [
+    13.333333333333334,
+    7.5
+  ],
+  "font": "Arial",
+  "method_colors": {
+    "Initial": "#BFC5CD",
+    "Control": "#64748B",
+    "A": "#E69F00",
+    "B": "#009E73",
+    "C": "#0072B2",
+    "D": "#8B5CF6"
+  },
+  "source_sha256": {
+    "../../../methods.md": "28b596be3bea430190ebbae20fb6f4a5dce50567b939fbd1a47f8abc7f47ca11",
+    "../../../report/task23-results-and-discussion.md": "bff024197319a609251f07770b13edf712448023d4d799fd12c95fe8e4f45f9b",
+    "../../../report/task23-presentation.md": "a800dc08b08100f68749924608a3d81e0ebf5c722422289b627655e49c77b491",
+    "../statistics.json": "d6fe1b731998e44f88e667b37cbdd4265cabca7141a5aa3e347a54d735e9474e",
+    "../table-1-design.csv": "dd7ed888255912766c971b8508b5807384fd43acbc44f889e6c55b9c3f8182d0",
+    "../table-2-main.csv": "fdadcefd6b112ebc51d0e1a48c4415a86be5b36827b46f4d49d2f2c7afa5975e",
+    "../table-3-contrasts.csv": "fff9c4ebb2bc3ecc1c99939facab301a8be7ea674ebe03621223b18e15220687",
+    "../table-4-mechanisms.csv": "8b85c591aa59eab5fa05e8f529c36b98aeb71d891a4f24659a38da7bb83cc226",
+    "../sensitivity.csv": "1c70d1ee7c74b196641552dd7d4d02e703852194f104e38612e500136156b214",
+    "../independent-transfer.csv": "93dcaadba2fcf578c2f66f6d4f2c50b86e52b08017d54ccc73211188101547d1",
+    "illustrations.json": "1e49ebe0dec6b043dedffd441b4b6dce9159d34f1d06f75d075449826ac5caef"
+  },
+  "decks": {
+    "editable_research_figures.pptx": [
+      {
+        "id": "1",
+        "title": "Three ideas behind gradient-guided self-play",
+        "page": 1,
+        "intended_destination": 2,
+        "variant": "compact",
+        "source_files": [
+          "https://arxiv.org/abs/2505.03335",
+          "https://arxiv.org/abs/2609.32228",
+          "https://arxiv.org/abs/2605.15155",
+          "../../../methods.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects."
+        ]
+      },
+      {
+        "id": "2",
+        "title": "Why group-relative RL gradients vanish",
+        "page": 2,
+        "intended_destination": 2,
+        "variant": "compact",
+        "source_files": [
+          "../../../methods.md",
+          "illustrations.json"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects."
+        ]
+      },
+      {
+        "id": "3A",
+        "title": "Proposer, student, teacher, and verifier",
+        "page": 3,
+        "intended_destination": 3,
+        "variant": "compact",
+        "source_files": [
+          "../../../methods.md",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": true,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "connectors and arrowheads"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects."
+        ]
+      },
+      {
+        "id": "3B",
+        "title": "Training and proposer reward pathways",
+        "page": 4,
+        "intended_destination": "Q&A",
+        "variant": "detailed",
+        "source_files": [
+          "../../../methods.md",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": true,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "connectors and arrowheads"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects."
+        ]
+      },
+      {
+        "id": "4A",
+        "title": "Experimental configurations",
+        "page": 5,
+        "intended_destination": 3,
+        "variant": "table",
+        "source_files": [
+          "../table-1-design.csv",
+          "../../../methods.md"
+        ],
+        "native_tables": 1,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "tables"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Select the native table directly to edit individual cells."
+        ]
+      },
+      {
+        "id": "4B",
+        "title": "What changes between methods",
+        "page": 6,
+        "intended_destination": 3,
+        "variant": "progression",
+        "source_files": [
+          "../table-1-design.csv",
+          "../../../methods.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects."
+        ]
+      },
+      {
+        "id": "4C",
+        "title": "Objectives, token weights, and proposer scores",
+        "page": 7,
+        "intended_destination": "Q&A",
+        "variant": "equations",
+        "source_files": [
+          "../table-1-design.csv",
+          "../../../methods.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects."
+        ]
+      },
+      {
+        "id": "5A",
+        "title": "Primary held-out repair accuracy",
+        "page": 8,
+        "intended_destination": 4,
+        "variant": "full",
+        "source_files": [
+          "../table-2-main.csv",
+          "../table-3-contrasts.csv"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Primary": {
+            "low": 0,
+            "high": 60,
+            "ticks": [
+              0,
+              10,
+              20,
+              30,
+              40,
+              50,
+              60
+            ]
+          }
+        }
+      },
+      {
+        "id": "5B",
+        "title": "Held-out repair accuracy",
+        "page": 9,
+        "intended_destination": 4,
+        "variant": "half-slide",
+        "source_files": [
+          "../table-2-main.csv",
+          "../table-3-contrasts.csv"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Primary": {
+            "low": 0,
+            "high": 60,
+            "ticks": [
+              0,
+              20,
+              40,
+              60
+            ]
+          }
+        }
+      },
+      {
+        "id": "6",
+        "title": "Paired held-out accuracy contrasts",
+        "page": 10,
+        "intended_destination": "Q&A",
+        "variant": "forest plot",
+        "source_files": [
+          "../table-3-contrasts.csv",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Forest": {
+            "low": -12,
+            "high": 24,
+            "ticks": [
+              -10,
+              0,
+              10,
+              20
+            ]
+          }
+        }
+      },
+      {
+        "id": "7A",
+        "title": "Gated OPSD recovers candidate gradients",
+        "page": 11,
+        "intended_destination": 4,
+        "variant": "headline",
+        "source_files": [
+          "../statistics.json",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Sparsity": {
+            "low": 0,
+            "high": 75,
+            "ticks": [
+              0,
+              25,
+              50,
+              75
+            ]
+          }
+        }
+      },
+      {
+        "id": "7B",
+        "title": "Candidate gradient sparsity by rollout outcome",
+        "page": 12,
+        "intended_destination": "Q&A",
+        "variant": "detailed",
+        "source_files": [
+          "../statistics.json",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 1,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "tables",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Select the native table directly to edit individual cells.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Sparsity": {
+            "low": 0,
+            "high": 75,
+            "ticks": [
+              0,
+              25,
+              50,
+              75
+            ]
+          }
+        }
+      },
+      {
+        "id": "8",
+        "title": "Gating changes token weights and gradient strength",
+        "page": 13,
+        "intended_destination": 5,
+        "variant": "two panels",
+        "source_files": [
+          "illustrations.json",
+          "../table-4-mechanisms.csv",
+          "../../../methods.md",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Gate weight": {
+            "low": 0,
+            "high": 1,
+            "ticks": [
+              0,
+              0.25,
+              0.5,
+              0.75,
+              1
+            ]
+          },
+          "Gate gap": {
+            "low": -5,
+            "high": 5,
+            "ticks": [
+              -5,
+              -2.5,
+              0,
+              2.5,
+              5
+            ]
+          },
+          "Gradient ratios": {
+            "low": 0,
+            "high": 1,
+            "ticks": [
+              0,
+              0.25,
+              0.5,
+              0.75,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "id": "9A",
+        "title": "Gated OPSD’s advantage narrows at a higher cap",
+        "page": 14,
+        "intended_destination": 5,
+        "variant": "compact",
+        "source_files": [
+          "../sensitivity.csv",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Budget contrast": {
+            "low": 0,
+            "high": 12,
+            "ticks": [
+              0,
+              4,
+              8,
+              12
+            ]
+          }
+        }
+      },
+      {
+        "id": "9B",
+        "title": "Results at both inference budgets",
+        "page": 15,
+        "intended_destination": "Q&A",
+        "variant": "detailed",
+        "source_files": [
+          "../sensitivity.csv",
+          "../statistics.json",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 1,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "tables",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Select the native table directly to edit individual cells.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Budget contrast": {
+            "low": 0,
+            "high": 12,
+            "ticks": [
+              0,
+              4,
+              8,
+              12
+            ]
+          }
+        }
+      },
+      {
+        "id": "10A",
+        "title": "Transfer depends on the task shift",
+        "page": 16,
+        "intended_destination": 5,
+        "variant": "compact",
+        "source_files": [
+          "../independent-transfer.csv",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Source shift": {
+            "low": 0,
+            "high": 100,
+            "ticks": [
+              0,
+              25,
+              50,
+              75,
+              100
+            ]
+          },
+          "Complexity shift": {
+            "low": 0,
+            "high": 100,
+            "ticks": [
+              0,
+              25,
+              50,
+              75,
+              100
+            ]
+          }
+        }
+      },
+      {
+        "id": "10B",
+        "title": "Independent repair transfer by seed",
+        "page": 17,
+        "intended_destination": "Q&A",
+        "variant": "detailed",
+        "source_files": [
+          "../independent-transfer.csv",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Source shift": {
+            "low": 0,
+            "high": 100,
+            "ticks": [
+              0,
+              25,
+              50,
+              75,
+              100
+            ]
+          },
+          "Complexity shift": {
+            "low": 0,
+            "high": 100,
+            "ticks": [
+              0,
+              25,
+              50,
+              75,
+              100
+            ]
+          }
+        }
+      },
+      {
+        "id": "11A",
+        "title": "Development repair accuracy over training",
+        "page": 18,
+        "intended_destination": "Q&A",
+        "variant": "mean",
+        "source_files": [
+          "../statistics.json",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Development accuracy mean": {
+            "low": 0,
+            "high": 75,
+            "ticks": [
+              0,
+              15,
+              30,
+              45,
+              60,
+              75
+            ]
+          },
+          "Episodes mean": {
+            "low": 0,
+            "high": 512,
+            "ticks": [
+              0,
+              64,
+              128,
+              256,
+              384,
+              512
+            ]
+          }
+        }
+      },
+      {
+        "id": "11B",
+        "title": "Development outcomes across seeds",
+        "page": 19,
+        "intended_destination": "Q&A",
+        "variant": "by seed",
+        "source_files": [
+          "../statistics.json",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Development accuracy 2026": {
+            "low": 0,
+            "high": 75,
+            "ticks": [
+              0,
+              15,
+              30,
+              45,
+              60,
+              75
+            ]
+          },
+          "Episodes 2026": {
+            "low": 0,
+            "high": 512,
+            "ticks": [
+              0,
+              64,
+              128,
+              256,
+              384,
+              512
+            ]
+          },
+          "Development accuracy 2027": {
+            "low": 0,
+            "high": 75,
+            "ticks": [
+              0,
+              15,
+              30,
+              45,
+              60,
+              75
+            ]
+          },
+          "Episodes 2027": {
+            "low": 0,
+            "high": 512,
+            "ticks": [
+              0,
+              64,
+              128,
+              256,
+              384,
+              512
+            ]
+          }
+        }
+      }
+    ],
+    "editable_presentation_panels.pptx": [
+      {
+        "id": "A",
+        "title": "Methodology",
+        "page": 1,
+        "intended_destination": 3,
+        "variant": "combined",
+        "source_files": [
+          "../../../methods.md",
+          "../table-1-design.csv",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 1,
+        "framework": true,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "connectors and arrowheads",
+          "tables"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Select the native table directly to edit individual cells."
+        ]
+      },
+      {
+        "id": "B",
+        "title": "Main results",
+        "page": 2,
+        "intended_destination": 4,
+        "variant": "combined",
+        "source_files": [
+          "../table-2-main.csv",
+          "../table-3-contrasts.csv",
+          "../statistics.json",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Primary": {
+            "low": 0,
+            "high": 60,
+            "ticks": [
+              0,
+              20,
+              40,
+              60
+            ]
+          },
+          "Sparsity": {
+            "low": 0,
+            "high": 75,
+            "ticks": [
+              0,
+              25,
+              50,
+              75
+            ]
+          }
+        }
+      },
+      {
+        "id": "C",
+        "title": "Inference budget and transfer",
+        "page": 3,
+        "intended_destination": 5,
+        "variant": "combined",
+        "source_files": [
+          "../sensitivity.csv",
+          "../independent-transfer.csv",
+          "../table-4-mechanisms.csv",
+          "../../../report/task23-results-and-discussion.md"
+        ],
+        "native_tables": 0,
+        "framework": false,
+        "native_objects": [
+          "editable text",
+          "shapes and lines",
+          "groups",
+          "shape-based charts"
+        ],
+        "editing": [
+          "Select a named group in PowerPoint’s Selection Pane to copy it or ungroup to edit its objects.",
+          "Move marks and labels as shapes or regenerate from the source data."
+        ],
+        "axes": {
+          "Budget contrast": {
+            "low": 0,
+            "high": 12,
+            "ticks": [
+              0,
+              4,
+              8,
+              12
+            ]
+          },
+          "Source shift": {
+            "low": 0,
+            "high": 100,
+            "ticks": [
+              0,
+              25,
+              50,
+              75,
+              100
+            ]
+          },
+          "Complexity shift": {
+            "low": 0,
+            "high": 100,
+            "ticks": [
+              0,
+              25,
+              50,
+              75,
+              100
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

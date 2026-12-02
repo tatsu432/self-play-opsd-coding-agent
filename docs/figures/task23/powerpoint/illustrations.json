@@ -1,0 +1,11 @@
+{
+  "dr_grpo_examples": {
+    "mixed": [0, 1, 0, 1],
+    "all_failed": [0, 0, 0, 0]
+  },
+  "gate_plot": {
+    "min_log_probability_gap": -5,
+    "max_log_probability_gap": 5,
+    "step": 0.25
+  }
+}
