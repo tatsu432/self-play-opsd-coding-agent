@@ -1,6 +1,6 @@
 # Editable research figures
 
-- [Figure library](editable_research_figures.pptx) has 19 pages covering motivation, methods, primary accuracy, mechanisms, inference budget, transfer, and development curves.
+- [Figure library](editable_research_figures.pptx) has 20 pages covering motivation, methods, primary accuracy, mechanisms, inference budget, transfer, and development curves.
 - [Presentation panels](editable_presentation_panels.pptx) has three ready-to-copy layouts for methodology, results, and discussion.
 - [Manifest](manifest.json) maps figure IDs to page numbers, sources, axes, and editing instructions.
 
