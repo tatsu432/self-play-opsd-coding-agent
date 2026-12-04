@@ -9,8 +9,13 @@ decoding evaluations (35703390–35703393) are running; their paired Original
 cells, further decoding seeds, interaction timing, advertised-budget factorial,
 and transfer timing cells are queued. Reconcile Slurm and each immutable ledger
 before any continuation; never duplicate a completed or active allocation.
-The latest completed allocations total 65,978 H200-seconds, excluding active
-jobs. Shared project storage has approximately 2,800 free file slots and needs
+The four 24-task Generous decoding cells for inference seed 24021 completed
+with all receipts present; their four Original partners are running. The main
+evaluation step of job 35703390 completed successfully, while Slurm recorded an
+out-of-memory state for its separate helper step 0; retain that detail when
+interpreting accounting. The latest completed allocations total 91,464
+H200-seconds, excluding active jobs. Shared project storage has approximately
+2,700 free file slots and needs
 continued monitoring. The analysis and report remain preliminary until the
 queued evaluations and A′ controls have been reconciled.
 
