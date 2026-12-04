@@ -1,14 +1,23 @@
 # Task 24 execution status
 
 The archived Original-budget analysis and the release-level sensitivity check
-are reproducible. New Yale allocations are pending authentication. The Yale host
-responded to SSH and required keyboard-interactive authentication. No Task 24
-job was submitted in this implementation session.
+are reproducible. Yale authentication succeeded on December 4. The matched Task 23 receipts
+were recovered and the interaction estimate is −9.375 points with a paired
+conditional family-bootstrap 95% interval of [−21.875, +3.125]. The project
+file-count limit was reached. Four clean historical checkouts were removed
+after verifying their Git commits were retained locally, and regenerable
+Python bytecode and three verified transport bundles were removed.
+
+Jobs 35673637 and 35676579 failed with H200 out-of-memory at 40,960 and
+32,768 context tokens after 60 and 64 GPU-seconds respectively. Context probe
+35677860 completed at 24,576 in 67 seconds. Calibration 35675594 and parity
+replay 35678170 were submitted once and remain active. Inspect their ledgers and
+Slurm before taking further action, and never submit duplicates.
 
 | Work | Evidence available |
 | --- | --- |
 | Original-budget reanalysis | Task-level Initial, Control, A, and B receipts for both seeds and four frozen splits |
-| Original-to-relaxed interaction | Point estimate reproduced from released counts. Joint family interval awaits the matched relaxed receipts |
+| Original-to-relaxed interaction | Matched task-family interaction interval reproduced |
 | Generous and additional inference | Frozen evaluator, historical parity check, context probe, and resumable timing tranches implemented. H200 validation pending |
 | Anytime repair | Private trace writer and isolated offline replay implemented. No new trajectories collected |
 | A′ | Calibration replay and two matched training controls implemented. No calibration or training allocation recorded |

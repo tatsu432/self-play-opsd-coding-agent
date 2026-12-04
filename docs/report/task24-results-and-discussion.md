@@ -33,8 +33,7 @@ narrowed B's advantage to **+0.78 points**, for a reproduced interaction
 estimate of **−9.375 points**. Across all historical methods and both seeds,
 each budget verified **300 of 768** outcomes. The relaxed condition gained
 89 successes and lost 89. B used **31.2% less measured time per attempt**
-than Control under the relaxed configuration. The matched relaxed receipts
-are needed to bootstrap the interaction directly. [Budget figure](../figures/task24/01-accuracy-by-budget.pdf) · [Task 23 sensitivity counts](../figures/task23/sensitivity.csv)
+than Control under the relaxed configuration. Joint family bootstrap on the matched receipts gives a 95% interval of **[−21.875, +3.125] points** for the interaction. [Budget figure](../figures/task24/01-accuracy-by-budget.pdf) · [Task 23 sensitivity counts](../figures/task23/sensitivity.csv)
 
 ## Interpretation and open tests
 
