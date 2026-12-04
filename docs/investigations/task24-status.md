@@ -67,3 +67,17 @@ A receipt as `--template-receipt`. Use the same logical cell on recovery.
 Task-level traces, calibration groups, program fixtures, and checkpoints stay
 in private ignored storage. Aggregate W&B publication uses
 `scripts/publish_task24.py docs/figures/task24` after reconciliation.
+
+## Live work · December 4
+
+Calibration job 35675594 completed exit 0 in 3,938 H200-seconds, with 24
+training-only paired records and fixed coefficient 0.04477905977177654.
+Its archived receipt is under ignored `runs/task24/evaluations/calibration/`.
+
+The 24,576-token context cap passed. Timing cells for Control/B 2026 and B
+2027 completed and their full cells were submitted as jobs 35681873,
+35682399 and 35682415. Control 2027 timing job 35679411 remains running.
+A′ training jobs 35682487 and 35682486 were submitted once for 2026 and 2027.
+Inspect the existing Slurm jobs and private allocation ledgers before every
+continuation. Reuse timing records. All these runs use immutable commit
+0e682629c66f40b5dd56d2e36d5fe11939a5f40b.
