@@ -1,5 +1,21 @@
 # Task 24 execution status
 
+As of December 4, the four full Generous cells and their offline verifications
+are complete. B verified 34/64 and 32/64 tasks across seeds 2026 and 2027;
+Control verified 27/64 and 29/64. Calibration job 35675594 completed and fixed
+the A′ coefficient at 0.04477905977177654. A′ training jobs 35682487 and
+35682486 are running and have committed iteration 4. The first four independent
+decoding evaluations (35703390–35703393) are running; their paired Original
+cells, further decoding seeds, interaction timing, advertised-budget factorial,
+and transfer timing cells are queued. Reconcile Slurm and each immutable ledger
+before any continuation; never duplicate a completed or active allocation.
+The latest completed allocations total 65,978 H200-seconds, excluding active
+jobs. Shared project storage has approximately 2,800 free file slots and needs
+continued monitoring. The analysis and report remain preliminary until the
+queued evaluations and A′ controls have been reconciled.
+
+## Historical launch notes
+
 The archived Original-budget analysis and the release-level sensitivity check
 are reproducible. Yale authentication succeeded on December 4. The matched Task 23 receipts
 were recovered and the interaction estimate is −9.375 points with a paired
