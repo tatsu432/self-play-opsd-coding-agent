@@ -68,6 +68,15 @@ interaction of +8.33 [−8.33, +25.00]. For seed 24023 they were +10.42 and
 24-family subset results conditional on the two training runs. The three
 interaction estimates vary in sign and their intervals all include zero.
 
+The advertised/enforced factorial also completed on these 24 families. At a
+fixed 4,096-token enforced per-turn cap, advertising 6,144 rather than 4,096
+changed pooled Control success by +12.50 points [2.08, 25.00] and B success
+by −6.25 [−18.75, +6.25]. These are separate conditional family intervals,
+not a direct test of the difference between methods. Raising the enforced cap
+while advertising 4,096 changed success by +2.08 points for each method;
+both intervals include zero. Results remain conditional on these tasks and
+two trained models.
+
 Offline hidden verification reconstructed every accepted edit, with results
 kept invisible to the agent. Among episodes that reached a correct source
 state, the median token count at the first correct state was 2,690 for B
