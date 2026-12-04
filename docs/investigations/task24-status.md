@@ -10,8 +10,10 @@ Python bytecode and three verified transport bundles were removed.
 
 Jobs 35673637 and 35676579 failed with H200 out-of-memory at 40,960 and
 32,768 context tokens after 60 and 64 GPU-seconds respectively. Context probe
-35677860 completed at 24,576 in 67 seconds. Calibration 35675594 and parity
-replay 35678170 were submitted once and remain active. Inspect their ledgers and
+35677860 completed at 24,576 in 67 seconds. Calibration 35675594 remains active. Parity replay 35678170 completed exit 0
+at eight matched tasks in 1,204 GPU-seconds. Generous eight-task timing cells
+35679407, 35679410, 35679411 and 35679412 were each submitted once and are
+running from immutable commit 0e682629c66f40b5dd56d2e36d5fe11939a5f40b. Inspect their ledgers and
 Slurm before taking further action, and never submit duplicates.
 
 | Work | Evidence available |

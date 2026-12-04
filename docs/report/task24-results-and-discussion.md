@@ -54,5 +54,5 @@ endogenous curricula limit attribution even with similar realized gradient
 strength. The completed Task 23 C/D analysis establishes a denser D candidate
 gradient. Counterfactual learning utility remains unresolved.
 
-No new Yale allocation was submitted. The [execution status](../investigations/task24-status.md)
+The new Yale allocations are in progress. The [execution status](../investigations/task24-status.md)
 records the missing archives, reproducible analysis, and next uncompleted cells.
