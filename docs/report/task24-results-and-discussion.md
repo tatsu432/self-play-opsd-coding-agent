@@ -61,9 +61,10 @@ As a preliminary decoding replication, inference seed 24021 was evaluated on
 the same 24 selected task families for each method, training seed and budget.
 Pooled B-minus-Control success was +8.33 points under Original and +6.25 under
 Generous; the Generous-minus-Original interaction was −2.08 points with a
-conditional family-bootstrap interval of [−20.83, +14.58]. This is one
-decoding seed on a subset, not an estimate of decoding-seed variability;
-the other two decoding seeds remain queued.
+conditional family-bootstrap interval of [−20.83, +14.58]. For decoding seed
+24022, the corresponding contrasts were −6.25 and +2.08 points, with an
+interaction of +8.33 [−8.33, +25.00]. These two seeds are a preliminary
+subset analysis; the third decoding seed remains in progress.
 
 Offline hidden verification reconstructed every accepted edit, with results
 kept invisible to the agent. Among episodes that reached a correct source
