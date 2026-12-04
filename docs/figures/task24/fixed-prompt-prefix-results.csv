@@ -1,0 +1,17 @@
+dataset,budget,method,training_seed,inference_seed,tokens,attempted,verified
+primary_final,generous,B,2026,,12288,64,34
+primary_final,generous,B,2026,,16384,64,34
+primary_final,generous,B,2026,,4096,64,24
+primary_final,generous,B,2026,,8192,64,29
+primary_final,generous,Control,2026,,12288,64,25
+primary_final,generous,Control,2026,,16384,64,27
+primary_final,generous,Control,2026,,4096,64,16
+primary_final,generous,Control,2026,,8192,64,21
+primary_final,generous,B,2027,,12288,64,32
+primary_final,generous,B,2027,,16384,64,32
+primary_final,generous,B,2027,,4096,64,28
+primary_final,generous,B,2027,,8192,64,31
+primary_final,generous,Control,2027,,12288,64,28
+primary_final,generous,Control,2027,,16384,64,29
+primary_final,generous,Control,2027,,4096,64,17
+primary_final,generous,Control,2027,,8192,64,25

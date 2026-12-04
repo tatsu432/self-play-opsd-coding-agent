@@ -35,14 +35,45 @@ each budget verified **300 of 768** outcomes. The relaxed condition gained
 89 successes and lost 89. B used **31.2% less measured time per attempt**
 than Control under the relaxed configuration. Joint family bootstrap on the matched receipts gives a 95% interval of **[−21.875, +3.125] points** for the interaction. [Budget figure](../figures/task24/01-accuracy-by-budget.pdf) · [Task 23 sensitivity counts](../figures/task23/sensitivity.csv)
 
+## Generous inference and intermediate repairs
+
+All 256 frozen Control and B episodes finished under the Generous policy,
+with 8,192 per-turn tokens, 16 turns, 24,576 total generated tokens, and a
+24,576 student context cap. Full-context probes at 40,960 and 32,768 exceeded
+H200 memory. The lower cap is shared by all four cells and may constrain
+long histories.
+
+| Method | Seed 2026 | Seed 2027 | Mean success | Mean tokens per attempt | Mean measured seconds per attempt |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Control | 27/64 | 29/64 | 43.75% | 9,296 | 261.4 |
+| B | 34/64 | 32/64 | 51.56% | 7,054 | 208.1 |
+
+The paired B-minus-Control difference is **+7.81 percentage points** with a
+conditional task-family 95% interval **[−1.56, +17.97]**. Its change from
+Original is **−2.34 points [−13.28, +8.59]**. B used **2,242 fewer sampled
+tokens per attempt [−3,314, −1,249]** and **53.3 fewer measured seconds
+[−83.8, −25.3]**. These intervals condition on the two frozen training
+runs. They do not estimate variability over independent training runs.
+The larger joint allowance changes multiple limits and the advertised budget.
+[Accuracy and cost](../figures/task24/02-accuracy-cost.pdf)
+
+Offline hidden verification reconstructed every accepted edit, with results
+kept invisible to the agent. Among episodes that reached a correct source
+state, the median token count at the first correct state was 2,690 for B
+versus 3,663 for Control in 2026, and 1,744 versus 3,193 in 2027. These
+are success-conditioned diagnostics with different contributing episodes.
+The oracle first-hit curve assumes hidden verification and ideal stopping.
+Current-state success follows the actual source along the generous trajectory,
+and neither curve substitutes for a separately sampled budget-conditioned
+evaluation. [Anytime curves](../figures/task24/03-anytime-repair.pdf) ·
+[Repair timing](../figures/task24/04-repair-timing.pdf)
+
 ## Interpretation and open tests
 
 The observed results support a descriptive inference-efficiency advantage
 over Control on these tasks and policies. The advertised budget and physical
 per-turn allowance changed together, and both policies shared the same episode
-token and turn caps. Capability at higher allowances, first-correct repair
-timing, decoding variability, and the contribution of selective gating all
-remain open. Task-family intervals describe reused tasks conditional on the
+token and turn caps. The Generous comparison retains an observed B advantage while its interval includes zero. Decoding variability and the contribution of selective gating remain open. Task-family intervals describe reused tasks conditional on the
 two observed training seeds. The previously inspected development trajectories
 describe training cost and learning dynamics. [Development curves](../figures/task24/06-development-training-cost.pdf)
 
