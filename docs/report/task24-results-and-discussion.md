@@ -63,8 +63,10 @@ Pooled B-minus-Control success was +8.33 points under Original and +6.25 under
 Generous; the Generous-minus-Original interaction was −2.08 points with a
 conditional family-bootstrap interval of [−20.83, +14.58]. For decoding seed
 24022, the corresponding contrasts were −6.25 and +2.08 points, with an
-interaction of +8.33 [−8.33, +25.00]. These two seeds are a preliminary
-subset analysis; the third decoding seed remains in progress.
+interaction of +8.33 [−8.33, +25.00]. For seed 24023 they were +10.42 and
++2.08 points, with an interaction of −8.33 [−27.08, +10.42]. These are
+24-family subset results conditional on the two training runs. The three
+interaction estimates vary in sign and their intervals all include zero.
 
 Offline hidden verification reconstructed every accepted edit, with results
 kept invisible to the agent. Among episodes that reached a correct source
