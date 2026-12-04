@@ -81,3 +81,27 @@ A′ training jobs 35682487 and 35682486 were submitted once for 2026 and 2027.
 Inspect the existing Slurm jobs and private allocation ledgers before every
 continuation. Reuse timing records. All these runs use immutable commit
 0e682629c66f40b5dd56d2e36d5fe11939a5f40b.
+
+## Generous paired endpoints and follow-up queue
+
+All four 64-task Generous cells completed, and all four isolated offline
+trajectory verifications completed. Under the shared 24,576 context cap,
+B verified 34/64 and 32/64, versus Control 27/64 and 29/64. B-minus-Control
+is +7.8125 percentage points with conditional family-bootstrap interval
+[−1.5625, +17.96875]. The Generous-versus-Original interaction is −2.34375
+points [−13.28125, +8.59375]. The completed historical Original-versus-relaxed
+interaction is −9.375 [−21.875, +3.125] points. These intervals condition on
+two training seeds and the common task set. See the Task 24 report and
+aggregate figures.
+
+The More-interactions timing jobs are 35703736–35703739. The first independent
+decoding-seed block is 35703390–35703397. Further independent-seed blocks use
+35704794–35704809 and 35704892–35704893, with some unused Slurm IDs in those
+ranges. Advertised/enforced diagnostics use 35704896, 35704898–35704900,
+35704902, 35704912, 35704914 and 35704915. Exact cell-to-job associations and
+all reservations are authoritative in each private `allocations.json`.
+Never duplicate an active or completed logical cell.
+
+The two A′ training jobs 35682487 and 35682486 remain active. The published
+aggregate accounting reports reconciled completed allocations only. Include
+every live and resumed allocation when producing the final total.
