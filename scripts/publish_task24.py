@@ -51,7 +51,14 @@ def main() -> None:
                     rows = csv.reader(stream)
                     columns = next(rows)
                     tables[name] = wandb.Table(
-                        columns=columns, data=[[value(col) for col in row] for row in rows]
+                        columns=columns,
+                        data=[
+                            [
+                                col if name == "training_seeds" else value(col)
+                                for name, col in zip(columns, row, strict=True)
+                            ]
+                            for row in rows
+                        ],
                     )
                 hashes[name] = file_hash(path)
         if not tables:

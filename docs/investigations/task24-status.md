@@ -105,3 +105,9 @@ Never duplicate an active or completed logical cell.
 The two A′ training jobs 35682487 and 35682486 remain active. The published
 aggregate accounting reports reconciled completed allocations only. Include
 every live and resumed allocation when producing the final total.
+
+Aggregate W&B SDK delivery completed for inference run
+`9da35f76ff99bf62b4dedd27`, training run `edea34c9ff3a40a075d78133`,
+and offline diagnostics run `123ec5849146b01e74f4d13f`. These contain
+aggregate tables from the completed Generous analysis. Cloud table values
+have not yet been independently downloaded and checked.
