@@ -466,6 +466,27 @@ def training_seed_summaries(cells: list[tuple[dict, dict]]) -> list[dict]:
     ]
 
 
+def inference_seed_summaries(cells: list[tuple[dict, dict]]) -> list[dict]:
+    groups: dict[tuple, list[tuple[int, float]]] = {}
+    for meta, summary in cells:
+        if meta["inference_seed"] is None:
+            continue
+        key = (meta["dataset"], meta["budget"], meta["method"], meta["training_seed"])
+        groups.setdefault(key, []).append((meta["inference_seed"], summary["accuracy"]))
+    return [
+        {
+            "dataset": key[0],
+            "budget": key[1],
+            "method": key[2],
+            "training_seed": key[3],
+            "inference_seeds": ",".join(str(seed) for seed, _ in sorted(values)),
+            "mean_accuracy": mean(rate for _, rate in values),
+            "inference_seed_sd": stdev(rate for _, rate in values) if len(values) > 1 else None,
+        }
+        for key, values in sorted(groups.items(), key=lambda pair: str(pair[0]))
+    ]
+
+
 def compute_accounting(args: argparse.Namespace) -> list[dict]:
     sources = [
         ("task23", args.task23 / "followup-accounting.json"),
@@ -675,6 +696,7 @@ def main() -> None:
             "paired_contrasts": comparisons,
             "factorial": diagnostics,
             "training_seed_summaries": training_seed_summaries(cells),
+            "inference_seed_summaries": inference_seed_summaries(cells),
             "compute_accounting": accounting,
             "training_curves": curves,
             "training_strengths": strengths,
