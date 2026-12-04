@@ -29,6 +29,12 @@ Cisco could not verify its server certificate; the security warning was not
 bypassed. The last observed jobs were running or pending. Reconnect securely,
 then reconcile Slurm and the immutable ledgers before submitting anything.
 
+After reconnection, Slurm and the ledgers were reconciled: the A′ runs had
+reached iterations 8 (2026) and 7 (2027), with six jobs running and 26 pending.
+Three additional decoding cells completed successfully during the outage.
+Terminal allocations total 134,453 H200-seconds, excluding running jobs. The
+shared project filesystem had 2,194 free file slots at that check.
+
 ## Historical launch notes
 
 The archived Original-budget analysis and the release-level sensitivity check
