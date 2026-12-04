@@ -57,6 +57,14 @@ runs. They do not estimate variability over independent training runs.
 The larger joint allowance changes multiple limits and the advertised budget.
 [Accuracy and cost](../figures/task24/02-accuracy-cost.pdf)
 
+As a preliminary decoding replication, inference seed 24021 was evaluated on
+the same 24 selected task families for each method, training seed and budget.
+Pooled B-minus-Control success was +8.33 points under Original and +6.25 under
+Generous; the Generous-minus-Original interaction was −2.08 points with a
+conditional family-bootstrap interval of [−20.83, +14.58]. This is one
+decoding seed on a subset, not an estimate of decoding-seed variability;
+the other two decoding seeds remain queued.
+
 Offline hidden verification reconstructed every accepted edit, with results
 kept invisible to the agent. Among episodes that reached a correct source
 state, the median token count at the first correct state was 2,690 for B
