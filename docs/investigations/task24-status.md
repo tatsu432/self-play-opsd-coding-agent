@@ -19,6 +19,16 @@ H200-seconds, excluding active jobs. Shared project storage has approximately
 continued monitoring. The analysis and report remain preliminary until the
 queued evaluations and A′ controls have been reconciled.
 
+Later on December 4, both A′ jobs reached iteration 6. All four eight-task
+interaction timing jobs completed, and their full continuations were submitted
+once as 35713874, 35714549, 35714818 and 35714834. The seed-24021 decoding
+replication completed all eight 24-task cells. Three Original cells for seed
+24022 also completed; terminal Task 24 allocations totaled 120,679
+H200-seconds at the last accounting fetch. The Yale VPN then disconnected and
+Cisco could not verify its server certificate; the security warning was not
+bypassed. The last observed jobs were running or pending. Reconnect securely,
+then reconcile Slurm and the immutable ledgers before submitting anything.
+
 ## Historical launch notes
 
 The archived Original-budget analysis and the release-level sensitivity check
