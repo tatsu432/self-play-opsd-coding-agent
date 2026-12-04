@@ -110,6 +110,17 @@ intervals remain conditional on the observed checkpoints.
 inspected development set in both seeds, while its held-out results varied.
 [Compare learning curves](docs/figures/task23/04-development.pdf)
 
+## Task 24 follow-up
+
+The preliminary reanalysis pairs the Original-budget outcomes by task family.
+Across both seeds, B verified 56/128 versus Control's 43/128 and used 1,478
+fewer sampled tokens and 44.5 fewer measured seconds per attempt on average.
+The prior cap intervention narrowed the B-minus-Control accuracy gap by
+9.375 percentage points. Yale archive recovery is needed for the interaction
+interval, the Generous evaluation, and the strength-matched A′ ablation.
+[Preliminary results](docs/report/task24-results-and-discussion.md) ·
+[Execution status and reproduction](docs/investigations/task24-status.md)
+
 ## Limitations and future work
 
 The study has two training seeds, a short optimization horizon, high

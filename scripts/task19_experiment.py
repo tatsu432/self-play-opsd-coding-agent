@@ -74,7 +74,12 @@ def telemetry(study: Study):
                 resume="allow",
                 dir=str(study.output),
                 settings=wandb.Settings(init_timeout=30),
-                config={"method": study.arm, "seed": study.cfg.seed, "science": study.cfg.science},
+                config={
+                    "method": os.getenv("SELFPLAY_WANDB_METHOD", study.arm),
+                    "seed": study.cfg.seed,
+                    "science": study.cfg.science,
+                },
+                job_type=os.getenv("SELFPLAY_WANDB_JOB_TYPE"),
             )
             record.update(status="initialized", run_url=run.url)
         else:

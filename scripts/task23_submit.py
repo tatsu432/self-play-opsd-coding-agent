@@ -33,11 +33,19 @@ def job_state(job: str) -> str:
     )
 
 
-def submit(workspace: Path, directory: Path, prior_id: str, limit: int, minutes: int) -> dict:
+def submit(
+    workspace: Path,
+    directory: Path,
+    prior_id: str,
+    limit: int,
+    minutes: int,
+    *,
+    task24_stage: str | None = None,
+) -> dict:
     if not re.fullmatch(r"[a-f0-9]{20,32}", prior_id):
         raise ValueError("Expected a verified historical controller run ID")
-    if not 25 <= minutes <= 240:
-        raise ValueError("Schedule a bounded Task 23 job")
+    if not 25 <= minutes <= (1440 if task24_stage == "train" else 240):
+        raise ValueError("Schedule a bounded allocation")
     check = shutil.disk_usage(workspace)
     if check.free < 20 * 1024**3:
         raise ValueError("Shared project disk is below the previously used 20 GiB floor")
@@ -53,7 +61,21 @@ def submit(workspace: Path, directory: Path, prior_id: str, limit: int, minutes:
         or not (Path(source["run_dir"]) / "complete-main.json").is_file()
     ):
         raise ValueError("Task 23 requires an accepted completed Task 21/22 job specification")
-    if directory.name == "ood-validation":
+    if task24_stage:
+        file = directory / "manifest.json"
+        gpu = int(task24_stage != "offline")
+        info = json.loads(file.read_text())
+        identity = info["identity"]
+        training = json.loads((Path(source["run_dir"]) / "complete-main.json").read_text())
+        template = identity.get("template_identity", identity["checkpoint_identity"])
+        if any(
+            template[key] != training["identity"][key]
+            for key in ("science", "study", "initial", "worker", "data")
+        ):
+            raise ValueError("Task 24 launcher requires the matching historical job template")
+        if task24_stage == "offline" and not (directory / "complete.json").is_file():
+            raise ValueError("Offline verification needs a complete inference cell")
+    elif directory.name == "ood-validation":
         file = directory / "candidates.json.gz"
         gpu = 0
     else:
@@ -72,12 +94,24 @@ def submit(workspace: Path, directory: Path, prior_id: str, limit: int, minutes:
     checkout = Path(__file__).resolve().parents[1]
     if checkout.parent != workspace / "checkouts":
         raise ValueError("Use the synchronized immutable Task 23 checkout")
-    comment = f"task23:{directory.name}:{limit}"
+    namespace = directory.parent.name if task24_stage else NAMESPACE
+    operation = f"task21-task24-{task24_stage}" if task24_stage else "task21-followup"
+    stage = task24_stage or "task23"
+    comment = f"{stage}:{directory.name}:{limit}"
+    marker = {
+        "probe": "context-probe.json",
+        "offline": "complete-offline.json",
+        "train": "complete-main.json",
+        "calibrate": "calibration.json",
+    }.get(stage, "timing.json" if stage == "eval" and limit else "complete.json")
+
     with (directory / "submission.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         ledger_file = directory / "allocations.json"
         ledger = json.loads(ledger_file.read_text()) if ledger_file.exists() else []
-        if (directory / "complete.json").exists():
+        if (directory / marker).exists() or (
+            stage == "eval" and (directory / "complete.json").exists()
+        ):
             return {"complete": True, "allocations": ledger}
         for attempt in ledger:
             if (
@@ -86,11 +120,12 @@ def submit(workspace: Path, directory: Path, prior_id: str, limit: int, minutes:
                 or job_state(attempt["job"]) in ACTIVE
             ):
                 return {"existing": attempt}
-        if len(ledger) >= 3:
+        attempts = [entry for entry in ledger if entry.get("stage", "task23") == stage]
+        if len(attempts) >= 3 and stage == "task23":
             raise ValueError("Task 23 cell reached its three-allocation recovery bound")
-        if limit and any(item["limit"] == limit for item in ledger):
+        if limit and stage == "task23" and any(item["limit"] == limit for item in attempts):
             raise ValueError("The timing tranche was already submitted")
-        output = f"/runs/{NAMESPACE}/{directory.name}"
+        output = f"/runs/{namespace}/{directory.name}"
         values = {
             "SELFPLAY_PROJECT": str(checkout),
             "SELFPLAY_WORKER_SIF": spec["worker_image"],
@@ -104,15 +139,15 @@ def submit(workspace: Path, directory: Path, prior_id: str, limit: int, minutes:
             "SELFPLAY_DATA": str(source_paths["dataset"]),
             "SELFPLAY_RUNS": str(source_paths["runs"]),
             "SELFPLAY_CACHE": str(source_paths["cache"]),
-            "SELFPLAY_OPERATION": "task21-followup",
+            "SELFPLAY_OPERATION": operation,
             "SELFPLAY_METHOD": directory.name,
             "SELFPLAY_HARDWARE": spec["profile"],
             "SELFPLAY_GPU_COUNT": str(gpu),
             "SELFPLAY_ALLOCATION_CPUS": str(spec["cpus"]),
             "SELFPLAY_ALLOCATION_MEMORY_MIB": str(spec["memory_gib"] * 1024),
             "SELFPLAY_SETTINGS": spec["settings"],
-            "SELFPLAY_STUDY": NAMESPACE,
-            "SELFPLAY_MAIN_STUDY": NAMESPACE,
+            "SELFPLAY_STUDY": namespace,
+            "SELFPLAY_MAIN_STUDY": namespace,
             "SELFPLAY_GPU_TYPE": "h200",
             "SELFPLAY_SEED": str(spec["seed"]),
             "SELFPLAY_OUTPUT": output,
@@ -131,7 +166,7 @@ def submit(workspace: Path, directory: Path, prior_id: str, limit: int, minutes:
             f"--mem={spec['memory_gib'] if gpu else 24}G",
             f"--time={minutes // 60:02d}:{minutes % 60:02d}:00",
             f"--comment={comment}",
-            f"--job-name=t23-{directory.name}",
+            f"--job-name={'t24' if task24_stage else 't23'}-{directory.name}",
             f"--output={directory}/%j.out",
             "--export=" + ",".join(f"{key}={value}" for key, value in values.items()),
         ]
@@ -149,6 +184,8 @@ def submit(workspace: Path, directory: Path, prior_id: str, limit: int, minutes:
             "commit": checkout.name,
             "historical_run": prior_id,
         }
+        if task24_stage:
+            entry["stage"] = stage
         ledger.append(entry)
         write_json(ledger_file, ledger)
         result = subprocess.run(args, text=True, capture_output=True, check=False)

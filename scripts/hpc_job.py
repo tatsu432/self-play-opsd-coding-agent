@@ -935,6 +935,23 @@ def task13_command_args(env: dict) -> list[str]:
             + ["--operation", operation.removeprefix("task19-"), "--arm", method]
             + (["--resume", env["SELFPLAY_RESUME"]] if env.get("SELFPLAY_RESUME") else [])
         )
+    if operation.startswith("task21-task24-"):
+        stage = operation.removeprefix("task21-task24-")
+        script = "task24_experiment" if stage in {"eval", "probe", "offline"} else "task24_train"
+        mode = {
+            "eval": ["--limit", env.get("SELFPLAY_TASK22_EXPOSURE") or "0"],
+            "probe": ["--probe"],
+            "offline": ["--offline"],
+            "train": ["--train"],
+            "calibrate": ["--calibrate"],
+        }[stage]
+        return [
+            "python",
+            f"/workspace/scripts/{script}.py",
+            "--output",
+            env["SELFPLAY_OUTPUT"],
+            *mode,
+        ]
     if operation == "task21-followup":
         return [
             "python",

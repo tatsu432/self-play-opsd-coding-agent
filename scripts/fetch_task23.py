@@ -12,6 +12,7 @@ from task23_experiment import NAMESPACE
 from selfplay_opsd.core import read_json
 from selfplay_opsd.hpc import YaleSSH
 from selfplay_opsd.storage import atomic_json
+from selfplay_opsd.task24 import NAMESPACE as TASK24
 
 TERMINAL = {
     "COMPLETED",
@@ -29,12 +30,15 @@ TERMINAL = {
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--private", type=Path, default=Path("runs/task23"))
+    parser.add_argument("--private", type=Path)
+    parser.add_argument("--task24", action="store_true")
     args = parser.parse_args()
+    namespace = TASK24 if args.task24 else NAMESPACE
+    args.private = args.private or Path("runs/task24" if args.task24 else "runs/task23")
     remote = YaleSSH()
     context = remote.call("context")
     project = context["storage"]["project"]["project_cpsc4880"]
-    root = f"{project}/selfplay-opsd-{context['user']}/runs/{NAMESPACE}"
+    root = f"{project}/selfplay-opsd-{context['user']}/runs/{namespace}"
     local = args.private / "evaluations"
     local.mkdir(parents=True, exist_ok=True)
     subprocess.run(
@@ -49,6 +53,20 @@ def main() -> None:
             "--include=manifest.json",
             "--include=allocations.json",
             "--include=complete.json",
+            *(
+                [
+                    "--include=complete-offline.json",
+                    "--include=complete-main.json",
+                    "--include=calibration.json",
+                    "--include=control.json",
+                    "--include=timing.json",
+                    "--include=context-probe.json",
+                    "--include=iterations/*.json",
+                    "--include=**/dev_monitor/summary.json",
+                ]
+                if args.task24
+                else []
+            ),
             "--exclude=*",
             f"{remote.alias}:{root}/",
             str(local) + "/",
@@ -84,13 +102,13 @@ def main() -> None:
             "-j",
             ",".join(expected),
             "-o",
-            "JobIDRaw,State,ExitCode,ElapsedRaw,AllocTRES",
+            "JobIDRaw,State,ExitCode,ElapsedRaw,AllocTRES" + (",Start" if args.task24 else ""),
         ],
         text=True,
     )
     allocations = []
     for line in response.splitlines():
-        job, state, exit_code, elapsed, resources = line.split("|")
+        job, state, exit_code, elapsed, resources, *start = line.split("|")
         if job not in expected or state.split()[0] not in TERMINAL:
             continue
         gpus = next(
@@ -112,6 +130,7 @@ def main() -> None:
                 "elapsed_seconds": int(elapsed),
                 "gpu_seconds": int(elapsed) * gpus,
                 "commit": expected[job]["commit"],
+                **({"stage": expected[job]["stage"], "start": start[0]} if args.task24 else {}),
             }
         )
     atomic_json(

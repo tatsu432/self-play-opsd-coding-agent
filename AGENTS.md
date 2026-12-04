@@ -21,6 +21,13 @@ results and learning curves, limitations and future work, and pointers to
 reproducible evidence and key files. Use readable figures and concise tables
 where they clarify the findings.
 
+## Task 24 follow-up
+
+The local Original-budget reanalysis and aggregate sensitivity check ran.
+Yale authentication is pending for archive recovery and new H200 work.
+No new Task 24 jobs have been submitted in this session. See the
+[Task 24 status](docs/investigations/task24-status.md) before any launch.
+
 ## CURRENT — Task 23 completed (2026-11-27)
 
 All 24 matched follow-up cells and 27 allocations are terminal and verified.

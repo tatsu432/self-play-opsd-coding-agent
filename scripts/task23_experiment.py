@@ -43,10 +43,8 @@ def stopped() -> bool:
     )
 
 
-def run(output: Path, limit: int) -> None:
-    manifest = read_json(output / "manifest.json")
+def checked_inputs(manifest: dict) -> tuple[Task21Control, SandboxBackend, PdbRepository]:
     identity = manifest["identity"]
-    kind = manifest["kind"]
     if digest(identity) != manifest["identity_sha256"]:
         raise ValueError("Evaluation identity verification failed")
     control_file = Path("/workspace") / manifest["control"]
@@ -64,6 +62,15 @@ def run(output: Path, limit: int) -> None:
     worker.preflight()
     if worker.identity() != original["worker"]:
         raise ValueError("The isolated verifier worker differs from the original")
+    repository = PdbRepository(Path(os.environ["SELFPLAY_DATA_ROOT"]))
+    if repository.hash != original["data"]:
+        raise ValueError("Original frozen PDB bundle differs")
+    return config, worker, repository
+
+
+def load_policy(config: Task21Control, manifest: dict) -> SharedPolicy:
+    identity = manifest["identity"]
+    original = identity["checkpoint_identity"]
     runtime = execution_identity()
     for key in (
         "image",
@@ -76,9 +83,6 @@ def run(output: Path, limit: int) -> None:
     ):
         if runtime[key] != original["execution"][key]:
             raise ValueError(f"Original runtime setting differs: {key}")
-    repository = PdbRepository(Path(os.environ["SELFPLAY_DATA_ROOT"]))
-    if repository.hash != original["data"]:
-        raise ValueError("Original frozen PDB bundle differs")
     path = Path("/runs") / identity["checkpoint_relative"]
     if file_hash(path / "complete.json") != identity["checkpoint_sha256"]:
         raise ValueError("Verified checkpoint marker checksum differs")
@@ -89,6 +93,29 @@ def run(output: Path, limit: int) -> None:
         or metadata["episodes"] != (0 if manifest["method"] == "Initial" else 512)
     ):
         raise ValueError("Verified checkpoint identity or exposure differs")
+    policy = SharedPolicy(config)
+    policy.restore(state["policy"])
+    if policy.version() != identity["snapshot"]:
+        raise ValueError("Restored LoRA weights differ from the original snapshot")
+    del state
+    return policy
+
+
+def check_canary(worker: SandboxBackend, repository: PdbRepository) -> None:
+    for task, raw_oracle in repository.tasks("feasibility")[:1]:
+        oracle = cast(PdbOracle, raw_oracle)
+        if (
+            not verify_pdb(worker, oracle.correct_source, task, oracle).passed
+            or not verify_pdb(worker, task.initial_source, task, oracle).semantic_failures
+        ):
+            raise ValueError("Isolated worker failed the existing PDB canary")
+
+
+def run(output: Path, limit: int) -> None:
+    manifest = read_json(output / "manifest.json")
+    identity = manifest["identity"]
+    kind = manifest["kind"]
+    config, worker, repository = checked_inputs(manifest)
     if kind == "relaxed":
         cases = [("primary_final", select_tasks(repository, identity["tasks"]))]
         limits = config.episode.model_copy(update={"max_turn_generated_tokens": 6144})
@@ -115,18 +142,8 @@ def run(output: Path, limit: int) -> None:
         raise ValueError("Evaluation episode budget differs")
     if not cases:
         raise ValueError("Evaluation has no verified tasks")
-    for task, raw_oracle in repository.tasks("feasibility")[:1]:
-        oracle = cast(PdbOracle, raw_oracle)
-        if (
-            not verify_pdb(worker, oracle.correct_source, task, oracle).passed
-            or not verify_pdb(worker, task.initial_source, task, oracle).semantic_failures
-        ):
-            raise ValueError("Isolated worker failed the existing PDB canary")
-    policy = SharedPolicy(config)
-    policy.restore(state["policy"])
-    if policy.version() != identity["snapshot"]:
-        raise ValueError("Restored LoRA weights differ from the original snapshot")
-    del state
+    check_canary(worker, repository)
+    policy = load_policy(config, manifest)
     eval_config = config.model_copy(update={"episode": limits})
     all_rows = {}
     seen = 0

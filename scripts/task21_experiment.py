@@ -96,6 +96,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--arm", choices=ARMS, default="control")
     parser.add_argument("--resume", type=Path)
+    parser.add_argument("--expected-initial")
     parser.add_argument("--checkpoint-iteration", type=int)
     parser.add_argument("--evaluation-exposure", type=int, default=512)
     args = parser.parse_args()
@@ -227,6 +228,8 @@ def main() -> None:
     study = study_class(
         cfg, args.arm, SharedPolicy(cfg), worker, repository, args.output, execution, mode=mode
     )
+    if args.expected_initial is not None and study.initial != args.expected_initial:
+        raise ValueError("The fresh shared adapter differs from the matched initial snapshot")
     if isinstance(study, Task22Study):
         study.source_commit = os.environ["SELFPLAY_TASK19_COMMIT"]
         study.run_id = os.environ["SELFPLAY_TASK19_RUN_ID"]

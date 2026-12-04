@@ -1,0 +1,59 @@
+# Inference efficiency and distillation strength in coding-agent self-play
+
+## Preliminary evidence
+
+Task 24 extends the [matched Task 23 study](task23-results-and-discussion.md).
+The comparison uses frozen Qwen3.5-4B checkpoints for seeds 2026 and 2027 on the
+same 64 primary single-bug repairs. Control uses verifier-driven Dr. GRPO.
+B adds gated on-policy self-distillation. Both use the difficulty proposer.
+
+At the original inference budget, B verified **56/128** repairs, versus
+**43/128** for Control. Joint task-family resampling over both seeds gives
+a **+10.16 percentage-point** difference with a conditional 95% interval of
+**[+0.78, +20.31]**. B also used fewer realized tokens and fewer measured
+generation, tool, and verifier seconds. The original archived task records
+give these per-seed values. [Aggregate cost and contrast tables](../figures/task24/)
+
+| Training seed | Method | Verified | Mean tokens per attempt | Mean seconds per attempt | Tokens per verified repair | Seconds per verified repair |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 2026 | Control | 22/64 | 5,794 | 170.5 | 16,855 | 496.0 |
+| 2026 | B | 28/64 | 4,903 | 142.6 | 11,207 | 326.0 |
+| 2027 | Control | 21/64 | 5,618 | 167.4 | 17,120 | 510.1 |
+| 2027 | B | 28/64 | 3,552 | 106.3 | 8,119 | 243.1 |
+
+Cost per verified repair includes every attempt, including failure. The
+paired B-minus-Control differences averaged **−1,478 sampled tokens** per
+attempt (95% interval **[−1,950, −1,020]**) and **−44.5 measured seconds**
+(**[−58.6, −30.6]**). Conditioning on a successful repair changes which
+tasks contribute, so the report uses those distributions as diagnostics.
+Allocated accelerator time is a separate quantity. [Observed accuracy and cost](../figures/task24/02-accuracy-cost.pdf)
+
+Raising both the advertised and physical per-turn cap from 4,096 to 6,144
+narrowed B's advantage to **+0.78 points**, for a reproduced interaction
+estimate of **−9.375 points**. Across all historical methods and both seeds,
+each budget verified **300 of 768** outcomes. The relaxed condition gained
+89 successes and lost 89. B used **31.2% less measured time per attempt**
+than Control under the relaxed configuration. The matched relaxed receipts
+are needed to bootstrap the interaction directly. [Budget figure](../figures/task24/01-accuracy-by-budget.pdf) · [Task 23 sensitivity counts](../figures/task23/sensitivity.csv)
+
+## Interpretation and open tests
+
+The observed results support a descriptive inference-efficiency advantage
+over Control on these tasks and policies. The advertised budget and physical
+per-turn allowance changed together, and both policies shared the same episode
+token and turn caps. Capability at higher allowances, first-correct repair
+timing, decoding variability, and the contribution of selective gating all
+remain open. Task-family intervals describe reused tasks conditional on the
+two observed training seeds. The previously inspected development trajectories
+describe training cost and learning dynamics. [Development curves](../figures/task24/06-development-training-cost.pdf)
+
+The two-seed A′ comparison tests whether gated OPSD adds value beyond reducing
+the strength of ungated distillation. The published initial auxiliary norm
+ratio implies an ungated coefficient of about 0.0472. Multi-snapshot replay
+will establish how representative that ratio is. Shared parameters and
+endogenous curricula limit attribution even with similar realized gradient
+strength. The completed Task 23 C/D analysis establishes a denser D candidate
+gradient. Counterfactual learning utility remains unresolved.
+
+No new Yale allocation was submitted. The [execution status](../investigations/task24-status.md)
+records the missing archives, reproducible analysis, and next uncompleted cells.

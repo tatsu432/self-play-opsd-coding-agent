@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import time
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import asdict
 from typing import cast
 
-from selfplay_opsd.config import Strict
+from selfplay_opsd.config import EpisodeConfig, Strict
 from selfplay_opsd.core import OracleSpec, ParentProgram, TaskSpec, digest, keyed_seed
 from selfplay_opsd.environment import RepairEnvironment
 from selfplay_opsd.mutations import make_patch, replace_text, validate_mutation
@@ -97,10 +98,13 @@ def repair(
     seed: int,
     *,
     environment: type[RepairEnvironment] = RepairEnvironment,
+    advertised: EpisodeConfig | None = None,
+    record_turn: Callable[[dict], None] | None = None,
 ) -> Repair:
     env = environment(task, oracle, sandbox, cast(HFPolicy, policy))
     limits = cfg.episode
-    history = student_history(task, limits)
+    public_limits = advertised or limits
+    history = student_history(task, public_limits)
     turns: list[Turn] = []
     tokens = 0
     generation = 0.0
@@ -127,7 +131,8 @@ def repair(
             sampling=STUDENT_SAMPLING,
             cached=cfg.cached_rollout,
         )
-        generation += time.monotonic() - started
+        generation_seconds = time.monotonic() - started
+        generation += generation_seconds
         call = None
         action = None
         result = "invalid"
@@ -141,10 +146,27 @@ def repair(
         except ValueError as exc:
             result = "rejected" if action else "invalid"
             observation = {"ok": False, "error": str(exc)[:300]}
-        tools += time.monotonic() - started
+        tool_seconds = time.monotonic() - started
+        tools += tool_seconds
         fields = {k: value for k, value in asdict(out).items() if k != "visible"}
         turns.append(Turn(prompt=prompt, history=history, action=action, result=result, **fields))
         tokens += len(out.ids)
+        if record_turn is not None:
+            record_turn(
+                {
+                    "turn": index + 1,
+                    "tokens": tokens,
+                    "ids": out.ids,
+                    "token_kinds": out.token_kinds,
+                    "text": out.text,
+                    "call": call,
+                    "result": result,
+                    "observation": observation,
+                    "generation_seconds": generation_seconds,
+                    "tool_seconds": tool_seconds,
+                    "source_hash": digest(env.source),
+                }
+            )
         if env.finished:
             termination = "finish"
             break
@@ -172,11 +194,14 @@ def repair(
                 )
                 + marker
             )
+        remaining = budget(public_limits, index + 1, tokens)
+        if advertised is not None:
+            remaining = {key: max(0, value) for key, value in remaining.items()}
         history = [
             *history,
             assistant_history(out.visible, call),
             {"role": "tool", "content": content},
-            {"role": "user", "content": safe_json({"budget": budget(limits, index + 1, tokens)})},
+            {"role": "user", "content": safe_json({"budget": remaining})},
         ]
 
     started = time.monotonic()
