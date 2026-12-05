@@ -7,7 +7,8 @@ are complete. A′ seed 2027 job 35682486 stopped safely at checkpoint 20
 and 512 attempted episodes without a completion marker; finalization continuation
 35789398 completed and wrote the marker. Checkpoint 20 identity and its three
 checksums were verified. Original and Generous eight-task timing jobs 35792924
-and 35792928 were submitted once. Seed 2026 job 35682487 timed out with its verifier
+and 35792928 were submitted once. Original timing 35792924 completed;
+its full continuation 35794667 was submitted once and reuses the eight records. Seed 2026 job 35682487 timed out with its verifier
 connection closing; its last complete checkpoint 19 recorded 460 attempted
 episodes. Continuation 35789402 was submitted once. The 2026 continuation is running.
 Inspect their ledgers and never duplicate them. Source-transfer jobs 35747042,
