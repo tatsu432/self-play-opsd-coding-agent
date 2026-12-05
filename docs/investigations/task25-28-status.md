@@ -52,3 +52,26 @@ points), A′−B (+3.91), and A′−Control (+14.06) means across the two arch
 seeds. These are historical-panel estimates. Test the seed extension and
 the frozen fresh task families before revising the research claims. Training
 or evaluation outcomes from interrupted and resumed logical cells count once.
+
+## Live continuation
+
+Control, A, B, and A′ registered the same seed-2028 initial adapter
+with prefix `2a5e1bdd4771`. The authoritative full hash is in each cell's
+health or checkpoint record. Development inference at zero
+episodes has started in those four arms. C and D share the same pending
+replication wave. No 512-episode result is available yet.
+
+The audited follow-up execution is `05ad23e`. The local desktop service
+`com.selfplay.task25-28.watcher` reconciles job and receipt state every three
+minutes, preserves original code for verified training continuations,
+stages fresh and endpoint evaluations when eligible, and writes
+`runs/task25/watcher.log`. Historical worktree files provide the small
+source receipts. Yale allocations continue independently if the desktop
+watcher or SSH session stops. Check the existing ledgers before any manual
+submission.
+
+Final local validation for the implementation passed 514 CPU tests, with
+19 skipped and 19 deselected. Ruff lint and formatting and mypy passed.
+Four baseline charts were rendered and visually reviewed. The baseline-only
+figures remain in ignored local storage while the new results are pending.
+See the [workshop report draft](../report/tasks25-28-workshop-draft.md).
