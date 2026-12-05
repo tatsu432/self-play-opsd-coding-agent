@@ -106,9 +106,12 @@ two observed training seeds. The previously inspected development trajectories
 describe training cost and learning dynamics. [Development curves](../figures/task24/06-development-training-cost.pdf)
 
 The two-seed A′ comparison tests whether gated OPSD adds value beyond reducing
-the strength of ungated distillation. The published initial auxiliary norm
-ratio implies an ungated coefficient of about 0.0472. Multi-snapshot replay
-will establish how representative that ratio is. Shared parameters and
+the strength of ungated distillation. Replay of 24 archived groups across
+early, middle and late snapshots in both seeds gave a median gated-to-ungated
+gradient-norm ratio of 0.2608 (range 0.1552–0.3855). This fixes A′'s ungated
+coefficient at 0.04478, compared with the nominal 0.17172. Matching the median
+norm on these groups does not ensure equal gradient direction or strength on
+the new training trajectories. Shared parameters and
 endogenous curricula limit attribution even with similar realized gradient
 strength. The completed Task 23 C/D analysis establishes a denser D candidate
 gradient. Counterfactual learning utility remains unresolved.

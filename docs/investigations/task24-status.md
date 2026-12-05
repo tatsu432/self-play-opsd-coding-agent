@@ -142,8 +142,8 @@ Never duplicate an active or completed logical cell.
 The four full longer-interaction cells completed: B verified 27/64 and 29/64,
 and Control verified 23/64 and 27/64. The pooled contrast is +4.6875 points
 [−4.6875, +14.0625]; its interaction with Original is −5.46875 points
-[−17.96875, +7.03125]. Offline verification is complete for three cells;
-job 35767118 is running for the fourth. Cross-source and complexity transfer
+[−17.96875, +7.03125]. Offline verification is complete for all four cells,
+including job 35767118. Cross-source and complexity transfer
 cells are running or queued under their existing allocation ledgers.
 
 The two A′ training jobs 35682487 and 35682486 remain active. The published
