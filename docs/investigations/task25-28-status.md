@@ -75,3 +75,33 @@ Final local validation for the implementation passed 514 CPU tests, with
 Four baseline charts were rendered and visually reviewed. The baseline-only
 figures remain in ignored local storage while the new results are pending.
 See the [workshop report draft](../report/tasks25-28-workshop-draft.md).
+
+## Qualified cohorts and dependent jobs
+
+CPU job 35834359 completed in 1,541 allocated seconds with zero GPUs. Its
+main step completed exit 0 and wrote the complete candidate receipt. The
+separate helper was marked out of memory at shutdown. The subsequent
+audit against the earlier EvalPlus family archive found no structural
+collisions in the accepted cases.
+
+| Audited cohort | Tasks |
+| --- | ---: |
+| Fresh single-bug repair | 24 |
+| Fresh cross-source repair | 2 |
+| Fresh two-bug repair | 0 |
+| Independent utility CE | 32 |
+| Independent utility verifier | 12 |
+
+The native and supplemental candidate pool yielded 664 verification
+rejections. The cross-source panel supports only exploratory coverage.
+No fresh two-bug inference job is eligible. The previously inspected
+complexity-transfer benchmark remains a separate historical cohort.
+
+Four Task 28 CE/optimizer intervention cells were submitted as
+35835753, 35835754, 35835758, and 35835759. Nine Original-budget evaluations
+of the historical checkpoints on the fresh single-bug cohort were submitted
+as 35835763, 35835765, 35835768, 35835770, 35835773, 35835774, 35835783,
+35835790, and 35835792. These allocations use `05ad23e` and remain
+pending at this update. The verifier-confirmation stage will use all
+12 separately audited tasks once the corresponding late-snapshot utility
+scores are available. Retain the candidate and audited cohort receipts.
