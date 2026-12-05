@@ -30,6 +30,10 @@ The same verified cleanup was performed for inactive checkouts
 `080e33da0760553817346993a723072dfde4d639`,
 `0ac77cde4bc5f70ba2b3eb9e457749e3106a2bc5` and
 `0d44bbdfe01d5c20cf959553f9f927f1f85d4def`.
+After the same checks, inactive clean copies of
+`0d552977fd0fc6f55975df7771a9f8d50294d45f`,
+`0ded64525af17e3ebf46001a2cee066d09953640` and
+`122604ebbe432da8225aab3eb4315fbbbeeeff12` were removed.
 
 ## Earlier December 4 snapshots
 
