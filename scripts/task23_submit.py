@@ -106,6 +106,9 @@ def submit(
         "offline": "complete-offline.json",
         "train": "complete-main.json",
         "calibrate": "calibration.json",
+        "utility": "complete-utility.json",
+        "verify-utility": "complete-verifier.json",
+        "gates": "complete-gates.json",
     }.get(stage, "timing.json" if stage == "eval" and limit else "complete.json")
 
     with (directory / "submission.lock").open("a") as lock:
@@ -152,7 +155,9 @@ def submit(
             "SELFPLAY_STUDY": namespace,
             "SELFPLAY_MAIN_STUDY": namespace,
             "SELFPLAY_GPU_TYPE": "h200",
-            "SELFPLAY_SEED": str(info["seed"] if task24_stage else spec["seed"]),
+            "SELFPLAY_SEED": str(
+                info["seed"] if task24_stage and followup_task != 24 else spec["seed"]
+            ),
             "SELFPLAY_OUTPUT": output,
             "SELFPLAY_RUN_ID": directory.name,
             "SELFPLAY_TASK22_EXPOSURE": str(limit),

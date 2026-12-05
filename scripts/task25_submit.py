@@ -15,7 +15,9 @@ def main() -> None:
     parser.add_argument("--cell", required=True)
     parser.add_argument("--prior", required=True)
     parser.add_argument(
-        "--stage", choices=("train", "eval", "offline", "cohort", "utility", "gates"), required=True
+        "--stage",
+        choices=("train", "eval", "offline", "cohort", "utility", "verify-utility", "gates"),
+        required=True,
     )
     parser.add_argument("--wall", required=True, type=int)
     parser.add_argument("--task", choices=(25, 26, 27, 28), type=int, default=25)

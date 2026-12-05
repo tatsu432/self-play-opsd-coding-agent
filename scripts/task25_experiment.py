@@ -139,14 +139,19 @@ def train(output: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--stage", required=True, choices=("train",))
+    parser.add_argument("--stage", required=True, choices=("train", "eval", "offline"))
     args = parser.parse_args()
     if args.output.parent != ROOT:
         raise ValueError("Expected the guarded Task 25 output directory")
     os.umask(0o077)
     with (args.output / ".task25.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        train(args.output)
+        if args.stage == "train":
+            train(args.output)
+        else:
+            from task25_evaluate import evaluate
+
+            evaluate(args.output, offline=args.stage == "offline")
 
 
 if __name__ == "__main__":

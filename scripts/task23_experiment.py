@@ -19,7 +19,7 @@ from selfplay_opsd.storage import CheckpointManager, atomic_json, file_hash
 from selfplay_opsd.task19_policy import SharedPolicy
 from selfplay_opsd.task19_rollout import repair
 from selfplay_opsd.task21 import PdbRepository, Task21Control
-from selfplay_opsd.task22 import Task22Control
+from selfplay_opsd.task25 import config_class
 
 NAMESPACE = "repair-selfplay-2026-task23-eval-v1"
 
@@ -51,7 +51,7 @@ def checked_inputs(manifest: dict) -> tuple[Task21Control, SandboxBackend, PdbRe
     if file_hash(control_file) != identity["control_sha256"]:
         raise ValueError("Frozen source control differs")
     control = read_json(control_file)
-    cfg_class = Task22Control if manifest["method"] in {"C", "D"} else Task21Control
+    cfg_class = config_class(manifest["method"], identity["checkpoint_identity"]["study"])
     config = cfg_class.model_validate(control)
     original = identity["checkpoint_identity"]
     if config.seed != manifest["seed"] or config.science != original["science"]:
@@ -90,7 +90,8 @@ def load_policy(config: Task21Control, manifest: dict) -> SharedPolicy:
     if (
         metadata["identity"] != original
         or metadata["snapshot"] != identity["snapshot"]
-        or metadata["episodes"] != (0 if manifest["method"] == "Initial" else 512)
+        or metadata["episodes"]
+        != identity.get("exposure", 0 if manifest["method"] == "Initial" else 512)
     ):
         raise ValueError("Verified checkpoint identity or exposure differs")
     policy = SharedPolicy(config)

@@ -18,6 +18,7 @@ from transformers import AutoTokenizer
 from selfplay_opsd.core import TaskSpec, digest, read_json
 from selfplay_opsd.pdb_verifier import PdbEnvironment, PdbOracle, verify_pdb
 from selfplay_opsd.policy import HFPolicy
+from selfplay_opsd.refinement_evaluation import EvaluationRecords, balanced_selection
 from selfplay_opsd.storage import atomic_json, file_hash
 from selfplay_opsd.task19_policy import MODEL, REVISION, STUDENT_SAMPLING, visibility
 from selfplay_opsd.task19_protocol import STUDENT_TOOLS, parse_call
@@ -50,17 +51,38 @@ def selected_cases(repository: PdbRepository, identity: dict) -> list[tuple[Task
             (TaskSpec.model_validate(row["task"]), PdbOracle.model_validate(row["oracle"]))
             for row in read_json(path)["cohorts"][split]
         ]
-    order = frozen_order(
-        ((oracle.provenance["family_id"], task.task_id) for task, oracle in cases),
-        subset=identity["subset"],
-    )
+    if identity.get("balanced_count"):
+        order = balanced_selection(
+            [
+                (
+                    oracle.provenance["family_id"],
+                    task.task_id,
+                    oracle.provenance["source_dataset"],
+                    oracle.provenance["bug_type"],
+                )
+                for task, oracle in cases
+            ],
+            identity["balanced_count"],
+        )
+    else:
+        order = frozen_order(
+            ((oracle.provenance["family_id"], task.task_id) for task, oracle in cases),
+            subset=identity["subset"],
+        )
     if not order or order != identity["tasks"]:
         raise ValueError("Cell does not use the complete frozen task ordering")
     by_task = {task.task_id: (task, oracle) for task, oracle in cases}
     return [by_task[task] for task in order]
 
 
-def run(output: Path, limit: int, *, offline: bool, probe: bool) -> None:
+def run(
+    output: Path,
+    limit: int,
+    *,
+    offline: bool,
+    probe: bool,
+    records: EvaluationRecords | None = None,
+) -> None:
     manifest = read_json(output / "manifest.json")
     identity = manifest["identity"]
     config, worker, repository = checked_inputs(manifest)
@@ -96,7 +118,7 @@ def run(output: Path, limit: int, *, offline: bool, probe: bool) -> None:
 
     prefix_tokenizer = (
         AutoTokenizer.from_pretrained(MODEL, revision=REVISION)
-        if (offline and identity["kind"] == "generous")
+        if (offline and identity["kind"] == "generous" and records is None)
         else None
     )
     eval_config = config.model_copy(update={"episode": physical})
@@ -109,8 +131,12 @@ def run(output: Path, limit: int, *, offline: bool, probe: bool) -> None:
         )
         key = {"task": task.task_id, "seed": seed, "evaluation": manifest["identity_sha256"]}
         location = output / "tasks" / f"{task.task_id}.json"
-        if location.is_file():
-            row = read_json(location)
+        row = (
+            records.get(f"episode:{task.task_id}")
+            if records
+            else (read_json(location) if location.is_file() else None)
+        )
+        if row is not None:
             if row["identity"] != key:
                 raise ValueError("Cached episode identity differs from frozen cell")
         elif offline:
@@ -144,8 +170,11 @@ def run(output: Path, limit: int, *, offline: bool, probe: bool) -> None:
                 "verifier_status": result.verifier_status,
                 "final_source_hash": result.final_source_hash,
             }
-            atomic_json(location, {"episode": row, "turns": turns, "identity": key})
-            row = read_json(location)
+            row = {"episode": row, "turns": turns, "identity": key}
+            if records:
+                records.write(f"episode:{task.task_id}", row)
+            else:
+                atomic_json(location, row)
         episode = row["episode"]
         if offline:
 
@@ -159,16 +188,28 @@ def run(output: Path, limit: int, *, offline: bool, probe: bool) -> None:
                     ]
                 )
                 path = ROOT / "offline-cache" / f"{receipt_key}.json"
-                if path.is_file():
-                    return read_json(path)["passed"]
-                checked = verify_pdb(worker, source, task, oracle)
-                atomic_json(path, {"passed": checked.passed, "seconds": checked.seconds})
-                return checked.passed
+                saved = (
+                    records.get(f"verify:{receipt_key}")
+                    if records
+                    else (read_json(path) if path.is_file() else None)
+                )
+                if saved is None:
+                    checked = verify_pdb(worker, source, task, oracle)
+                    saved = {"passed": checked.passed, "seconds": checked.seconds}
+                    if records:
+                        records.write(f"verify:{receipt_key}", saved)
+                    else:
+                        atomic_json(path, saved)
+                return saved["passed"]
 
             receipt = output / "offline" / f"{task.task_id}.json"
-            trace_sha = file_hash(location)
-            if receipt.is_file():
-                outcome = read_json(receipt)
+            trace_sha = digest(row) if records else file_hash(location)
+            outcome = (
+                records.get(f"offline:{task.task_id}")
+                if records
+                else (read_json(receipt) if receipt.is_file() else None)
+            )
+            if outcome is not None:
                 if outcome["trace_sha256"] != trace_sha:
                     raise ValueError("Offline receipt belongs to a different trajectory")
             else:
@@ -221,7 +262,10 @@ def run(output: Path, limit: int, *, offline: bool, probe: bool) -> None:
                     "behavior": behavior_diagnostics(episode, row["turns"], states),
                     "fixed_prompt_prefix": cutoffs,
                 }
-                atomic_json(receipt, outcome)
+                if records:
+                    records.write(f"offline:{task.task_id}", outcome)
+                else:
+                    atomic_json(receipt, outcome)
             rows.append(outcome)
         else:
             rows.append(episode)
