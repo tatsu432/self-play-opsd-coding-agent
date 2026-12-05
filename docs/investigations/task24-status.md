@@ -4,7 +4,7 @@ As of the latest December 5 reconciliation, all four Generous and all four
 longer-interaction primary cells and their offline verifications are complete.
 All three 24-family decoding replications and the advertised/enforced factorial
 are complete. A′ training jobs 35682487 and 35682486 are running and have
-committed checkpoints 18 and 19, at 428 and 492 attempted episodes respectively. Source-transfer jobs 35747042,
+each committed checkpoint 19, at 460 and 492 attempted episodes respectively. Source-transfer jobs 35747042,
 35747052, 35747345 and 35747830
 completed, as did their offline verifications 35767162, 35767804, 35767836
 and 35768773. All four complexity-transfer evaluations 35750635, 35751130, 35751356 and
