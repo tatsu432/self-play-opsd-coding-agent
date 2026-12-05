@@ -13,7 +13,7 @@ its full continuation 35794667 completed, reusing the eight records; it verified
 Generous timing 35792928 and full continuation 35795654 completed, reusing
 the eight timing records; A′ verified 38/64. Its main evaluation step exited
 0, while separate helper step 0 was marked out of memory. Offline verification
-35809019 is running. Seed 2026 job 35682487 timed out with its verifier
+35809019 completed successfully. Seed 2026 job 35682487 timed out with its verifier
 connection closing; its last complete checkpoint 19 recorded 460 attempted
 episodes. Continuation 35789402 completed at 512 episodes and wrote its
 completion marker; checkpoint 21 identity and all three checksums verified.
