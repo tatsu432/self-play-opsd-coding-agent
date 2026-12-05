@@ -22,6 +22,10 @@ The same checks preceded removal of clean inactive checkouts
 `0331bfc9c72c7bbe6186f31cea059af7a5e3cd94` and
 `0465b20cc8bd47fac72c99b912e67a5232050796`; their local data directories
 contained no files and their run-storage symlinks were preserved at target.
+The same verified cleanup was performed for inactive checkouts
+`080e33da0760553817346993a723072dfde4d639`,
+`0ac77cde4bc5f70ba2b3eb9e457749e3106a2bc5` and
+`0d44bbdfe01d5c20cf959553f9f927f1f85d4def`.
 
 ## Earlier December 4 snapshots
 
