@@ -6,8 +6,8 @@ All three 24-family decoding replications and the advertised/enforced factorial
 are complete. A′ training jobs 35682487 and 35682486 are running and have each
 each committed checkpoint 16. Source-transfer jobs 35747042, 35747052, 35747345 and 35747830
 completed, as did their offline verifications 35767162, 35767804, 35767836
-and 35768773. Complexity-transfer jobs 35750635, 35751130, 35751356 and
-35751358 are running. The latest fetched terminal total was 268,293 H200-seconds, excluding active allocations and later completions.
+and 35768773. Complexity-transfer jobs 35750635 and 35751130 completed, as did offline
+verifications 35775154 and 35775329; jobs 35751356 and 35751358 are running. The latest fetched terminal total was 268,293 H200-seconds, excluding active allocations and later completions.
 Check the live scheduler, storage quota and each immutable allocation ledger
 before continuation; never duplicate an active or completed job.
 
