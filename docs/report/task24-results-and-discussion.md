@@ -129,8 +129,12 @@ strength. The completed Task 23 C/D analysis establishes a denser D candidate
 gradient. Counterfactual learning utility remains unresolved.
 The completed seed-2027 Original-budget A′ cell verified 30/64 tasks, compared
 with 28/64 for B and 21/64 each for A and Control on the same tasks. This is
-one observed seed; the 2026 and Generous A′ cells are still in progress, so it
-does not establish the effect of selective gating across training runs.
+one observed seed. Under Generous, A′ verified 38/64, B 32/64 and Control
+29/64. The paired B-minus-A′ difference is −3.13 points [−17.19, +10.94]
+under Original and −9.38 [−21.88, +3.13] under Generous. Both intervals are
+conditional on the same 64 families and one trained seed; the 2026 A′ cells
+are still in progress, so these results do not establish the effect of
+selective gating across training runs.
 The Task 22 reference qualification consumed the non-curriculum feasibility
 reserves in its frozen alignment reference; the remaining candidate reserves
 can overlap the training curriculum. We have not established a separate,

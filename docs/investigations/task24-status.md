@@ -10,8 +10,10 @@ checksums were verified. Original and Generous eight-task timing jobs 35792924
 and 35792928 were submitted once. Original timing 35792924 completed;
 its full continuation 35794667 completed, reusing the eight records; it verified
 30/64 tasks. Offline verification 35803906 completed successfully.
-Generous timing 35792928 also completed; full continuation 35795654 was
-submitted once and reuses its eight records. Seed 2026 job 35682487 timed out with its verifier
+Generous timing 35792928 and full continuation 35795654 completed, reusing
+the eight timing records; A′ verified 38/64. Its main evaluation step exited
+0, while separate helper step 0 was marked out of memory. Offline verification
+35809019 is running. Seed 2026 job 35682487 timed out with its verifier
 connection closing; its last complete checkpoint 19 recorded 460 attempted
 episodes. Continuation 35789402 completed at 512 episodes and wrote its
 completion marker; checkpoint 21 identity and all three checksums verified.
@@ -24,7 +26,7 @@ Inspect their ledgers and never duplicate them. Source-transfer jobs 35747042,
 completed, as did their offline verifications 35767162, 35767804, 35767836
 and 35768773. All four complexity-transfer evaluations 35750635, 35751130, 35751356 and
 35751358 completed. Offline verifications 35775154, 35775329, 35776494 and
-35777566 completed. The latest fetched terminal total was 488,144 H200-seconds,
+35777566 completed. The latest fetched terminal total was 500,570 H200-seconds,
 including both A′ training continuations and completed evaluation allocations,
 excluding active jobs.
 Check the live scheduler, storage quota and each immutable allocation ledger
