@@ -16,6 +16,8 @@ connection closing; its last complete checkpoint 19 recorded 460 attempted
 episodes. Continuation 35789402 completed at 512 episodes and wrote its
 completion marker; checkpoint 21 identity and all three checksums verified.
 Original and Generous timing jobs 35805813 and 35805814 were submitted once.
+Original timing completed; full continuation 35807447 was submitted once and
+reuses its eight records.
 Inspect their ledgers and never duplicate them. Source-transfer jobs 35747042,
 35747052, 35747345 and 35747830
 completed, as did their offline verifications 35767162, 35767804, 35767836
