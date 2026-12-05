@@ -1,0 +1,81 @@
+# Does denser supervision improve coding-agent self-play?
+
+## Research questions
+
+1. How does privileged on-policy self-distillation change verified repair and
+   the cost of producing a verified repair?
+2. How much of the observed difference between gated and ungated distillation
+   is associated with auxiliary gradient strength, and what remains when
+   strength is matched?
+3. Does a proposer score based on a denser gradient rank tasks by their
+   realized learning utility on an independent probe?
+
+The work builds on self-play, privileged teacher supervision, and
+controlled executable debugging benchmarks. The intended contribution is
+a matched analysis of objective strength, inference cost, and realized
+candidate utility. [Absolute Zero](https://arxiv.org/abs/2505.03335),
+[On-Policy Self-Distillation](https://arxiv.org/abs/2601.18734),
+[Precise Debugging Benchmark](https://arxiv.org/abs/2604.17338)
+
+## Setup and historical observations
+
+Qwen3.5-4B uses a shared rank-32 FP32 LoRA adapter for student and proposer.
+Each training step uses verified groups of four repair attempts. Control
+uses the difficulty proposer and Dr. GRPO. A and B add nominal ungated
+and gated OPSD, respectively. A′ uses the historical approximately
+strength-matched ungated coefficient. C and D retain B's student objective
+and change the proposer reward to RL alignment or hybrid alignment.
+See the [implemented methods](../methods.md) and the
+[Task 23 results](task23-results-and-discussion.md).
+
+| Original, 64 tasks | 2026 | 2027 |
+| --- | ---: | ---: |
+| Initial | 21 | 20 |
+| Control | 22 | 21 |
+| A | 26 | 21 |
+| B | 28 | 28 |
+| A′ | 31 | 30 |
+| C | 33 | 24 |
+| D | 25 | 31 |
+
+At the original budget the paired B−Control differences were +9.38 and
++10.94 points. A′−B was +4.69 and +3.13 points. A′−Control was +14.06 points
+in each seed. Equal observed differences in two runs give a sample SD of zero
+but reveal little about how the effect will vary across more training seeds.
+The Generous comparison kept a descriptive B advantage and A′ scored
+35/64 and 38/64. The historical inference-efficiency comparison includes failed
+attempts in the cost numerator. Retrieved results also show signs of limited
+transfer to two-bug repair. [Task 24 results](task24-results-and-discussion.md)
+
+## Statistical and mechanistic interpretation
+
+The new analysis pairs methods within training seed on identical tasks and
+matched decoding. Seed differences describe training variability. Conditional
+family intervals hold the observed checkpoints fixed, and crossed resampling
+is a sensitivity analysis over seeds and task families. The historical decoding
+replications stay attached to the 24-family panel on which they were collected.
+
+Task 24's attenuation match controls the median magnitude on a sample of
+archived gradients. It leaves open update-level variation in magnitudes,
+directions, and endogenous curricula. Task 27 uses matched archived rollouts
+and restored optimizer state to measure those differences. Task 28 asks
+whether candidate rankings predict realized independent utility after the
+same gated-hybrid intervention. Reference CE, disjoint probe CE, and verified
+repair measure different outcomes.
+
+## Claim status
+
+| Claim | Current status |
+| --- | --- |
+| B improved the observed primary repair and inference-cost trade-off over Control | Supported descriptively on the two historical checkpoints and tasks |
+| A′ scored higher than B in both historical seeds and policies | Supported descriptively |
+| Selective gating improves learning beyond attenuation | Unresolved |
+| D recovers gradient directions on uniformly rewarded groups | Supported on historical matched candidate records |
+| D ranks independently useful candidates better than C | Awaiting restored-intervention evidence |
+| Improvements generalize to independent tasks and greater debugging complexity | Awaiting fresh evaluation |
+
+The experimental protocols, current Slurm allocations, private receipt
+locations, and evidence needed for the final report are maintained in the
+[execution record](../investigations/task25-28-status.md). Final compute
+accounting will include each failed and resumed allocation. Historical
+reports and published aggregate figures retain their original interpretation.
