@@ -13,17 +13,17 @@ its full continuation 35794667 completed, reusing the eight records; it verified
 Generous timing 35792928 also completed; full continuation 35795654 was
 submitted once and reuses its eight records. Seed 2026 job 35682487 timed out with its verifier
 connection closing; its last complete checkpoint 19 recorded 460 attempted
-episodes. Continuation 35789402 was submitted once and is running; it has reached
-checkpoint 21 at the 512-episode endpoint; its development evaluation and
-completion marker remain pending.
+episodes. Continuation 35789402 completed at 512 episodes and wrote its
+completion marker; checkpoint 21 identity and all three checksums verified.
+Original and Generous timing jobs 35805813 and 35805814 were submitted once.
 Inspect their ledgers and never duplicate them. Source-transfer jobs 35747042,
 35747052, 35747345 and 35747830
 completed, as did their offline verifications 35767162, 35767804, 35767836
 and 35768773. All four complexity-transfer evaluations 35750635, 35751130, 35751356 and
 35751358 completed. Offline verifications 35775154, 35775329, 35776494 and
-35777566 completed. The latest fetched terminal total was 476,240 H200-seconds,
-including the 2027 finalization, timing, Original evaluation and both original
-A′ allocations, excluding active jobs.
+35777566 completed. The latest fetched terminal total was 488,144 H200-seconds,
+including both A′ training continuations and completed evaluation allocations,
+excluding active jobs.
 Check the live scheduler, storage quota and each immutable allocation ledger
 before continuation; never duplicate an active or completed job.
 To relieve shared file-count pressure, the clean, inactive checkout
