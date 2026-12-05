@@ -100,18 +100,6 @@ def main() -> None:
     parser.add_argument("--checkpoint-iteration", type=int)
     parser.add_argument("--evaluation-exposure", type=int, default=512)
     args = parser.parse_args()
-    required = {
-        "SELFPLAY_GPU_TYPE": "h200",
-        "SLURM_JOB_ACCOUNT": "cpsc4880",
-        "SELFPLAY_ALLOCATED_GPU_COUNT": "1",
-    }
-    if (
-        any(os.environ.get(key) != value for key, value in required.items())
-        or not os.getenv("SLURM_JOB_ID")
-        or not os.getenv("SELFPLAY_WORKER_TOKEN")
-    ):
-        raise RuntimeError("Task 21 requires the Yale controller and isolated worker")
-    os.umask(0o077)
     control = read_json(args.settings.with_suffix(".json"))
     study_class: type[Task21Study] = Task21Study
     cfg: Task21Control
@@ -154,6 +142,22 @@ def main() -> None:
         cfg = Task21Control.model_validate(control)
         if args.operation in {PRIMARY, QUALIFY}:
             raise ValueError("Task 22 operations require the new study identity")
+    run_study(args, cfg, study_class)
+
+
+def run_study(args: argparse.Namespace, cfg: Task21Control, study_class: type[Task21Study]) -> None:
+    required = {
+        "SELFPLAY_GPU_TYPE": "h200",
+        "SLURM_JOB_ACCOUNT": "cpsc4880",
+        "SELFPLAY_ALLOCATED_GPU_COUNT": "1",
+    }
+    if (
+        any(os.environ.get(key) != value for key, value in required.items())
+        or not os.getenv("SLURM_JOB_ID")
+        or not os.getenv("SELFPLAY_WORKER_TOKEN")
+    ):
+        raise RuntimeError("Task 21 requires the Yale controller and isolated worker")
+    os.umask(0o077)
     if cfg.study != args.output.parent.name:
         raise ValueError("Task 21 output is outside its study")
     args.output.mkdir(parents=True, exist_ok=True)
@@ -179,7 +183,7 @@ def main() -> None:
     )
     proof = worker.preflight()
     repository = PdbRepository(Path(os.environ["SELFPLAY_DATA_ROOT"]))
-    if study_class is Task22Study and repository.hash != MATCHED_DATA:
+    if issubclass(study_class, Task22Study) and repository.hash != MATCHED_DATA:
         raise ValueError("Task 22 PDB bundle does not match Task 21")
     if args.operation in {"feasibility", "screen"} and not repository.tasks(args.operation):
         raise ValueError("Task 21 stage lacks a verified partition")
@@ -223,14 +227,18 @@ def main() -> None:
         or (args.operation in {"calibrate", "main", "evaluate"} and cfg.main_mode == "fixed")
         else "shared"
     )
-    if study_class is Task22Study:
+    if issubclass(study_class, Task22Study):
         execution["task22_code"] = code_identity(root)
     study = study_class(
         cfg, args.arm, SharedPolicy(cfg), worker, repository, args.output, execution, mode=mode
     )
+    if cfg.study == "repair-selfplay-2026-task25-v1":
+        from task25_experiment import check_replication_start
+
+        check_replication_start(study)
     if args.expected_initial is not None and study.initial != args.expected_initial:
         raise ValueError("The fresh shared adapter differs from the matched initial snapshot")
-    if isinstance(study, Task22Study):
+    if type(study) is Task22Study:
         study.source_commit = os.environ["SELFPLAY_TASK19_COMMIT"]
         study.run_id = os.environ["SELFPLAY_TASK19_RUN_ID"]
     if args.resume is not None and not (

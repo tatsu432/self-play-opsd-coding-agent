@@ -45,11 +45,13 @@ class Task21Control(Task20Control):
 
     @model_validator(mode="after")
     def validate_study(self):
+        replication = self.study == "repair-selfplay-2026-task25-v1"
         if (
-            not self.study.startswith(
+            not replication
+            and not self.study.startswith(
                 ("repair-selfplay-2026-task21-", "repair-selfplay-2026-task24-", PREFIX)
             )
-            or self.seed not in {2026, 2027, 2028}
+            or self.seed not in ({2028, 2029, 2030} if replication else {2026, 2027, 2028})
             or self.precision != "float32"
             or not self.cached_rollout
             or self.episode.edit_protocol != "replace_text"

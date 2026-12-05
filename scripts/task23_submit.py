@@ -41,7 +41,10 @@ def submit(
     minutes: int,
     *,
     task24_stage: str | None = None,
+    followup_task: int = 24,
 ) -> dict:
+    if followup_task not in {24, 25, 26, 27, 28}:
+        raise ValueError("Unknown follow-up study")
     if not re.fullmatch(r"[a-f0-9]{20,32}", prior_id):
         raise ValueError("Expected a verified historical controller run ID")
     if not 25 <= minutes <= (1440 if task24_stage == "train" else 240):
@@ -63,7 +66,7 @@ def submit(
         raise ValueError("Task 23 requires an accepted completed Task 21/22 job specification")
     if task24_stage:
         file = directory / "manifest.json"
-        gpu = int(task24_stage != "offline")
+        gpu = int(task24_stage not in {"offline", "cohort"})
         info = json.loads(file.read_text())
         identity = info["identity"]
         training = json.loads((Path(source["run_dir"]) / "complete-main.json").read_text())
@@ -95,7 +98,7 @@ def submit(
     if checkout.parent != workspace / "checkouts":
         raise ValueError("Use the synchronized immutable Task 23 checkout")
     namespace = directory.parent.name if task24_stage else NAMESPACE
-    operation = f"task21-task24-{task24_stage}" if task24_stage else "task21-followup"
+    operation = f"task21-task{followup_task}-{task24_stage}" if task24_stage else "task21-followup"
     stage = task24_stage or "task23"
     comment = f"{stage}:{directory.name}:{limit}"
     marker = {
@@ -149,7 +152,7 @@ def submit(
             "SELFPLAY_STUDY": namespace,
             "SELFPLAY_MAIN_STUDY": namespace,
             "SELFPLAY_GPU_TYPE": "h200",
-            "SELFPLAY_SEED": str(spec["seed"]),
+            "SELFPLAY_SEED": str(info["seed"] if task24_stage else spec["seed"]),
             "SELFPLAY_OUTPUT": output,
             "SELFPLAY_RUN_ID": directory.name,
             "SELFPLAY_TASK22_EXPOSURE": str(limit),
@@ -166,7 +169,7 @@ def submit(
             f"--mem={spec['memory_gib'] if gpu else 24}G",
             f"--time={minutes // 60:02d}:{minutes % 60:02d}:00",
             f"--comment={comment}",
-            f"--job-name={'t24' if task24_stage else 't23'}-{directory.name}",
+            f"--job-name=t{followup_task if task24_stage else 23}-{directory.name}",
             f"--output={directory}/%j.out",
             "--export=" + ",".join(f"{key}={value}" for key, value in values.items()),
         ]
