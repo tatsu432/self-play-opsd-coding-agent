@@ -9,7 +9,7 @@ and 512 attempted episodes without a completion marker; finalization continuatio
 checksums were verified. Original and Generous eight-task timing jobs 35792924
 and 35792928 were submitted once. Original timing 35792924 completed;
 its full continuation 35794667 completed, reusing the eight records; it verified
-30/64 tasks. Offline verification 35803906 is running.
+30/64 tasks. Offline verification 35803906 completed successfully.
 Generous timing 35792928 also completed; full continuation 35795654 was
 submitted once and reuses its eight records. Seed 2026 job 35682487 timed out with its verifier
 connection closing; its last complete checkpoint 19 recorded 460 attempted
