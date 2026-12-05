@@ -127,6 +127,10 @@ the new training trajectories. Shared parameters and
 endogenous curricula limit attribution even with similar realized gradient
 strength. The completed Task 23 C/D analysis establishes a denser D candidate
 gradient. Counterfactual learning utility remains unresolved.
+The completed seed-2027 Original-budget A′ cell verified 30/64 tasks, compared
+with 28/64 for B and 21/64 each for A and Control on the same tasks. This is
+one observed seed; the 2026 and Generous A′ cells are still in progress, so it
+does not establish the effect of selective gating across training runs.
 The Task 22 reference qualification consumed the non-curriculum feasibility
 reserves in its frozen alignment reference; the remaining candidate reserves
 can overlap the training curriculum. We have not established a separate,
