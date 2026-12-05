@@ -19,7 +19,7 @@ episodes. Continuation 35789402 completed at 512 episodes and wrote its
 completion marker; checkpoint 21 identity and all three checksums verified.
 Original and Generous timing jobs 35805813 and 35805814 were submitted once.
 Original timing and full continuation 35807447 completed, reusing the eight
-records. A′ verified 31/64; offline verification 35816775 is running. Generous timing 35805814 completed; full
+records. A′ verified 31/64; offline verification 35816775 completed successfully. Generous timing 35805814 completed; full
 continuation 35807686 was submitted once and reuses its eight records.
 Inspect their ledgers and never duplicate them. Source-transfer jobs 35747042,
 35747052, 35747345 and 35747830
