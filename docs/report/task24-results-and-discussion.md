@@ -85,6 +85,13 @@ family-bootstrap interval of [−4.69, +14.06]. Its change from Original was
 intervals conditional on two trained models, rather than uncertainty across
 independent training runs.
 
+On the 17 independent source-transfer tasks under Generous, Control verified
+13 and 14 tasks in seeds 2026 and 2027, while B verified 12 and 11. The pooled
+B-minus-Control difference was −11.76 percentage points, with a conditional
+family interval of [−26.47, +2.94]. This small cohort does not establish a
+reversal across training runs, but the observed result does not reproduce B's
+primary-task advantage under this policy.
+
 Offline hidden verification reconstructed every accepted edit, with results
 kept invisible to the agent. Among episodes that reached a correct source
 state, the median token count at the first correct state was 2,690 for B
@@ -115,6 +122,11 @@ the new training trajectories. Shared parameters and
 endogenous curricula limit attribution even with similar realized gradient
 strength. The completed Task 23 C/D analysis establishes a denser D candidate
 gradient. Counterfactual learning utility remains unresolved.
+The Task 22 reference qualification consumed the non-curriculum feasibility
+reserves in its frozen alignment reference; the remaining candidate reserves
+can overlap the training curriculum. We have not established a separate,
+family-disjoint diagnostic probe and therefore cannot treat a replay on those
+same reference examples as independent evidence of proposer utility.
 
 The new Yale allocations are in progress. The [execution status](../investigations/task24-status.md)
 records the missing archives, reproducible analysis, and next uncompleted cells.
