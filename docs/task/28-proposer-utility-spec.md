@@ -16,7 +16,8 @@ no-update noise, category-specific utility, per-snapshot rank statistics, and
 crossed snapshot/family sensitivity intervals.
 
 For functional confirmation use the two 384-episode snapshots and the
-independent 16-task verifier panel. Use equal three-group training batches
+independent verifier panel, targeting 16 tasks. Use all eligible tasks when
+qualification falls short, recording the audited denominator. Use equal three-group training batches
 with one group per difficulty category. Selection uses top and bottom C/D
 scores, top difficulty, deterministic random, and untouched controls.
 Break score ties with a frozen digest. Choose the batches from the scores

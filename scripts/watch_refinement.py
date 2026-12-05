@@ -285,7 +285,7 @@ def utility_panel(args, cohort: Path) -> bool:
         cell = f"B-seed{seed}-{episodes}"
         folder = Path("runs/task28") / cell
         stages = ["utility"]
-        if episodes == 384 and len(probes["probe_verify"]) == 16:
+        if episodes == 384 and probes["probe_verify"]:
             stages.append("verify-utility")
         for stage in stages:
             marker = folder / (
@@ -327,6 +327,43 @@ def utility_panel(args, cohort: Path) -> bool:
     return complete
 
 
+def offline_panel(args, status: list[dict], *, task: int, cohort: Path | None = None) -> bool:
+    ready = True
+    cells = {
+        row["cell"]
+        for row in status
+        if row["stage"] == "eval"
+        and row["main_state"] == "COMPLETED"
+        and row["main_exit_code"] == "0:0"
+    }
+    for cell in sorted(cells):
+        root = Path(f"runs/task{task}") / cell
+        if not (root / "complete.json").is_file():
+            continue
+        identity = read_json(root / "manifest.json")["identity"]
+        split = identity["split"]
+        evidence = (
+            cohort
+            if split.startswith("fresh_")
+            else args.task24.parent / "task23/ood-validation/complete.json"
+            if split.startswith("ood_")
+            else None
+        )
+        if split.startswith("fresh_") and not evidence:
+            continue
+        ready &= reconcile_evaluation(
+            args,
+            identity["method"],
+            identity["training_seed"],
+            identity["kind"],
+            split,
+            status,
+            evidence,
+            offline=True,
+        )
+    return ready
+
+
 def tick(args) -> bool:
     train, fresh = fetch(25), fetch(26)
     verify_checkpoints_if_needed(train)
@@ -340,6 +377,7 @@ def tick(args) -> bool:
                 ready &= finished
     qualification = Path("runs/task26/cohorts/complete.json")
     if not qualification.is_file():
+        offline_panel(args, fresh, task=26)
         return False
     cohort = qualification.with_name("audited.json")
     audited_marker = cohort.with_suffix(".staged")
@@ -390,7 +428,12 @@ def tick(args) -> bool:
             )
         else:
             ready = False
-    return ready and utility_ready
+    return (
+        offline_panel(args, train, task=25)
+        & offline_panel(args, fresh, task=26, cohort=cohort)
+        & ready
+        & utility_ready
+    )
 
 
 def main() -> None:

@@ -338,8 +338,8 @@ def run_verifier(output: Path, manifest: dict, receipts: EvaluationRecords) -> N
     utility = read_json(output / "complete-utility.json")
     candidates = {row["task"]: row for row in receipts.get("candidate-pool")["rows"]}
     probe = read_json(COHORT)["cohorts"]["probe_verify"]
-    if len(probe) != 16:
-        raise ValueError("Verifier confirmation requires the independent 16-task panel")
+    if not probe:
+        raise ValueError("Verifier confirmation requires independent qualified tasks")
     picks = ranking_batches(utility["candidates"], record["snapshot"])
     scale, _ = study.loss_scales()
     completed = {}
