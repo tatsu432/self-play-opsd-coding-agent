@@ -55,6 +55,7 @@ ood_complexity,original,A,2027,,32,4,0.125,25
 ood_source,original,A,2027,,17,10,0.5882352941176471,6
 ood_complexity,original,B,2027,,32,12,0.375,16
 ood_source,original,B,2027,,17,14,0.8235294117647058,1
+primary_final,generous,Aprime,2026,,64,35,0.546875,25
 primary_final,generous,B,2026,24021,24,11,0.4583333333333333,12
 primary_final,generous,B,2026,24022,24,10,0.4166666666666667,11
 ood_source,generous,B,2026,,17,12,0.7058823529411765,3
@@ -84,6 +85,7 @@ primary_final,interactions,B,2026,,64,27,0.421875,33
 primary_final,interactions,Control,2026,,64,23,0.359375,36
 primary_final,interactions,B,2027,,64,29,0.453125,26
 primary_final,interactions,Control,2027,,64,27,0.421875,30
+primary_final,original,Aprime,2026,,64,31,0.484375,28
 primary_final,original,B,2026,24022,24,9,0.375,10
 primary_final,original,B,2026,24021,24,9,0.375,14
 primary_final,original,B,2026,24023,24,10,0.4166666666666667,11

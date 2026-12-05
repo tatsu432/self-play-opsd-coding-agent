@@ -23,6 +23,15 @@ TABLES = {
     "training": ("strength-matched-ablation", "training-compute-results"),
     "offline": ("anytime-repair-results", "behavior-results", "fixed-prompt-prefix-results"),
 }
+FIGURES = {
+    "inference": (
+        "01-accuracy-by-budget",
+        "02-accuracy-cost",
+        "08-transfer-by-repair-complexity",
+    ),
+    "training": ("05-strength-matched-ablation", "06-development-training-cost"),
+    "offline": ("03-anytime-repair", "04-repair-timing"),
+}
 
 
 def value(text: str) -> float | str | None:
@@ -61,7 +70,13 @@ def main() -> None:
                         ],
                     )
                 hashes[name] = file_hash(path)
-        if not tables:
+        figures = {}
+        for name in FIGURES[category]:
+            path = args.aggregates / f"{name}.png"
+            if path.is_file():
+                figures[name] = wandb.Image(str(path))
+                hashes[name] = file_hash(path)
+        if not tables and not figures:
             continue
         try:
             with wandb.init(
@@ -75,7 +90,7 @@ def main() -> None:
                 dir=str(args.private),
                 settings=wandb.Settings(init_timeout=30),
             ) as run:
-                run.log(tables)
+                run.log(tables | figures)
                 receipt[category] = {"url": run.url, "sha256": hashes, "status": "submitted"}
         except Exception as error:
             receipt[category] = {"status": type(error).__name__, "sha256": hashes}

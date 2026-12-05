@@ -1,4 +1,8 @@
 dataset,budget,method,training_seed,inference_seed,tokens,attempted,verified
+primary_final,generous,Aprime,2026,,12288,64,34
+primary_final,generous,Aprime,2026,,16384,64,35
+primary_final,generous,Aprime,2026,,4096,64,26
+primary_final,generous,Aprime,2026,,8192,64,33
 ood_source,generous,B,2026,,12288,17,12
 ood_source,generous,B,2026,,16384,17,12
 ood_source,generous,B,2026,,4096,17,12

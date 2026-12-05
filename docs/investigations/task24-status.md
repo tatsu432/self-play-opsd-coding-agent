@@ -1,5 +1,27 @@
 # Task 24 execution status
 
+## Completed reconciliation · December 5
+
+All planned core evaluations, both strength-matched A′ training runs and their
+Original and Generous evaluations, and all corresponding offline verifications
+are complete. The final Generous seed-2026 A′ job 35807686 completed its main
+step and full receipt (35/64); its separate helper was cancelled at shutdown.
+CPU-only offline replay 35825762 completed exit 0. Generous A′ results are
+35/64 and 38/64 in seeds 2026 and 2027, respectively. No further GPU job is
+needed. The final accounting includes all failed and resumed allocations and
+reused timing tranches: 521,810 H200-seconds (144.9472 H200-hours). The
+[completion record](../task_completion/24-scientific-refinement.md) and
+[results](../report/task24-results-and-discussion.md) describe the findings,
+limitations and validation. Private data and trajectories remain ignored.
+The final W&B [inference](https://wandb.ai/tatsu432s/self-play-opsd-coding-agent/runs/c8ba3381ac1fad21516ba561),
+[training](https://wandb.ai/tatsu432s/self-play-opsd-coding-agent/runs/a95cc0500e2632fd8e0c31ee)
+and [offline](https://wandb.ai/tatsu432s/self-play-opsd-coding-agent/runs/971cddffed5ade01e709c11d)
+runs report finished. The cloud API lists the expected table artifacts and
+figure files; its history scan returned no rows, so the hosted history display
+and individual table contents have not been independently verified.
+
+## Earlier December 5 snapshot
+
 As of the latest December 5 reconciliation, all four Generous and all four
 longer-interaction primary cells and their offline verifications are complete.
 All three 24-family decoding replications and the advertised/enforced factorial

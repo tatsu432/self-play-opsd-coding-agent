@@ -1,6 +1,6 @@
 # Inference efficiency and distillation strength in coding-agent self-play
 
-## Preliminary evidence
+## Existing evidence
 
 Task 24 extends the [matched Task 23 study](task23-results-and-discussion.md).
 The comparison uses frozen Qwen3.5-4B checkpoints for seeds 2026 and 2027 on the
@@ -57,7 +57,7 @@ runs. They do not estimate variability over independent training runs.
 The larger joint allowance changes multiple limits and the advertised budget.
 [Accuracy and cost](../figures/task24/02-accuracy-cost.pdf)
 
-As a preliminary decoding replication, inference seed 24021 was evaluated on
+For decoding replication, inference seed 24021 was evaluated on
 the same 24 selected task families for each method, training seed and budget.
 Pooled B-minus-Control success was +8.33 points under Original and +6.25 under
 Generous; the Generous-minus-Original interaction was −2.08 points with a
@@ -113,8 +113,11 @@ evaluation. [Anytime curves](../figures/task24/03-anytime-repair.pdf) ·
 The observed results support a descriptive inference-efficiency advantage
 over Control on these tasks and policies. The advertised budget and physical
 per-turn allowance changed together, and both policies shared the same episode
-token and turn caps. The Generous comparison retains an observed B advantage while its interval includes zero. Decoding variability and the contribution of selective gating remain open. Task-family intervals describe reused tasks conditional on the
-two observed training seeds. The previously inspected development trajectories
+token and turn caps. The Generous comparison retains an observed B advantage
+while its interval includes zero. The decoding replications show substantial
+variability, and the contribution of selective gating remains unresolved.
+Task-family intervals describe reused tasks conditional on the two observed
+training seeds. The previously inspected development trajectories
 describe training cost and learning dynamics. [Development curves](../figures/task24/06-development-training-cost.pdf)
 
 The two-seed A′ comparison tests whether gated OPSD adds value beyond reducing
@@ -127,22 +130,36 @@ the new training trajectories. On logged updates with a defined RL-norm
 denominator, the median weighted OPSD-to-RL norm ratios for A′ were 0.153
 and 0.167 across seeds 2026 and 2027, versus 0.177 and 0.214 for B. These
 descriptive ratios use each run's own batches and do not imply exact matching.
-Shared parameters and
-endogenous curricula limit attribution even with similar realized gradient
-strength. The completed Task 23 C/D analysis establishes a denser D candidate
-gradient. Counterfactual learning utility remains unresolved.
+Shared proposer/student parameters, endogenous curricula and a short
+optimization horizon limit attribution even with similar realized gradient
+strength. Structural screening does not rule out semantic overlap between
+task sets, and the primary and transfer sets were inspected previously.
+Token counts are a proxy for inference work, not a measurement of FLOPs.
+The completed Task 23 C/D analysis establishes a denser D candidate gradient. Counterfactual learning utility remains unresolved.
 At Original, A′ verified 31/64 and 30/64 across seeds 2026 and 2027,
 compared with B's 28/64 in each seed. The pooled paired B-minus-A′ difference
 is −3.91 points [−13.28, +5.47], conditional on the same 64 families and two
-trained runs. Under Generous in seed 2027, A′ verified 38/64, B 32/64 and
-Control 29/64; B minus A′ is −9.38 points [−21.88, +3.13]. The 2026 Generous
-A′ cell is still in progress. These intervals do not estimate uncertainty
-across training seeds or establish the effect of selective gating across runs.
+trained runs. Under Generous, A′ verified 35/64 and 38/64 versus B's
+34/64 and 32/64, respectively. Pooled B minus A′ was −5.47 points
+[−14.84, +3.91]. These intervals do not estimate uncertainty across training
+seeds or establish the effect of selective gating across runs.
+[Strength-matched comparison](../figures/task24/05-strength-matched-ablation.pdf)
 The Task 22 reference qualification consumed the non-curriculum feasibility
 reserves in its frozen alignment reference; the remaining candidate reserves
 can overlap the training curriculum. We have not established a separate,
 family-disjoint diagnostic probe and therefore cannot treat a replay on those
 same reference examples as independent evidence of proposer utility.
 
-The new Yale allocations are in progress. The [execution status](../investigations/task24-status.md)
-records the missing archives, reproducible analysis, and next uncompleted cells.
+The primary observations are consistent with an inference-efficiency advantage
+on this fixed task set: B uses fewer realized tokens and measured seconds per
+attempt while reaching more verified repairs than Control at Original and
+Generous. They do not establish a general capability gain or an asymptotic
+ceiling. The changes across budget configurations and decoding seeds are
+consistent with sensitivity to the inference protocol, but their uncertainty
+is too large to assign a definitive mechanism. The strength-matched comparison
+does not establish that selective gating improves repair accuracy beyond
+uniform attenuation. Densifying the proposer gradient also does not establish
+that its selected tasks improve downstream learning.
+
+The [execution status](../investigations/task24-status.md) records provenance,
+compute accounting, missing archives, and analysis reproduction.

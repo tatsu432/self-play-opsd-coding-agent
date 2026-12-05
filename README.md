@@ -84,8 +84,8 @@ seed-dependent to identify a reliable proposer-reward winner.
 **Gating changes both direction and strength.** A and B use the same
 nominal OPSD coefficient, but B's median weighted distillation-to-RL gradient
 norm was substantially smaller: 0.177 vs 0.674 in 2026 and 0.214 vs 0.758
-in 2027. The current comparison cannot isolate selective gating from weaker
-distillation.
+in 2027. The strength-matched A′ follow-up below tests this confound, but its
+approximate matching and two training seeds limit causal attribution.
 
 **D produces a denser proposer signal.** On identical candidate tasks,
 rollouts, and model snapshots, C's candidate gradient was near zero on
@@ -112,7 +112,7 @@ inspected development set in both seeds, while its held-out results varied.
 
 ## Task 24 follow-up
 
-The preliminary reanalysis pairs the Original-budget outcomes by task family.
+The reanalysis pairs the Original-budget outcomes by task family.
 Across both seeds, B verified 56/128 versus Control's 43/128 and used 1,478
 fewer sampled tokens and 44.5 fewer measured seconds per attempt on average.
 The prior cap intervention narrowed the B-minus-Control accuracy gap by
@@ -122,13 +122,15 @@ longer-interaction policy, B verified 56/128 versus 50/128 for Control; the
 paired interval was −4.69 to +14.06 points. Three decoding replications on
 24 families give variable, uncertain budget interactions. Strength-matched
 A′ training has completed for both seeds. At Original, A′ verified 61/128
-versus B's 56/128, with a paired B-minus-A′ interval of −13.28 to +5.47 points;
-the last Generous A′ cell is running. On the 17-task
+versus B's 56/128, with a paired B-minus-A′ interval of −13.28 to +5.47 points.
+At Generous, A′ verified 73/128 versus B's 66/128; the paired interval was
+−14.84 to +3.91 points. These comparisons do not resolve whether selective
+gating improves learning beyond uniform attenuation. On the 17-task
 source-transfer cohort under Generous, B verified 23/34 versus Control's 27/34;
 the paired interval for B minus Control was −26.47 to +2.94 points. On the
 32-task two-bug cohort B verified 20/64 versus 24/64 for Control, with an
 interval of −15.63 to +3.13 points.
-[Preliminary results](docs/report/task24-results-and-discussion.md) ·
+[Results and discussion](docs/report/task24-results-and-discussion.md) ·
 [Execution status and reproduction](docs/investigations/task24-status.md)
 
 ## Limitations and future work
@@ -136,9 +138,9 @@ interval of −15.63 to +3.13 points.
 The study has two training seeds, a short optimization horizon, high
 truncation rates, and limited transfer cohorts. Shared parameters and
 different generated curricula also complicate attribution. Useful next steps
-are a strength-matched ungated OPSD ablation, additional seeds, matched longer
-training, and broader independent repair evaluations. The GRPO control uses
-a self-play proposer, so these experiments do not measure self-play against a
+are additional training seeds, matched longer training, broader independent
+repair evaluations, and a separately qualified proposer-utility probe. The
+GRPO control uses a self-play proposer, so these experiments do not measure self-play against a
 fixed-curriculum GRPO baseline.
 
 ## Important files
