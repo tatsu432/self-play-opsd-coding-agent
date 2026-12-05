@@ -21,6 +21,15 @@ results and learning curves, limitations and future work, and pointers to
 reproducible evidence and key files. Use readable figures and concise tables
 where they clarify the findings.
 
+## Tasks 25–28 running (2026-12-05)
+
+The six seed-2028 arms, CPU-only cohort qualification, four historical A′
+Original transfer cells, and the first gating replay are submitted. Never
+duplicate an active or completed logical cell. Preserve all Tasks 21–24
+evidence and inspect the project file quota before admitting more jobs.
+See the [live execution record](docs/investigations/task25-28-status.md).
+Keep private inputs, traces, and checkpoints ignored.
+
 ## Task 24 follow-up
 
 The local Original-budget reanalysis and aggregate sensitivity check ran.
