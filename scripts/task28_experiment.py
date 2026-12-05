@@ -32,7 +32,7 @@ from selfplay_opsd.task22_contract import REPLICATION
 from selfplay_opsd.task25 import REFERENCE_TOKENS
 
 ROOT = Path("/runs/repair-selfplay-2026-task28-v1")
-COHORT = Path("/runs/repair-selfplay-2026-task26-v1/cohorts/complete.json")
+COHORT = Path("/runs/repair-selfplay-2026-task26-v1/cohorts/audited.json")
 CATEGORIES = ("all_failed", "mixed", "all_succeeded")
 
 

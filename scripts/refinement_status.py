@@ -23,6 +23,8 @@ for folder in sorted(p for p in root.glob("*") if p.is_dir()):
                  "complete-main.json", "allocations.json", "state/health.json",
                  "telemetry.json", "complete-utility.json", "complete-verifier.json", "complete-gates.json"):
         path = folder / name
+        if folder.name == "cohorts" and name == "complete.json" and sys.argv[3] == "skip-cohort":
+            continue
         if path.is_file():
             data[name] = json.loads(path.read_text())
     for path in sorted((folder / "iterations").glob("*.json")):
@@ -123,6 +125,7 @@ def main() -> None:
                 "-",
                 f"{workspace}/runs/repair-selfplay-2026-task{args.task}-v1",
                 "verify" if args.verify_endpoints else "status",
+                "skip-cohort" if (local / "cohorts/complete.json").is_file() else "read-cohort",
             ],
             input=REMOTE,
             text=True,

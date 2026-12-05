@@ -30,7 +30,7 @@ def main() -> None:
     args = parser.parse_args()
     if not re.fullmatch(r"[a-f0-9]{40}", args.commit):
         parser.error("Expected an immutable checkout")
-    if args.task == 28 and not args.cohort:
+    if args.task == 28 and (not args.cohort or args.cohort.name != "audited.json"):
         parser.error("Proposer utility requires the frozen independent cohort")
     if args.verify_utility and (args.task != 28 or args.episodes != 384):
         parser.error("Verifier confirmation requires a late Task 28 snapshot")

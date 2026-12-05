@@ -59,7 +59,12 @@ def manifest_for(args: argparse.Namespace) -> dict:
             if args.split in FRESH
             else "repair-selfplay-2026-task23-eval-v1/ood-validation"
         )
-        cohort = {"ood_relative": f"{root}/complete.json", "ood_sha256": file_hash(args.cohort)}
+        if args.split in FRESH and args.cohort.name != "audited.json":
+            raise ValueError("Fresh evaluation requires the family-audited qualification receipt")
+        cohort = {
+            "ood_relative": f"{root}/{args.cohort.name}",
+            "ood_sha256": file_hash(args.cohort),
+        }
     if args.balanced and (args.split != "fresh_single" or args.budget != "generous"):
         raise ValueError("The balanced subset is the predefined fresh Generous fallback")
     if args.balanced:
