@@ -121,7 +121,9 @@ task-family interval of −1.56 to +17.97 percentage points. Under the
 longer-interaction policy, B verified 56/128 versus 50/128 for Control; the
 paired interval was −4.69 to +14.06 points. Three decoding replications on
 24 families give variable, uncertain budget interactions. Strength-matched
-A′ training is underway. On the 17-task
+A′ training has completed for both seeds. At Original, A′ verified 61/128
+versus B's 56/128, with a paired B-minus-A′ interval of −13.28 to +5.47 points;
+the last Generous A′ cell is running. On the 17-task
 source-transfer cohort under Generous, B verified 23/34 versus Control's 27/34;
 the paired interval for B minus Control was −26.47 to +2.94 points. On the
 32-task two-bug cohort B verified 20/64 versus 24/64 for Control, with an

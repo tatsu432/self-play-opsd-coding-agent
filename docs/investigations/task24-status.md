@@ -18,15 +18,15 @@ connection closing; its last complete checkpoint 19 recorded 460 attempted
 episodes. Continuation 35789402 completed at 512 episodes and wrote its
 completion marker; checkpoint 21 identity and all three checksums verified.
 Original and Generous timing jobs 35805813 and 35805814 were submitted once.
-Original timing completed; full continuation 35807447 was submitted once and
-reuses its eight records. Generous timing 35805814 completed; full
+Original timing and full continuation 35807447 completed, reusing the eight
+records. A′ verified 31/64; offline verification 35816775 is running. Generous timing 35805814 completed; full
 continuation 35807686 was submitted once and reuses its eight records.
 Inspect their ledgers and never duplicate them. Source-transfer jobs 35747042,
 35747052, 35747345 and 35747830
 completed, as did their offline verifications 35767162, 35767804, 35767836
 and 35768773. All four complexity-transfer evaluations 35750635, 35751130, 35751356 and
 35751358 completed. Offline verifications 35775154, 35775329, 35776494 and
-35777566 completed. The latest fetched terminal total was 500,570 H200-seconds,
+35777566 completed. The latest fetched terminal total was 507,587 H200-seconds,
 including both A′ training continuations and completed evaluation allocations,
 excluding active jobs.
 Check the live scheduler, storage quota and each immutable allocation ledger
