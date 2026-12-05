@@ -56,6 +56,11 @@ The same checks preceded removal of inactive copies of
 `15989f41dfe32b1eda946058fc5ab623d33c5a4e`,
 `1894c9339f7691d4c918901050444643efa92a87` and
 `1a251f62cc6a82508d2f97d8a0a62cd52e195a2d`.
+The same checks preceded removal of inactive copies of
+`1bc5fbeda81d4f74b7175b9be93aa5f13fec4456`,
+`1cdc9f8b856c91a7532f88d21cb440d115fc1b57` and
+`213647ab03e70ad94cc196cf4e1bb1a6f66c9f9c`; the last had an untracked
+`runs` symlink pointing to the preserved shared run directory.
 
 ## Earlier December 4 snapshots
 
