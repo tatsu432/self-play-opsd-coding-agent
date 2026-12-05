@@ -13,6 +13,15 @@ and 35768773. All four complexity-transfer evaluations 35750635, 35751130, 35751
 excluding active allocations and later completions.
 Check the live scheduler, storage quota and each immutable allocation ledger
 before continuation; never duplicate an active or completed job.
+To relieve shared file-count pressure, the clean, inactive checkout
+`0138dbccae60d7b3f2d09fe697094e91b998996e` was removed after verifying its
+exact commit is retained locally and its `runs` entry is a symlink to the
+preserved run storage. Shared quota is affected by other project activity.
+The same checks preceded removal of clean inactive checkouts
+`029d184cf40f81a24941ee7014b959ee0b1aa2d9`,
+`0331bfc9c72c7bbe6186f31cea059af7a5e3cd94` and
+`0465b20cc8bd47fac72c99b912e67a5232050796`; their local data directories
+contained no files and their run-storage symlinks were preserved at target.
 
 ## Earlier December 4 snapshots
 
