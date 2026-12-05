@@ -9,6 +9,7 @@ import random
 import signal
 import time
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -145,7 +146,13 @@ def main() -> None:
     run_study(args, cfg, study_class)
 
 
-def run_study(args: argparse.Namespace, cfg: Task21Control, study_class: type[Task21Study]) -> None:
+def run_study(
+    args: argparse.Namespace,
+    cfg: Task21Control,
+    study_class: type[Task21Study],
+    *,
+    initialize: Callable[[Task21Study], None] | None = None,
+) -> None:
     required = {
         "SELFPLAY_GPU_TYPE": "h200",
         "SLURM_JOB_ACCOUNT": "cpsc4880",
@@ -248,6 +255,8 @@ def run_study(args: argparse.Namespace, cfg: Task21Control, study_class: type[Ta
         if args.resume.resolve() != (study.checkpoints.root / pointer["path"]).resolve():
             raise ValueError("Task 21 resume is outside the verified latest checkpoint")
 
+    if initialize is not None:
+        initialize(study)
     allocation = os.environ["SLURM_JOB_ID"]
     health = args.output / "state/health.json"
     segment = {"operation": args.operation, "allocation": allocation, "identity": study.identity}

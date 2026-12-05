@@ -55,3 +55,48 @@ def balanced_selection(rows: list[tuple[str, str, str, str]], count: int) -> lis
             if len(selected) == count:
                 break
     return selected
+
+
+def changed_locations(before: str, after: str) -> set[tuple[str, int]]:
+    """Compare edits on original lines and insertion gaps, independent of edit order."""
+    from difflib import SequenceMatcher
+
+    result: set[tuple[str, int]] = set()
+    for change, start, end, _, _ in SequenceMatcher(
+        None, before.splitlines(), after.splitlines(), autojunk=False
+    ).get_opcodes():
+        if change == "insert":
+            result.add(("gap", start))
+        elif change in {"replace", "delete"}:
+            result.update(("line", index) for index in range(start, end))
+    return result
+
+
+def debugging_proxies(
+    initial: str,
+    canonical: str,
+    final: str,
+    initial_hidden: list[bool],
+    final_hidden: list[bool],
+    component_cases: list[list[int]],
+) -> dict:
+    edits, expected = changed_locations(initial, final), changed_locations(initial, canonical)
+    eligible = sum(initial_hidden)
+    preserved = sum(
+        before and after for before, after in zip(initial_hidden, final_hidden, strict=True)
+    )
+    return {
+        "canonical_location_precision_proxy": len(edits & expected) / len(edits) if edits else None,
+        "canonical_location_recall_proxy": len(edits & expected) / len(expected)
+        if expected
+        else None,
+        "changed_locations_outside_canonical_patch": len(edits - expected),
+        "initially_passing_hidden_cases": eligible,
+        "initially_passing_hidden_cases_preserved": preserved,
+        "component_hidden_test_recall_proxy": (
+            sum(all(final_hidden[index] for index in group) for group in component_cases)
+            / len(component_cases)
+            if component_cases
+            else None
+        ),
+    }

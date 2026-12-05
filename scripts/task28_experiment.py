@@ -365,7 +365,7 @@ def run_verifier(output: Path, manifest: dict, receipts: EvaluationRecords) -> N
                 TaskSpec.model_validate(row["task"]),
                 PdbOracle.model_validate(row["oracle"]),
             )
-            key = f"verified:{label}:{task.task_id}"
+            key = f"verified:{digest(tasks)}:{task.task_id}"
             value = receipts.get(key)
             if value is None:
                 rollout = study.repair_episode(

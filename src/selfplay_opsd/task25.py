@@ -6,6 +6,8 @@ from pydantic import model_validator
 
 from selfplay_opsd.task21 import Task21Control
 from selfplay_opsd.task22 import Task22Control
+from selfplay_opsd.task27 import NAMESPACE as CONTINUATION
+from selfplay_opsd.task27 import ContinuationControl
 
 NAMESPACE = "repair-selfplay-2026-task25-v1"
 A_PRIME = 0.04477905977177654
@@ -69,6 +71,8 @@ def control_for(method: str, seed: int, historical: dict) -> Task21Control:
 
 
 def config_class(method: str, study: str) -> type[Task21Control]:
+    if study == CONTINUATION:
+        return ContinuationControl
     if method in {"C", "D"}:
         return ReplicationAlignmentControl if study == NAMESPACE else Task22Control
     return Task21Control

@@ -27,7 +27,7 @@ def manifest_for(args: argparse.Namespace) -> dict:
     parent = receipt["identity"]
     cfg = config_class(args.method, parent["study"]).read(args.control)
     if (
-        receipt["episodes"] != (0 if args.method == "Initial" else 512)
+        receipt["episodes"] != (0 if args.method == "Initial" else args.exposure)
         or parent["arm"] != arm_for(args.method)
         or parent["science"] != cfg.science
         or (args.method == "Aprime") != (cfg.calibrated_ungated_scale is not None)
@@ -81,6 +81,7 @@ def manifest_for(args: argparse.Namespace) -> dict:
         "balanced_count": 64 if args.balanced else None,
         "inference_seed": 26001 if args.split in FRESH else None,
         "training_seed": cfg.seed,
+        **({"exposure": 1024} if receipt["episodes"] == 1024 else {}),
         "tasks": order,
         "enforced": physical.model_dump(mode="json"),
         "advertised": advertised.model_dump(mode="json"),
@@ -122,6 +123,7 @@ def main() -> None:
     parser.add_argument("--dataset", type=Path, default=Path("data/task21/pdb-solver-v1"))
     parser.add_argument("--cohort", type=Path)
     parser.add_argument("--balanced", action="store_true")
+    parser.add_argument("--exposure", type=int, choices=(512, 1024), default=512)
     parser.add_argument("--commit")
     parser.add_argument("--prior")
     parser.add_argument("--stage", choices=("eval", "offline"), default="eval")
@@ -129,7 +131,7 @@ def main() -> None:
     args = parser.parse_args()
     manifest = manifest_for(args)
     cell = f"{args.split.replace('_', '-')}-{args.budget}-{args.method}-{manifest['seed']}-{manifest['identity_sha256'][:12]}"
-    task = 25 if args.split == "primary_final" else 26
+    task = 27 if args.exposure == 1024 else 25 if args.split == "primary_final" else 26
     path = Path(f"runs/task{task}") / cell / "manifest.json"
     if path.is_file() and read_json(path) != manifest:
         raise ValueError("Evaluation directory has a different frozen identity")

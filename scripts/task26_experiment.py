@@ -266,13 +266,16 @@ def accepted_case(worker: SandboxBackend, row: dict, split: str) -> tuple[dict |
         if not calls:
             return None, "fixture_capture"
         suite = [Case.model_validate(case) for case in calls]
-        task, oracle = build_task(
-            row["variant"],
-            ("bcb_call", row["entry"], suite[:1], suite[1:]),
-            row["family"],
-            BCB_TRANSFER,
-            split,
-        )
+        try:
+            task, oracle = build_task(
+                row["variant"],
+                ("bcb_call", row["entry"], suite[:1], suite[1:]),
+                row["family"],
+                BCB_TRANSFER,
+                split,
+            )
+        except (ArithmeticError, SyntaxError, TypeError, ValueError):
+            return None, "fixture_build"
     else:
         task = TaskSpec.model_validate(row["task"])
         oracle = PdbOracle.model_validate(row["oracle"])
@@ -299,7 +302,12 @@ def accepted_case(worker: SandboxBackend, row: dict, split: str) -> tuple[dict |
                 return None, "components_not_independently_detected"
             hidden = verdict.details[len(oracle.public_cases) :]
             masks.append({index for index, passed in enumerate(hidden) if not passed})
-        unique = [masks[0] - masks[1], masks[1] - masks[0]]
+        composite = {
+            index
+            for index, passed in enumerate(original.details[len(oracle.public_cases) :])
+            if not passed
+        }
+        unique = [(masks[0] - masks[1]) & composite, (masks[1] - masks[0]) & composite]
         if not all(unique):
             return None, "components_not_independently_detected"
         result["diagnostics"] = {"component_hidden_case_indices": [sorted(mask) for mask in unique]}

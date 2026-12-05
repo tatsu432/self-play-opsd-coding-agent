@@ -16,9 +16,14 @@ from task23_experiment import check_canary, checked_inputs, load_policy, stopped
 from transformers import AutoTokenizer
 
 from selfplay_opsd.core import TaskSpec, digest, read_json
+from selfplay_opsd.mutations import replace_span
 from selfplay_opsd.pdb_verifier import PdbEnvironment, PdbOracle, verify_pdb
 from selfplay_opsd.policy import HFPolicy
-from selfplay_opsd.refinement_evaluation import EvaluationRecords, balanced_selection
+from selfplay_opsd.refinement_evaluation import (
+    EvaluationRecords,
+    balanced_selection,
+    debugging_proxies,
+)
 from selfplay_opsd.storage import atomic_json, file_hash
 from selfplay_opsd.task19_policy import MODEL, REVISION, STUDENT_SAMPLING, visibility
 from selfplay_opsd.task19_protocol import STUDENT_TOOLS, parse_call
@@ -87,6 +92,15 @@ def run(
     identity = manifest["identity"]
     config, worker, repository = checked_inputs(manifest)
     cases = selected_cases(repository, identity)
+    component_cases = {}
+    if records and offline and identity["split"] == "fresh_multiple":
+        accepted = read_json(Path("/runs") / identity["ood_relative"])
+        component_cases = {
+            row["task"]["task_id"]: row.get("diagnostics", {}).get(
+                "component_hidden_case_indices", []
+            )
+            for row in accepted["cohorts"]["fresh_multiple"]
+        }
     physical, advertised = episode_limits(config.episode, identity["kind"], identity["context"])
     if (physical.model_dump(mode="json"), advertised.model_dump(mode="json")) != (
         identity["enforced"],
@@ -255,11 +269,37 @@ def run(
                             task.initial_source, row["turns"], cutoff, parse_prefix, replace
                         )
                         cutoffs[str(cutoff)] = verify(source)
+                behavior = behavior_diagnostics(episode, row["turns"], states)
+                if records:
+                    source = task.initial_source
+                    for turn in row["turns"]:
+                        if (
+                            turn["call"]
+                            and turn["call"][0] == "replace_text"
+                            and turn["result"] == "accepted"
+                        ):
+                            args = turn["call"][1]
+                            source = replace_span(source, args["old_text"], args["new_text"])
+                    initial_result = verify_pdb(worker, task.initial_source, task, oracle)
+                    final_result = (
+                        initial_result
+                        if source == task.initial_source
+                        else verify_pdb(worker, source, task, oracle)
+                    )
+                    offset = len(oracle.public_cases)
+                    behavior |= debugging_proxies(
+                        task.initial_source,
+                        oracle.correct_source,
+                        source,
+                        initial_result.details[offset:],
+                        final_result.details[offset:],
+                        component_cases.get(task.task_id, []),
+                    )
                 outcome = {
                     "trace_sha256": trace_sha,
                     "episode": episode,
                     "states": [asdict(state) for state in states],
-                    "behavior": behavior_diagnostics(episode, row["turns"], states),
+                    "behavior": behavior,
                     "fixed_prompt_prefix": cutoffs,
                 }
                 if records:

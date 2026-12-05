@@ -133,7 +133,7 @@ def training_curves(task25: Path, historical: Path) -> tuple[list[dict], list[di
             {
                 **row,
                 **{
-                    key: int(row[key])
+                    key: int(row[key]) if row[key] else None
                     for key in (
                         "training_seed",
                         "count",
@@ -145,7 +145,7 @@ def training_curves(task25: Path, historical: Path) -> tuple[list[dict], list[di
                     )
                 },
                 "rate": float(row["rate"]),
-                "h200_hours": float(row["h200_hours"]),
+                "h200_hours": float(row["h200_hours"]) if row["h200_hours"] else None,
             }
             for row in csv.DictReader(stream)
         ]
