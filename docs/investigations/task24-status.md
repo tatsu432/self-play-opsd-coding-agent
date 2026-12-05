@@ -5,16 +5,19 @@ longer-interaction primary cells and their offline verifications are complete.
 All three 24-family decoding replications and the advertised/enforced factorial
 are complete. A′ seed 2027 job 35682486 stopped safely at checkpoint 20
 and 512 attempted episodes without a completion marker; finalization continuation
-35789398 was submitted once. Seed 2026 job 35682487 timed out with its verifier
+35789398 completed and wrote the marker. Checkpoint 20 identity and its three
+checksums were verified. Original and Generous eight-task timing jobs 35792924
+and 35792928 were submitted once. Seed 2026 job 35682487 timed out with its verifier
 connection closing; its last complete checkpoint 19 recorded 460 attempted
-episodes. Continuation 35789402 was submitted once. Both continuations are running.
+episodes. Continuation 35789402 was submitted once. The 2026 continuation is running.
 Inspect their ledgers and never duplicate them. Source-transfer jobs 35747042,
 35747052, 35747345 and 35747830
 completed, as did their offline verifications 35767162, 35767804, 35767836
 and 35768773. All four complexity-transfer evaluations 35750635, 35751130, 35751356 and
 35751358 completed. Offline verifications 35775154, 35775329, 35776494 and
-35777566 completed. The latest fetched terminal total was 464,973 H200-seconds,
-including both original A′ allocations and excluding active continuations.
+35777566 completed. The latest fetched terminal total was 467,478 H200-seconds,
+including the 2027 finalization and both original A′ allocations, excluding
+active jobs.
 Check the live scheduler, storage quota and each immutable allocation ledger
 before continuation; never duplicate an active or completed job.
 To relieve shared file-count pressure, the clean, inactive checkout
