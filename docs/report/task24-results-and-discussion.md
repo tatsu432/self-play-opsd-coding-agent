@@ -77,6 +77,14 @@ while advertising 4,096 changed success by +2.08 points for each method;
 both intervals include zero. Results remain conditional on these tasks and
 two trained models.
 
+The longer-interaction policy completed all 64 tasks per cell. Control verified
+23 and 27 tasks in seeds 2026 and 2027; B verified 27 and 29. The pooled
+B-minus-Control difference was +4.69 percentage points, with a conditional
+family-bootstrap interval of [−4.69, +14.06]. Its change from Original was
+−5.47 points [−17.97, +7.03]. As with Generous, these are paired task-family
+intervals conditional on two trained models, rather than uncertainty across
+independent training runs.
+
 Offline hidden verification reconstructed every accepted edit, with results
 kept invisible to the agent. Among episodes that reached a correct source
 state, the median token count at the first correct state was 2,690 for B

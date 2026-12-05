@@ -117,8 +117,11 @@ Across both seeds, B verified 56/128 versus Control's 43/128 and used 1,478
 fewer sampled tokens and 44.5 fewer measured seconds per attempt on average.
 The prior cap intervention narrowed the B-minus-Control accuracy gap by
 9.375 percentage points. At Generous, B verified 66/128 versus Control's 56/128, with a paired
-task-family interval of −1.56 to +17.97 percentage points. The strength-matched
-A′ training and independent decoding evaluation are underway.
+task-family interval of −1.56 to +17.97 percentage points. Under the
+longer-interaction policy, B verified 56/128 versus 50/128 for Control; the
+paired interval was −4.69 to +14.06 points. Three decoding replications on
+24 families give variable, uncertain budget interactions. Strength-matched
+A′ training and transfer evaluations are underway.
 [Preliminary results](docs/report/task24-results-and-discussion.md) ·
 [Execution status and reproduction](docs/investigations/task24-status.md)
 
