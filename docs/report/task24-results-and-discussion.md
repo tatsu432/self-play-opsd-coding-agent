@@ -123,7 +123,11 @@ early, middle and late snapshots in both seeds gave a median gated-to-ungated
 gradient-norm ratio of 0.2608 (range 0.1552–0.3855). This fixes A′'s ungated
 coefficient at 0.04478, compared with the nominal 0.17172. Matching the median
 norm on these groups does not ensure equal gradient direction or strength on
-the new training trajectories. Shared parameters and
+the new training trajectories. On logged updates with a defined RL-norm
+denominator, the median weighted OPSD-to-RL norm ratios for A′ were 0.153
+and 0.167 across seeds 2026 and 2027, versus 0.177 and 0.214 for B. These
+descriptive ratios use each run's own batches and do not imply exact matching.
+Shared parameters and
 endogenous curricula limit attribution even with similar realized gradient
 strength. The completed Task 23 C/D analysis establishes a denser D candidate
 gradient. Counterfactual learning utility remains unresolved.

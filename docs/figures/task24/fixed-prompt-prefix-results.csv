@@ -23,6 +23,10 @@ ood_source,generous,Control,2026,,12288,17,13
 ood_source,generous,Control,2026,,16384,17,13
 ood_source,generous,Control,2026,,4096,17,11
 ood_source,generous,Control,2026,,8192,17,13
+primary_final,generous,Aprime,2027,,12288,64,37
+primary_final,generous,Aprime,2027,,16384,64,37
+primary_final,generous,Aprime,2027,,4096,64,28
+primary_final,generous,Aprime,2027,,8192,64,36
 ood_source,generous,B,2027,,12288,17,11
 ood_source,generous,B,2027,,16384,17,11
 ood_source,generous,B,2027,,4096,17,11
