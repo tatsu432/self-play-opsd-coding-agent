@@ -4,7 +4,7 @@ As of the latest December 4 reconciliation, all four Generous and all four
 longer-interaction primary cells and their offline verifications are complete.
 All three 24-family decoding replications and the advertised/enforced factorial
 are complete. A′ training jobs 35682487 and 35682486 are running and have each
-committed checkpoints 16 and 15, respectively. Source-transfer jobs 35747042, 35747052, 35747345 and 35747830
+each committed checkpoint 16. Source-transfer jobs 35747042, 35747052, 35747345 and 35747830
 completed, as did their offline verifications 35767162, 35767804, 35767836
 and 35768773. Complexity-transfer jobs 35750635, 35751130, 35751356 and
 35751358 are running. The latest fetched terminal total was 268,293 H200-seconds, excluding active allocations and later completions.
