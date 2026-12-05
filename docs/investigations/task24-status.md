@@ -12,7 +12,8 @@ its full continuation 35794667 was submitted once and reuses the eight records.
 Generous timing 35792928 also completed; full continuation 35795654 was
 submitted once and reuses its eight records. Seed 2026 job 35682487 timed out with its verifier
 connection closing; its last complete checkpoint 19 recorded 460 attempted
-episodes. Continuation 35789402 was submitted once. The 2026 continuation is running.
+episodes. Continuation 35789402 was submitted once and is running; it has reached
+checkpoint 20 at 492 attempted episodes.
 Inspect their ledgers and never duplicate them. Source-transfer jobs 35747042,
 35747052, 35747345 and 35747830
 completed, as did their offline verifications 35767162, 35767804, 35767836
