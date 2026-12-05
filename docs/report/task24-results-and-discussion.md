@@ -91,6 +91,11 @@ B-minus-Control difference was −11.76 percentage points, with a conditional
 family interval of [−26.47, +2.94]. This small cohort does not establish a
 reversal across training runs, but the observed result does not reproduce B's
 primary-task advantage under this policy.
+On the 32 independent two-bug tasks, Control verified 12 in each seed;
+B verified 8 and 12. The pooled B-minus-Control difference was −6.25 points
+[−15.63, +3.13]. These transfer intervals condition on the same two trained
+models and small fixed task cohorts.
+[Transfer by repair complexity](../figures/task24/08-transfer-by-repair-complexity.pdf)
 
 Offline hidden verification reconstructed every accepted edit, with results
 kept invisible to the agent. Among episodes that reached a correct source

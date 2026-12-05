@@ -312,6 +312,7 @@ def gating_and_transfer(stats: dict, root: Path) -> None:
         )
         ax.yaxis.set_major_formatter(PercentFormatter())
     axes[0].set_ylabel("Verified repairs under Generous")
+    fig.suptitle("Training seed 2026 (left) and 2027 (right)")
     save(fig, root, "08-transfer-by-repair-complexity")
 
 
