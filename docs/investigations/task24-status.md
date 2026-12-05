@@ -48,6 +48,10 @@ After the same checks, inactive clean copies of
 `0d552977fd0fc6f55975df7771a9f8d50294d45f`,
 `0ded64525af17e3ebf46001a2cee066d09953640` and
 `122604ebbe432da8225aab3eb4315fbbbeeeff12` were removed.
+The same verified cleanup removed inactive copies of
+`126966be1b6d5945de1ad48700615b492bab6ab7`,
+`1413994815ffc954a0153480b40b24d2c0ba17e8` and
+`1528a73a026161ea7fe56075afdd1201e778d166`.
 
 ## Earlier December 4 snapshots
 
