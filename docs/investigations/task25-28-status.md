@@ -144,3 +144,13 @@ against its exact frozen identity; it still rejects multiple scheduled cells.
 The four offline jobs 35944260–35944263 completed, with their original
 inference records preserved. The unallocated draft manifests are retained in
 `runs/task26/unstaged-manifests/`.
+
+## Seed-2028 recovery allocations
+
+Control 35833766 and B 35833768 reached their 24-hour Slurm limits before
+512 attempts. Their recovery checkpoints passed the watcher's identity,
+file-checksum and batch verification. Exactly one continuation per logical
+run was submitted from the original `47391c3` execution: Control 35946272
+and B 35946783. Inspect those existing scheduler and allocation records before
+any further action; do not submit duplicates. Count both physical allocations
+when reporting cost and each logical training run only once in analysis.
