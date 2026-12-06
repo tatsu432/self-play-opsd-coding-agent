@@ -108,6 +108,38 @@ def reconcile_evaluation(
             return False
         if latest and latest[-1]["state"] not in {"COMPLETED", "TIMEOUT", "PREEMPTED", "NODE_FAIL"}:
             return False
+        if offline:
+            # Reuse the exact inference identity, including historical manifest versions.
+            # Reconstructing it with current defaults can create a different cell.
+            if not (root / "complete.json").is_file():
+                return False
+            remote = YaleSSH()
+            context = remote.call("context")
+            workspace = f"{context['storage']['project']['project_cpsc4880']}/selfplay-opsd-{context['user']}"
+            task = 25 if split == "primary_final" else 26
+            print(
+                subprocess.check_output(
+                    [
+                        *remote.ssh,
+                        "python3",
+                        f"{workspace}/checkouts/{args.eval_commit}/scripts/task25_submit.py",
+                        "--cell",
+                        root.name,
+                        "--prior",
+                        PRIOR[min(seed, 2027), method],
+                        "--stage",
+                        "offline",
+                        "--wall",
+                        "240",
+                        "--task",
+                        str(task),
+                    ],
+                    text=True,
+                    timeout=300,
+                ).strip(),
+                flush=True,
+            )
+            return False
     if seed > 2027:
         root = Path("runs/task25") / f"{method}-seed{seed}"
         receipt = root / "endpoint-verified.json"
