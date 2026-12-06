@@ -154,3 +154,6 @@ run was submitted from the original `47391c3` execution: Control 35946272
 and B 35946783. Inspect those existing scheduler and allocation records before
 any further action; do not submit duplicates. Count both physical allocations
 when reporting cost and each logical training run only once in analysis.
+D 35834565 also timed out at 24 hours; its identity, recovery files and batch
+passed verification, and its one original-code continuation is 35948498.
+Do not duplicate it; include both allocations in final accounting.
