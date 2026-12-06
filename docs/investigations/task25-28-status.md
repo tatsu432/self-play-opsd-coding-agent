@@ -105,3 +105,13 @@ as 35835763, 35835765, 35835768, 35835770, 35835773, 35835774, 35835783,
 pending at this update. The verifier-confirmation stage will use all
 12 separately audited tasks once the corresponding late-snapshot utility
 scores are available. Retain the candidate and audited cohort receipts.
+
+## Shared-storage maintenance
+
+On December 6, six inactive, clean deployment checkouts (`70a3e86`,
+`4dda8c7`, `9d7cf7e`, `844af3d`, `d888af4`, and `74ed723`) were removed
+after verifying their full commit objects locally, checking the live Slurm
+queue for their identities, and confirming that their data and run paths
+were symlinks to preserved stores. No run records or datasets were removed.
+The shared filesystem subsequently reported approximately 13,300 available
+file slots. The count is shared and can change independently of this project.
