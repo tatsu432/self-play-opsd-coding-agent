@@ -125,3 +125,22 @@ gradient and optimizer-displacement quantities. The other snapshots were
 submitted once from the same immutable execution `a1c776d`: seed-2026 at
 384 episodes as 35943922, seed-2027 at 128 as 35943924, and seed-2027 at
 384 as 35943926. Reconcile their ledgers and do not duplicate them.
+
+## First verified replication and transfer follow-up
+
+Seed-2028 A, C and A′ reached 512 attempted episodes and their checkpoint
+files and identities were verified. Their final evaluations remain pending.
+The four historical A′ transfer inference jobs and CPU offline trace analyses
+completed successfully. Hidden-test repair counts for seed 2026/2027 were
+11/17 and 14/17 on source transfer and 13/32 and 13/32 on complexity
+transfer. These cohorts were inspected previously and do not constitute new
+independent confirmation. Their original inference and offline receipts are
+under `runs/task26/ood-*`.
+
+An older transfer manifest included an explicit 512-episode exposure field;
+regenerating it under current defaults produced unused draft cells. The
+watcher now selects the uniquely scheduled cell and submits offline analysis
+against its exact frozen identity; it still rejects multiple scheduled cells.
+The four offline jobs 35944260–35944263 completed, with their original
+inference records preserved. The unallocated draft manifests are retained in
+`runs/task26/unstaged-manifests/`.
