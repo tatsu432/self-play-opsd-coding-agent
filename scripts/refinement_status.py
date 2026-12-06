@@ -79,7 +79,7 @@ def rows_for(result: dict) -> list[dict]:
             state, code, elapsed, tres, start, end = scheduler.get(
                 job, ["UNKNOWN", "", "0", "", "", ""]
             )
-            step = scheduler.get(job + ".1", [])
+            step = scheduler.get(job + (".2" if int(attempt["gpus"]) else ".1"), [])
             if not step:
                 step = scheduler.get(job + ".batch", [])
             gpus = int(attempt["gpus"])
