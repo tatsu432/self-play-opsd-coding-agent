@@ -115,3 +115,13 @@ queue for their identities, and confirming that their data and run paths
 were symlinks to preserved stores. No run records or datasets were removed.
 The shared filesystem subsequently reported approximately 13,300 available
 file slots. The count is shared and can change independently of this project.
+
+## Gating replay continuation
+
+The Task 27 seed-2026 128-episode pilot (35834742) completed its main
+step exit 0 in 1,723 allocated GPU-seconds. Its receipt contains eight
+replay groups, each with all five prespecified gating variants and measured
+gradient and optimizer-displacement quantities. The other snapshots were
+submitted once from the same immutable execution `a1c776d`: seed-2026 at
+384 episodes as 35943922, seed-2027 at 128 as 35943924, and seed-2027 at
+384 as 35943926. Reconcile their ledgers and do not duplicate them.
