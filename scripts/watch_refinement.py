@@ -93,7 +93,15 @@ def reconcile_evaluation(
         == (method, seed, budget, split)
     ]
     if len(matches) > 1:
-        raise ValueError("Multiple manifests claim the same scheduled evaluation")
+        scheduled = [
+            folder
+            for folder in matches
+            if (folder / "complete.json").is_file()
+            or any(row["cell"] == folder.name for row in status)
+        ]
+        if len(scheduled) != 1:
+            raise ValueError("Multiple manifests claim the same scheduled evaluation")
+        matches = scheduled
     if matches:
         root = matches[0]
         marker = root / ("complete-offline.json" if offline else "complete.json")
