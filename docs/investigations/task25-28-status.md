@@ -157,3 +157,17 @@ when reporting cost and each logical training run only once in analysis.
 D 35834565 also timed out at 24 hours; its identity, recovery files and batch
 passed verification, and its one original-code continuation is 35948498.
 Do not duplicate it; include both allocations in final accounting.
+
+## Completed gating replay panel
+
+All four replay jobs completed their main steps successfully. The 2026/2027
+snapshots at 128/384 episodes contributed 8/7 and 5/8 recorded groups,
+respectively. Mean raw gated-versus-ungated gradient cosine by cell was
+0.9021/0.8671 and 0.9053/0.8473. Mean realized AdamW displacement cosine
+relative to gating was 0.9865/0.9825 and 0.9555/0.9725 for nominal ungated,
+versus 0.9993/0.9988 and 0.9975/0.9989 for norm-matched ungated. The
+norm-controlled shuffle was 0.9993/0.9988 and 0.9974/0.9989. All recorded
+norm-matched and shuffled groups reported `matched`, with no bound hits or
+near-zero cases among these groups. These are local replay measurements on
+two training seeds, not a causal comparison of full training outcomes. The
+complete token-level and per-group records are retained under `runs/task27/`.
