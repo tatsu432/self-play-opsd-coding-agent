@@ -210,3 +210,15 @@ are complete for all six methods. Hidden-test passes out of 64 are Control
 22, A 30, B 27, A′ 21, C 28 and D 32. These are one-seed observations;
 the subsequent seed wave and paired analysis remain necessary. All four
 seed-2029 core training jobs are active; do not duplicate them.
+
+On December 7 the shared filesystem abruptly fell to 1,390 free file slots.
+After checking the live queue, 29 clean, inactive deployment copies were
+removed after their Git commit objects were verified locally and both data and
+run links were verified against preserved stores. Active training and evaluation
+commits `47391c3` and `05ad23e` were retained. Removed checkout prefixes:
+`3396c8a`, `34c38d4`, `367e53e`, `36e8247`, `3798eea`, `3961fcf`,
+`3a1619e`, `3aeadf8`, `3b4ee22`, `3c3546b`, `3ce83b6`, `3dfa361`,
+`4376159`, `43f3a78`, `440451f`, `44ac098`, `44c001e`, `46ea87a`,
+`47f9fda`, `49e7766`, `4a393df`, `4ae2ddf`, `4b1d446`, `4dd765e`,
+`507ec96`, `53e494d`, `54f087f`, `55a8d15`, and `56ce3fe`. No scientific
+run records, checkpoints, or datasets were removed.
