@@ -184,3 +184,9 @@ verified, the watcher submitted the next matched core wave once from the same
 training commit: Control 35977781, A 35977784, B 35977813 and A′ 35977815.
 Inspect these existing jobs before any action and never duplicate them. The
 cross-source follow-up contains only two audited families and is exploratory.
+
+All six seed-2028 endpoints have since reached 512 attempted episodes and
+passed checkpoint verification. The B and D continuations completed in 13,349
+and 15,150 GPU-seconds respectively; the Control continuation also completed.
+Do not duplicate any of these logical runs. Seed-2028 matched final evaluations
+are incomplete, as are the later-seed waves and utility verifier confirmations.
