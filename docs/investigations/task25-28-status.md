@@ -177,3 +177,10 @@ copies (`0e68262`, `f9dd8c4`, `6a3d3f4`, `b44d858`, `f07d078`, `ef3e76a`)
 were removed. Their commits were verified locally, no live queued job used
 them, and their run and data symlink targets were verified before removal.
 Their only other ignored contents were regenerable Python bytecode caches.
+
+B's seed-2028 continuation 35946783 completed its main step successfully and
+its endpoint was verified. After all four core seed-2028 endpoints were
+verified, the watcher submitted the next matched core wave once from the same
+training commit: Control 35977781, A 35977784, B 35977813 and A′ 35977815.
+Inspect these existing jobs before any action and never duplicate them. The
+cross-source follow-up contains only two audited families and is exploratory.
