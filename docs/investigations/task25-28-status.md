@@ -204,3 +204,9 @@ C-top 2/2, C-bottom 4/3, D-top 3/2, D-bottom 5/2, difficulty-top 3/3,
 random 3/3, and untouched 2/5. These are tiny, paired, one-update probes,
 not evidence that any reward wins full training. Preserve all candidate,
 selection and per-task receipts and include both allocations for seed 2026.
+
+The seed-2028 Original-budget primary inference and offline trace analyses
+are complete for all six methods. Hidden-test passes out of 64 are Control
+22, A 30, B 27, A′ 21, C 28 and D 32. These are one-seed observations;
+the subsequent seed wave and paired analysis remain necessary. All four
+seed-2029 core training jobs are active; do not duplicate them.
