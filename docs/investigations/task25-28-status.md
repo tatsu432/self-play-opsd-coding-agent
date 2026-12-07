@@ -171,3 +171,9 @@ norm-matched and shuffled groups reported `matched`, with no bound hits or
 near-zero cases among these groups. These are local replay measurements on
 two training seeds, not a causal comparison of full training outcomes. The
 complete token-level and per-group records are retained under `runs/task27/`.
+
+After shared free file slots fell below 9,000, six more inactive deployment
+copies (`0e68262`, `f9dd8c4`, `6a3d3f4`, `b44d858`, `f07d078`, `ef3e76a`)
+were removed. Their commits were verified locally, no live queued job used
+them, and their run and data symlink targets were verified before removal.
+Their only other ignored contents were regenerable Python bytecode caches.
