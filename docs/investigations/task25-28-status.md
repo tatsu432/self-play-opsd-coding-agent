@@ -196,3 +196,11 @@ seed-2026 verifier 35952209 received an early-stop signal and had not written
 `complete-verifier.json`; its saved per-task records are retained. The watcher
 submitted one continuation, 35983779, using those records. Seed 2027 has a
 complete verifier receipt. Do not count scheduler exit alone as completion.
+
+The interrupted seed-2026 verifier continuation 35983779 completed in 2,052
+GPU-seconds and wrote its final receipt; both late-snapshot confirmations are
+now present. On 12 verifier tasks for seed 2026/2027, hidden passes were
+C-top 2/2, C-bottom 4/3, D-top 3/2, D-bottom 5/2, difficulty-top 3/3,
+random 3/3, and untouched 2/5. These are tiny, paired, one-update probes,
+not evidence that any reward wins full training. Preserve all candidate,
+selection and per-task receipts and include both allocations for seed 2026.
