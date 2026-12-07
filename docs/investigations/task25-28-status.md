@@ -190,3 +190,9 @@ passed checkpoint verification. The B and D continuations completed in 13,349
 and 15,150 GPU-seconds respectively; the Control continuation also completed.
 Do not duplicate any of these logical runs. Seed-2028 matched final evaluations
 are incomplete, as are the later-seed waves and utility verifier confirmations.
+
+Both late-snapshot utility verifier allocations returned exit 0, but the
+seed-2026 verifier 35952209 received an early-stop signal and had not written
+`complete-verifier.json`; its saved per-task records are retained. The watcher
+submitted one continuation, 35983779, using those records. Seed 2027 has a
+complete verifier receipt. Do not count scheduler exit alone as completion.
