@@ -396,3 +396,7 @@ PYTHONPATH=src:scripts PYTHONDONTWRITEBYTECODE=1 ../self-play-task24-refinement/
   --utility runs/task25/final-analysis/utility.json \
   --output runs/task25/final-analysis/figures
 ```
+
+The seed-2030 Control, A, B, and A′ runs have each reached 128 attempted
+episodes in their fetched records; all four Slurm allocations remain running.
+The watcher is active, and their final endpoint and evaluations remain pending.
