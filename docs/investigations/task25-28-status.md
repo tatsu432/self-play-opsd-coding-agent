@@ -307,3 +307,53 @@ continuation 36103906 completed in 7,482 GPU-seconds; include their initial
 24-hour allocations in cost. The watcher submitted the four seed-2030 jobs
 once from `47391c3`: Control 36117548, A 36117549, B 36117552, and A′
 36117553. Inspect their existing scheduler and ledger state; never duplicate.
+
+On December 8, shared free inode headroom fell to approximately 5,800. After verifying each deployment was clean, inactive, and recoverable from locally available Git objects, the following 47 deployment copies were removed; linked data and run directories were preserved. Headroom then measured approximately 19,600 free slots.
+
+- `983a6cf57ce5caf5c9aa7ddf53f5ad7f313b4e73`
+- `9964937b0126553da576667a8636bd7b5caede77`
+- `9980c78c425765068327ffdfe2d249f848cd455c`
+- `9ba11127648a1a51c8cfc387a2eeaedb60c6efae`
+- `9ce78ea013b42a04831586459556d45e176fd08f`
+- `9d26c7bba77e147b22c67f4e508f6c31d58c3002`
+- `9ec503fa9cae4f549aeb315b392acc03eba00cb1`
+- `a0b78624a286c1eead3ef86389fa5a98f4fd5d7f`
+- `a1169e4490f2ac58a6944ae4b771a28287446527`
+- `a1ba8cb02a367d7f78377eea420ad18a1f640151`
+- `a1c776da8bfad7849265241765a904fef1e17af0`
+- `a291098452e995800095ea548865a5e833154ebe`
+- `a3e5052723d071fe339c96348f6d345ec91d1ee4`
+- `a3f9d0a446319e6e91bad1071ff89c360c8ec480`
+- `a7046a4f4328d76e662cb5e9bcdbeab00ac20087`
+- `a8b85991b0b7338c39b7f760251736a570d21203`
+- `a96b3503062eab8c21559f44f6f81da51d03810f`
+- `aa01dcf5781c5f6932eb51bbefc573fd72ca2c67`
+- `aa76c71336bbebe1db9a7cdbbd4ab502b28fd1b6`
+- `afd69368e095eb117b920ddf9a1ad1f451c551e4`
+- `b14bd2f986cd8c1ee2281ed4482a992082358c46`
+- `b27ed7e9306a97385908c94c1de6a2e410f1e379`
+- `b5192d4d1b9fb7ddee3ce6da11563e39fcdf6aaf`
+- `b5560f73ecc7bb7fb9510966e3e1d833693c386f`
+- `b759b43ceb62ec93a3803ea1c2b4f11d71ed3f43`
+- `b7da499afe1f30dd14ac5ce819f7071c31b60cdb`
+- `b8144b0c06ece9a91fe4d720df7496f2cc351e6c`
+- `b94770eede1838d70d60263d8001a3e5376b2b51`
+- `bab208afb7fae18567a8d9f543b0a04c7af579d6`
+- `bf95b59d6761444d9413e455188c600d023c426d`
+- `c07dd4248d8a73f4adc91e19058c8073206fde57`
+- `c187909b9afbff4c59b4fdc250ca01087447f859`
+- `c307c9800d36a879a295dbaa2741cf5c18d6fa1b`
+- `c613dc7d8eb4559e815f89354053c37e68b3b570`
+- `c8507c380b094a4ca27257573fa592f336f9aa79`
+- `ce39d132096d32fb7f114c6a1241eb060cf56f46`
+- `cf1e64454dc9d5f7c72d9fa892b2ebd65e54264a`
+- `d1d24c9904fc2e92870ad84412904abc36ad5e88`
+- `d1d4a932b64d3285df90694c61c461bd27b77f0d`
+- `d24c09664c3ec1b83598302bfa3aae1161867617`
+- `d3ae88c51e2116562d69b74f0f50543df33e8879`
+- `d45c2b852c74397ad68321be60aa7ea443434b3f`
+- `d490a491711bba55c8c4d703f3924d45f098a856`
+- `d655f24a5491850eb6083000e2111e5a5e1abc06`
+- `db61aa0b846e40ec57dacadbc24cc70b916bd595`
+- `dd068f00852322436f1ca42aede5ab568ccd68f7`
+- `dd1064699132e16b0d0ca3f29ad36b4c4a6ef4cd`
