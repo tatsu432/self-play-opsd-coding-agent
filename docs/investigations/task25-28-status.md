@@ -365,6 +365,13 @@ counts are Control 22, A 29, B 25, A′ 19, C 27 and D 30 out of 64. The
 corresponding seed-2029 core counts are Control 32, A 26, B 32 and A′ 31.
 Hidden-only passes can include files that fail public cases; retain them as a
 separate diagnostic. A provisional run of `scripts/analyze_refinement.py`
-validated 170 available historical and new evaluation cells, including the
+validated 198 available historical and new evaluation cells, including the
 receipt identities and paired evaluation seeds; it is incomplete while
 seed-2030 training and evaluations remain outstanding.
+
+For reproducibility, the provisional analysis used the Task 24 worktree's
+`runs/task21`, `runs/task23`, `runs/task24`,
+`runs/hpc/yale-hpc-cpsc4880`, and `data/task21/pdb-solver-v1`, with the
+verified Task 22 receipt archive at `runs/task25/historical-task22`. The
+first dry run omitted that Task 22 path; its incomplete outputs were replaced.
+The final analysis must pass all these inputs explicitly.
