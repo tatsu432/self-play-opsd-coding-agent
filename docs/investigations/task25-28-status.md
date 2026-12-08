@@ -406,3 +406,9 @@ The last successful scheduler check showed all four original jobs running;
 SSH loss is not evidence that they stopped. A fresh interactive login was
 started and a Duo push requested. After authentication, reconcile the same
 job IDs and ledgers before any recovery or submission; never duplicate.
+
+Yale authentication was restored on December 8. The original seed-2030 jobs
+36117548, 36117549, 36117552 and 36117553 were all confirmed RUNNING; the
+latest fetched episode counts were Control 256, A 256, B 252 and A′ 256.
+Shared filesystem headroom was approximately 18,300 free file slots. The
+watcher remains active; reconcile these jobs rather than submitting duplicates.
