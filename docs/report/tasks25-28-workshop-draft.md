@@ -126,8 +126,11 @@ evaluation failures. The two-task cross-source results are exploratory, and
 the previously inspected 32-task two-bug panel is historical rather than a new
 confirmation set. Fresh single-bug comparisons hold task families fixed across
 methods within each seed and should not be mistaken for broad coverage of
-coding problems. The dataset construction receipt and audit are preserved in
-private storage.
+coding problems. On the four completed seeds, Original-budget fresh-single
+B−Control averaged +3.12 points (seed t interval −11.58 to +17.83) and
+A′−B averaged +1.04 points (−8.90 to +10.99); these are interim, fixed-panel
+estimates, not evidence of equivalence. The dataset construction receipt and
+audit are preserved in private storage.
 
 ## Claim status
 
