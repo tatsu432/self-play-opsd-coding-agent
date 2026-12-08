@@ -375,3 +375,24 @@ For reproducibility, the provisional analysis used the Task 24 worktree's
 verified Task 22 receipt archive at `runs/task25/historical-task22`. The
 first dry run omitted that Task 22 path; its incomplete outputs were replaced.
 The final analysis must pass all these inputs explicitly.
+
+From this worktree, the complete aggregate and figure pipeline can be rerun
+with the following commands once the remaining evaluations are verified. The
+outputs below are private staging artifacts until reviewed and published:
+
+```bash
+PYTHONPATH=src:scripts PYTHONDONTWRITEBYTECODE=1 ../self-play-task24-refinement/.venv/bin/python scripts/analyze_refinement.py \
+  --task21 ../self-play-task24-refinement/runs/task21 \
+  --task22 runs/task25/historical-task22 \
+  --task23 ../self-play-task24-refinement/runs/task23 \
+  --task24 ../self-play-task24-refinement/runs/task24 \
+  --artifacts ../self-play-task24-refinement/runs/hpc/yale-hpc-cpsc4880 \
+  --dataset ../self-play-task24-refinement/data/task21/pdb-solver-v1 \
+  --output runs/task25/final-analysis
+PYTHONPATH=src:scripts PYTHONDONTWRITEBYTECODE=1 ../self-play-task24-refinement/.venv/bin/python scripts/analyze_proposer_utility.py \
+  --output runs/task25/final-analysis/utility.json
+PYTHONPATH=src:scripts PYTHONDONTWRITEBYTECODE=1 ../self-play-task24-refinement/.venv/bin/python scripts/plot_refinement.py \
+  runs/task25/final-analysis/statistics.json --gates runs/task27 \
+  --utility runs/task25/final-analysis/utility.json \
+  --output runs/task25/final-analysis/figures
+```
