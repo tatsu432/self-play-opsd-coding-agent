@@ -300,3 +300,10 @@ A′ seed-2029 first allocation 35977815 also timed out at 24 hours. Its
 recovery checkpoint passed identity, file-checksum and batch checks; its one
 original-code continuation is 36103906. Do not duplicate it, and account for
 both physical allocations.
+
+All four seed-2029 core endpoints are now complete and checksum verified.
+Control continuation 36098333 completed in 4,546 GPU-seconds and A′
+continuation 36103906 completed in 7,482 GPU-seconds; include their initial
+24-hour allocations in cost. The watcher submitted the four seed-2030 jobs
+once from `47391c3`: Control 36117548, A 36117549, B 36117552, and A′
+36117553. Inspect their existing scheduler and ledger state; never duplicate.
