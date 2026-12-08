@@ -296,3 +296,7 @@ passed identity, file-checksum and batch checks, and exactly one continuation
 was submitted as 36098333 from `47391c3`. A′ 35977815 remains in its first
 allocation. Reconcile the live scheduler and ledgers before action; never
 duplicate these runs, and count all physical allocations in final cost.
+A′ seed-2029 first allocation 35977815 also timed out at 24 hours. Its
+recovery checkpoint passed identity, file-checksum and batch checks; its one
+original-code continuation is 36103906. Do not duplicate it, and account for
+both physical allocations.
