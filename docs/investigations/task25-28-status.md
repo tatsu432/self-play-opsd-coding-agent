@@ -288,3 +288,11 @@ full removed commit identities are:
 
 The next filesystem check reported approximately 19,800 free slots; this
 is shared capacity and may change due to other work.
+
+Seed-2029 A and B completed 512 attempted episodes and their endpoint
+checkpoints passed verification; their evaluations were submitted. Control's
+first allocation 35977781 timed out at 24 hours. Its recovery checkpoint
+passed identity, file-checksum and batch checks, and exactly one continuation
+was submitted as 36098333 from `47391c3`. A′ 35977815 remains in its first
+allocation. Reconcile the live scheduler and ledgers before action; never
+duplicate these runs, and count all physical allocations in final cost.
