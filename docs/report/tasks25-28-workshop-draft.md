@@ -95,7 +95,7 @@ repair measure different outcomes.
 
 Qualification and a prior-family audit yielded 24 fresh single-bug tasks and
 two fresh cross-source tasks; no candidate qualified for the fresh two-bug
-cohort. The 664 rejected candidates are part of the selection record, not
+cohort. The 664 verification rejections are part of the selection record, not
 evaluation failures. The two-task cross-source results are exploratory, and
 the previously inspected 32-task two-bug panel is historical rather than a new
 confirmation set. Fresh single-bug comparisons hold task families fixed across
