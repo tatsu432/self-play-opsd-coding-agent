@@ -57,6 +57,11 @@ and 19 for seed 2028, and 32, 26, 32 and 31 for seed 2029. C and D scored
 in progress, and the final analysis must include it regardless of its outcome.
 The full verifier outcome differs from hidden-test passes alone; in particular,
 a hidden-only pass can still fail public cases.
+On the four completed seeds, B−Control averages +6.25 percentage points
+(seed-level 95% t interval −1.61 to +14.11); A′−B averages −0.78 points
+(−10.83 to +9.27). These intervals describe seed variation on the fixed
+primary panel and do not establish equivalence or generalize across tasks.
+They are interim estimates and will change with seed 2030.
 
 The counterfactual study uses restored student and optimizer states at 128
 and 384 episodes for two training seeds. Each of the four snapshots has a
