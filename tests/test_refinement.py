@@ -129,3 +129,17 @@ def test_guarded_dispatch_selects_correct_followup_script():
     )
     assert args[1] == "/workspace/scripts/task25_experiment.py"
     assert args[-2:] == ["--stage", "train"]
+
+
+def test_generalization_plot_excludes_decoding_replications(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from plot_refinement import generalization_panel
+
+    base = {"dataset": "primary_final", "budget": "original", "method": "B", "training_seed": 2026}
+    full = base | {"inference_seed": None, "attempted": 64}
+    replication = base | {"inference_seed": 123, "attempted": 24}
+    fresh = base | {"dataset": "fresh_single", "inference_seed": 26001, "attempted": 24}
+    assert generalization_panel([full, replication, fresh], "primary_final") == [full]
+    assert generalization_panel([full, replication, fresh], "fresh_single") == [fresh]
+    with pytest.raises(ValueError, match="duplicate"):
+        generalization_panel([full, full], "primary_final")

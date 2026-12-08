@@ -232,13 +232,27 @@ def inference(report: dict, output: Path) -> None:
     save(fig, output, "04-accuracy-compute")
 
 
+def generalization_panel(cells: list[dict], cohort: str) -> list[dict]:
+    # Exclude the smaller historical decoding-replication panels.
+    decode = None if cohort == "primary_final" else 26001
+    pool = [
+        row
+        for row in cells
+        if (row["dataset"], row["budget"], row["inference_seed"]) == (cohort, "original", decode)
+    ]
+    identities = [(row["method"], row["training_seed"]) for row in pool]
+    if len(identities) != len(set(identities)):
+        raise ValueError("Generalization panel contains duplicate method and seed cells")
+    return pool
+
+
 def generalization(report: dict, output: Path) -> None:
     cohorts = ("primary_final", "fresh_single", "fresh_cross_source", "fresh_multiple")
     if not any(r["dataset"] in cohorts[1:] for r in report["cells"]):
         return
     fig, axes = plt.subplots(1, 4, sharey=True, figsize=(12, 3.6), layout="constrained")
     for cohort, ax in zip(cohorts, axes, strict=True):
-        pool = [r for r in report["cells"] if r["dataset"] == cohort and r["budget"] == "original"]
+        pool = generalization_panel(report["cells"], cohort)
         methods = METHODS[1:5]
         seed_sets = [
             {r["training_seed"] for r in pool if r["method"] == method} for method in methods
@@ -262,7 +276,14 @@ def generalization(report: dict, output: Path) -> None:
             xticklabels=list(map(name, methods)),
         )
         if not matched:
-            ax.text(0.5, 0.5, "Panel pending", ha="center", transform=ax.transAxes, color=".4")
+            ax.text(
+                0.5,
+                0.5,
+                "Panel incomplete" if n else "No qualified tasks",
+                ha="center",
+                transform=ax.transAxes,
+                color=".4",
+            )
     axes[0].set_ylabel("Verified repair (%)")
     save(fig, output, "06-independent-generalization")
 
