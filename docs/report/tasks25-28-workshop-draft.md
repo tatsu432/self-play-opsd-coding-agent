@@ -91,6 +91,20 @@ whether candidate rankings predict realized independent utility after the
 same gated-hybrid intervention. Reference CE, disjoint probe CE, and verified
 repair measure different outcomes.
 
+## Gating replay
+
+Across the four restored B snapshots (two seeds and two exposures), 28
+recorded candidate groups were replayed with five auxiliary variants. Mean
+gated-versus-ungated raw auxiliary-gradient cosine ranged from 0.847 to 0.905
+across snapshots. Mean AdamW displacement cosine to the gated update ranged
+from 0.956 to 0.987 for nominal ungated, compared with 0.9975 to 0.9993
+for dynamically norm-matched ungated and 0.9974 to 0.9993 for norm-controlled
+shuffling. All recorded norm-matched and shuffled groups matched without bound
+hits or near-zero cases. These results indicate similar local optimizer
+directions after strength matching in this selected sample; they do not measure
+the cumulative effect of token selection over an independently trained run.
+The distributions and detailed receipt identities are in the execution record.
+
 ## Generalization limits
 
 Qualification and a prior-family audit yielded 24 fresh single-bug tasks and
