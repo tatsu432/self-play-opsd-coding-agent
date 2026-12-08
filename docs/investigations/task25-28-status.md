@@ -400,3 +400,9 @@ PYTHONPATH=src:scripts PYTHONDONTWRITEBYTECODE=1 ../self-play-task24-refinement/
 The seed-2030 Control, A, B, and A′ runs have each reached 128 attempted
 episodes in their fetched records; all four Slurm allocations remain running.
 The watcher is active, and their final endpoint and evaluations remain pending.
+
+The local Yale SSH master expired on December 8 during the seed-2030 wave.
+The last successful scheduler check showed all four original jobs running;
+SSH loss is not evidence that they stopped. A fresh interactive login was
+started and a Duo push requested. After authentication, reconcile the same
+job IDs and ledgers before any recovery or submission; never duplicate.
