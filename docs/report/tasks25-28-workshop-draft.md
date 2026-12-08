@@ -137,8 +137,8 @@ private storage.
 | A′ scored higher than B in both historical seeds and policies | Supported descriptively |
 | Selective gating improves learning beyond attenuation | Unresolved |
 | D recovers gradient directions on uniformly rewarded groups | Supported on historical matched candidate records |
-| D ranks independently useful candidates better than C | Awaiting restored-intervention evidence |
-| Improvements generalize to independent tasks and greater debugging complexity | Awaiting fresh evaluation |
+| D ranks independently useful candidates better than C | Suggestive in selected one-step CE probes; verified-repair and sustained-training effects remain uncertain |
+| Improvements generalize to independent tasks and greater debugging complexity | Fresh single-bug evidence is available but incomplete; the fresh two-bug cohort has no qualified tasks |
 
 The experimental protocols, current Slurm allocations, private receipt
 locations, and evidence needed for the final report are maintained in the
