@@ -308,6 +308,7 @@ def gates(records: list[dict], output: Path) -> None:
     if not groups:
         return
     fig, (ax, update) = plt.subplots(1, 2, figsize=(11, 3.8), layout="constrained")
+    fig.suptitle(f"Local replay · {sum(len(record['rows']) for record in records)} groups")
     names = list(groups)
     tick = [v.replace("_", " ") for v in names]
     ax.boxplot([groups[v] for v in names], tick_labels=tick)
