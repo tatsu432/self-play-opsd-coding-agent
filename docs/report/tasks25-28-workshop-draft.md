@@ -17,6 +17,14 @@ candidate utility. [Absolute Zero](https://arxiv.org/abs/2505.03335),
 [On-Policy Self-Distillation](https://arxiv.org/abs/2601.18734),
 [Precise Debugging Benchmark](https://arxiv.org/abs/2604.17338)
 
+[CompassPlay](https://arxiv.org/abs/2609.32228) motivates scoring proposed
+tasks by alignment with a reference gradient; our C/D variants compare RL
+and hybrid candidate directions. [SDAR](https://arxiv.org/abs/2605.15155)
+uses a sigmoid gate for distillation, while [SIPO](https://arxiv.org/abs/2609.36742)
+combines verifier rewards and self-distillation with a contrastive teacher.
+These ingredients are prior work. The present contribution is their controlled
+comparison in this repair setting, including attenuation and realized utility.
+
 ## Setup and historical observations
 
 Qwen3.5-4B uses a shared rank-32 FP32 LoRA adapter for student and proposer.
