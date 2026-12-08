@@ -91,6 +91,18 @@ whether candidate rankings predict realized independent utility after the
 same gated-hybrid intervention. Reference CE, disjoint probe CE, and verified
 repair measure different outcomes.
 
+## Generalization limits
+
+Qualification and a prior-family audit yielded 24 fresh single-bug tasks and
+two fresh cross-source tasks; no candidate qualified for the fresh two-bug
+cohort. The 664 rejected candidates are part of the selection record, not
+evaluation failures. The two-task cross-source results are exploratory, and
+the previously inspected 32-task two-bug panel is historical rather than a new
+confirmation set. Fresh single-bug comparisons hold task families fixed across
+methods within each seed and should not be mistaken for broad coverage of
+coding problems. The dataset construction receipt and audit are preserved in
+private storage.
+
 ## Claim status
 
 | Claim | Current status |
