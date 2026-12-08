@@ -279,7 +279,7 @@ def generalization(report: dict, output: Path) -> None:
             ax.text(
                 0.5,
                 0.5,
-                "Panel incomplete" if n else "No qualified tasks",
+                "Panel incomplete" if n else "No evaluation cells",
                 ha="center",
                 transform=ax.transAxes,
                 color=".4",
