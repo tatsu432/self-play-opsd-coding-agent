@@ -141,5 +141,7 @@ def test_generalization_plot_excludes_decoding_replications(monkeypatch):
     fresh = base | {"dataset": "fresh_single", "inference_seed": 26001, "attempted": 24}
     assert generalization_panel([full, replication, fresh], "primary_final") == [full]
     assert generalization_panel([full, replication, fresh], "fresh_single") == [fresh]
+    earlier = full | {"dataset": "ood_complexity", "attempted": 32}
+    assert generalization_panel([earlier], "ood_complexity") == [earlier]
     with pytest.raises(ValueError, match="duplicate"):
         generalization_panel([full, full], "primary_final")

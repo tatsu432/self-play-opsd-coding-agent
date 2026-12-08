@@ -22,6 +22,7 @@ NAMES = {
     "fresh_cross_source": "Fresh cross-source",
     "fresh_multiple": "Fresh two bug",
     "primary_final": "Primary single bug",
+    "ood_complexity": "Earlier two-bug panel",
 }
 
 
@@ -234,7 +235,7 @@ def inference(report: dict, output: Path) -> None:
 
 def generalization_panel(cells: list[dict], cohort: str) -> list[dict]:
     # Exclude the smaller historical decoding-replication panels.
-    decode = None if cohort == "primary_final" else 26001
+    decode = None if cohort in {"primary_final", "ood_complexity"} else 26001
     pool = [
         row
         for row in cells
@@ -247,10 +248,16 @@ def generalization_panel(cells: list[dict], cohort: str) -> list[dict]:
 
 
 def generalization(report: dict, output: Path) -> None:
-    cohorts = ("primary_final", "fresh_single", "fresh_cross_source", "fresh_multiple")
+    cohorts = (
+        "primary_final",
+        "fresh_single",
+        "fresh_cross_source",
+        "ood_complexity",
+        "fresh_multiple",
+    )
     if not any(r["dataset"] in cohorts[1:] for r in report["cells"]):
         return
-    fig, axes = plt.subplots(1, 4, sharey=True, figsize=(12, 3.6), layout="constrained")
+    fig, axes = plt.subplots(1, len(cohorts), sharey=True, figsize=(15, 3.6), layout="constrained")
     for cohort, ax in zip(cohorts, axes, strict=True):
         pool = generalization_panel(report["cells"], cohort)
         methods = METHODS[1:5]
