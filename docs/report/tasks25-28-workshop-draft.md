@@ -47,6 +47,29 @@ The Generous comparison kept a descriptive B advantage and A′ scored
 attempts in the cost numerator. Retrieved results also show signs of limited
 transfer to two-bug repair. [Task 24 results](task24-results-and-discussion.md)
 
+## Interim replication and utility observations
+
+The first two new training seeds have completed their core endpoint
+evaluations. Under the Original budget, full public-and-hidden verifier
+passes out of 64 for Control, A, B and A′ were respectively 22, 29, 25
+and 19 for seed 2028, and 32, 26, 32 and 31 for seed 2029. C and D scored
+27 and 30 for seed 2028. These are interim observations: seed 2030 remains
+in progress, and the final analysis must include it regardless of its outcome.
+The full verifier outcome differs from hidden-test passes alone; in particular,
+a hidden-only pass can still fail public cases.
+
+The counterfactual study uses restored student and optimizer states at 128
+and 384 episodes for two training seeds. Each of the four snapshots has a
+32-example family-disjoint probe, and 10–12 candidate groups with deliberately
+selected rollout outcome categories. The within-snapshot Spearman correlation
+between D score and immediate probe cross-entropy improvement ranges from
+0.65 to 0.83; the corresponding C correlation ranges from −0.77 to −0.17.
+These are small, selected candidate sets measured after one intervention, not
+independent full training runs or proof that D improves final repair. Two
+late-snapshot verifier probes contain only 12 tasks each and have mixed outcomes.
+Report uncertainty and the independent verifier results alongside these
+exploratory correlations.
+
 ## Statistical and mechanistic interpretation
 
 The new analysis pairs methods within training seed on identical tasks and
