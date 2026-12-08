@@ -357,3 +357,14 @@ On December 8, shared free inode headroom fell to approximately 5,800. After ver
 - `db61aa0b846e40ec57dacadbc24cc70b916bd595`
 - `dd068f00852322436f1ca42aede5ab568ccd68f7`
 - `dd1064699132e16b0d0ca3f29ad36b4c4a6ef4cd`
+
+The earlier seed-2028 counts above are **hidden-test passes**, not the main
+verified-repair outcome. The historical analysis uses `success` (the final
+verifier's full public-and-hidden pass), so the comparable seed-2028 Original
+counts are Control 22, A 29, B 25, A′ 19, C 27 and D 30 out of 64. The
+corresponding seed-2029 core counts are Control 32, A 26, B 32 and A′ 31.
+Hidden-only passes can include files that fail public cases; retain them as a
+separate diagnostic. A provisional run of `scripts/analyze_refinement.py`
+validated 170 available historical and new evaluation cells, including the
+receipt identities and paired evaluation seeds; it is incomplete while
+seed-2030 training and evaluations remain outstanding.
