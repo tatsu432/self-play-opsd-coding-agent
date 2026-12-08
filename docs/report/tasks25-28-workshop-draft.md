@@ -80,8 +80,12 @@ between D score and immediate probe cross-entropy improvement ranges from
 These are small, selected candidate sets measured after one intervention, not
 independent full training runs or proof that D improves final repair. Two
 late-snapshot verifier probes contain only 12 tasks each and have mixed outcomes.
-Report uncertainty and the independent verifier results alongside these
-exploratory correlations.
+The snapshot-and-family bootstrap interval for D's within-difficulty rank
+correlation is −0.36 to +0.94, and the analogous interval for C is −0.67 to
++0.81; these resampled intervals remain conditional on the selected snapshots
+and candidate construction. On the 12 verifier tasks, D-top minus random was
++1/12 in seed 2026 and 0/12 in seed 2027. These results are imprecise and do
+not establish an advantage in sustained training or verified repair.
 
 ## Statistical and mechanistic interpretation
 
