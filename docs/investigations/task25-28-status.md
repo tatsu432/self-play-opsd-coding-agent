@@ -479,3 +479,14 @@ submitted its Original primary, Generous primary, and fresh-single Original
 evaluations once as 36292416, 36292419, and 36292421 respectively; they were
 pending at this check. Inspect their existing ledgers and never duplicate them.
 Control, A, and B remain active in their original allocations.
+
+Seed-2030 Control 36117548 and A 36117549 stopped cleanly near their 24-hour
+scheduler limits, each with Slurm state COMPLETED and exit 0 but a stopped
+health record rather than a final endpoint. Their original allocations lasted
+86,241 and 86,249 seconds respectively. After checking the saved recovery
+state, the watcher submitted exactly one continuation each from the original
+training commit: Control 36297382 and A 36297383. Both were pending at this
+check. A had reached 512 attempted episodes but still required endpoint work;
+Control had not reached 512. B 36117552 remained in its original allocation.
+Do not duplicate any of these jobs, and include both physical allocations in
+final accounting.
