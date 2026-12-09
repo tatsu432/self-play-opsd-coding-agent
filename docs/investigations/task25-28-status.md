@@ -472,3 +472,10 @@ Four additional inactive deployments were recoverable from local Git objects. Th
 - `71b736e136f66a385c47c7a945c0a7d09153a311`
 - `7262dd7bdb605648aaba8cef9f3eee54771ef273`
 - `e7b7fd7eb68eb9856c6fbac40a11b93975f56a51`
+
+Seed-2030 A′ training job 36117553 completed exit 0 in 80,345 H200-seconds.
+Its 512-episode endpoint checkpoint `000021` passed verification. The watcher
+submitted its Original primary, Generous primary, and fresh-single Original
+evaluations once as 36292416, 36292419, and 36292421 respectively; they were
+pending at this check. Inspect their existing ledgers and never duplicate them.
+Control, A, and B remain active in their original allocations.
