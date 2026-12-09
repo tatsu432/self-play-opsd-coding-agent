@@ -412,3 +412,9 @@ Yale authentication was restored on December 8. The original seed-2030 jobs
 latest fetched episode counts were Control 256, A 256, B 252 and A′ 256.
 Shared filesystem headroom was approximately 18,300 free file slots. The
 watcher remains active; reconcile these jobs rather than submitting duplicates.
+
+After the December 8 reauthentication and server restart, the same four
+seed-2030 allocations remained RUNNING at approximately 19 hours. Their
+latest fetched counts were Control 340, A 384, B 340 and A′ 384 attempted
+episodes. Shared headroom was approximately 17,900 free file slots. The
+watcher heartbeat is current; do not submit duplicate jobs.
