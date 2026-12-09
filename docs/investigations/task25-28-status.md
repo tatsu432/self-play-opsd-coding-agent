@@ -490,3 +490,10 @@ check. A had reached 512 attempted episodes but still required endpoint work;
 Control had not reached 512. B 36117552 remained in its original allocation.
 Do not duplicate any of these jobs, and include both physical allocations in
 final accounting.
+
+Seed-2030 B job 36117552 reached its scheduler time limit with Slurm state
+TIMEOUT after 86,421 allocated seconds. After verifying the saved recovery
+checkpoint, the watcher submitted exactly one original-code continuation,
+36297873. At reconciliation that continuation, the Control and A
+continuations, and A′'s three evaluations were pending due to scheduler
+priority. Do not duplicate them; account for both B allocations.
