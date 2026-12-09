@@ -55,6 +55,38 @@ The Generous comparison kept a descriptive B advantage and A′ scored
 attempts in the cost numerator. Retrieved results also show signs of limited
 transfer to two-bug repair. [Task 24 results](task24-results-and-discussion.md)
 
+## Design and measurement
+
+The frozen replication matrix adds seed 2028 for all six trained methods
+and seeds 2029 and 2030 for Control, A, B, and A′. The main training endpoint
+is 512 attempted student episodes; the 24-task development panel is evaluated
+at 0, 64, 128, 256, 384, and 512. The primary endpoint uses the same 64
+previously inspected held-out tasks, while the newly qualified families form a
+separate evaluation. Initial adapters are matched across methods within seed,
+but generated tasks are endogenous to each method's self-play curriculum.
+The fixed A′ coefficient is 0.04477905977177654; it is not recalibrated per
+seed. The original model revision, optimizer, prompts, verifier, and worker
+are pinned by the private execution identities.
+
+The primary contrasts were frozen as B−Control, A′−B, and A′−Control;
+A′−A and B−A are secondary, and C−B and D−C exploratory. Methods are paired
+within each training seed on the same tasks and decoding configuration. The
+primary estimate averages the within-seed percentage-point differences.
+The seed t interval uses the sample variation of those paired differences;
+the family bootstrap conditions on the observed checkpoints; crossed seed
+and family resampling is a sensitivity analysis, not a substitute for more
+independent training runs. Additional decoding replications do not count as
+new training seeds.
+
+Correctness is the final verifier's full public-and-hidden pass. For inference
+cost per verified repair, failed attempts remain in the cost numerator. Token
+and elapsed-time summaries are reported with their observed coverage, since
+missing timings cannot be treated as zero. Cost comparisons include the chosen
+inference budget and should not be read as a universal efficiency ranking.
+The [seed replication](../task/25-multiseed-replication-spec.md) and
+[independent evaluation](../task/26-independent-generalization-spec.md)
+protocols define the fixed comparisons and data separation.
+
 ## Interim replication and utility observations
 
 The first two new training seeds have completed their core endpoint
