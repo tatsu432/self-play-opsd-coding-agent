@@ -447,3 +447,21 @@ Later on December 8, shared free file slots fell from about 17,900 to 12,000. Th
 - `f11de62a2a848e0c8819f50e313de32892c0a51c`
 - `f19fc6763c1b7a67fb5ee961a7abea7533057264`
 - `f3c290dc3d01af3af8df9b5ad926fd26b8bac850`
+
+A further 15 inactive checkout copies passed the same checks and were removed as shared usage continued to rise. The next check showed approximately 17,700 free slots. Active deployments and linked scientific stores were retained.
+
+- `f3dcca80939d8d129d6430fd30aa4c52363fa521`
+- `f49334e6d02813716019d7312ddd481032cb3f21`
+- `f70338eacb158754082728a2bc607b84c70ee85f`
+- `f868b2eb58b873479bcf806e1a04c2178bfe92b5`
+- `f99b4f491c3dfbc65c5d513169c3dd45e3b4255f`
+- `fa1bf8ff5fb2ad9e6022cd3f7232ad716cb0b880`
+- `fa29cd919d4a3b35a0c6f441a8f0ab6142f7adee`
+- `fb3266bdeaf070456de9c7fe1d154076f7d9a821`
+- `fb8586f866ec2ce126f7f7fb6cb5d097e41d12ef`
+- `fc7e4fb8f976898bae0ada4a6b1edcbf3fc2cfdc`
+- `fcbc69015a5e898b997d467e9318b95f544f7a0c`
+- `fd53d2c69276ca1065de8d03f23f820a9e214644`
+- `fd89d896774ec75e8a028b3890eb80a12ae9bc0c`
+- `fd9a3e43fb24528c2806c61a6bf7add6fc86f790`
+- `fe751cbe4d994a749582c62c9e10f24e4043da91`
