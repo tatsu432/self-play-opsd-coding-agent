@@ -465,3 +465,10 @@ A further 15 inactive checkout copies passed the same checks and were removed as
 - `fd89d896774ec75e8a028b3890eb80a12ae9bc0c`
 - `fd9a3e43fb24528c2806c61a6bf7add6fc86f790`
 - `fe751cbe4d994a749582c62c9e10f24e4043da91`
+
+Four additional inactive deployments were recoverable from local Git objects. Their only untracked or ignored entries were verified links to retained run and dataset stores and regenerable Python caches; these copies were removed. The next shared quota check showed approximately 12,000 slots.
+
+- `543948799adfa246c1f97f867dba132790313b66`
+- `71b736e136f66a385c47c7a945c0a7d09153a311`
+- `7262dd7bdb605648aaba8cef9f3eee54771ef273`
+- `e7b7fd7eb68eb9856c6fbac40a11b93975f56a51`
