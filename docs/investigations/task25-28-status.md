@@ -497,3 +497,14 @@ checkpoint, the watcher submitted exactly one original-code continuation,
 36297873. At reconciliation that continuation, the Control and A
 continuations, and A′'s three evaluations were pending due to scheduler
 priority. Do not duplicate them; account for both B allocations.
+
+While the continuations were pending on scheduler priority, their wall limits
+were reduced from 24 hours to improve backfill opportunities. A 36297383 was
+set to 6 hours: it had already reached 512 episodes and needed endpoint work.
+Control 36297382 and B 36297873 were set to 12 hours each; their latest saved
+records were 416 and 440 episodes, leaving 96 and 72 respectively plus endpoint
+evaluation. These limits retain substantial headroom compared with prior
+throughput. The original 24-hour reservations and submission records remain
+unchanged, and all actual allocations will be counted. Slurm confirmed each
+change while the job was pending. Reconcile state and checkpoint identity
+before any further adjustment or continuation.
