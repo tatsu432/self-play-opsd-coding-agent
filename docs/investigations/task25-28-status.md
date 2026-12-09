@@ -418,3 +418,32 @@ seed-2030 allocations remained RUNNING at approximately 19 hours. Their
 latest fetched counts were Control 340, A 384, B 340 and A′ 384 attempted
 episodes. Shared headroom was approximately 17,900 free file slots. The
 watcher heartbeat is current; do not submit duplicate jobs.
+
+Later on December 8, shared free file slots fell from about 17,900 to 12,000. The following 26 inactive checkout copies were removed after checking their local Git commit objects, clean worktrees, ignored-file inventory, and valid links to retained data and run stores. Active training and evaluation commits were excluded. The subsequent check showed about 15,950 free slots; all four training jobs were running.
+
+- `dd5a06e22822410425eee04eedd40d5d8d38303a`
+- `ddf8c6763294f96591f5211a923b8078aeef4863`
+- `e0b23364f6bedbe43687e787f97844bdd75f00d9`
+- `e0f43748f621c32da1d577141212517d80fc03c0`
+- `e1836a0d946892ad6d616af11d365281d3077715`
+- `e1d6cc34db4222a6c0fbcfbb0eec822e4bdeb936`
+- `e21e04dae4ac3b168cb956228cc94f68f89d01fe`
+- `e2de6fbde8b13ff39f109a506c85eec058f97c42`
+- `e2fbe083a3c0aff7a20c8d8a7a2d6c5547910190`
+- `e370083a6c19429217d464c9019c03a007ca40ef`
+- `e408e11a470d5ac94deec7c78b364c4305dda190`
+- `e56b1f12b18086e368f11ccf838d062c43f43589`
+- `e6e7412715169090add451737f91d01c55283eea`
+- `e70df4ad9d100d2cbe12794e046a0b527b13c3b4`
+- `e7242cece309e306902a2d6ad4976517bb0a7c4f`
+- `e74454225b274d9e3d93188b88b5b53a9133f15c`
+- `e782e65d33e7304f63e43c142b020163595a4b89`
+- `e9c768f4a2f4acbd37d6ae3d95e3cb79ed249d01`
+- `ea409066c3e81785dcd46ee1e530390b79137293`
+- `ebe93c35949ab96047590b02a81d33f948486611`
+- `ec28f24568c34468ff4f4fc67567d1be508e3532`
+- `edbc89a74c1b5fada5c5e7576dabacee0a2a5d03`
+- `eebd4c0903a0c42619fe8b73127368113e362e2a`
+- `f11de62a2a848e0c8819f50e313de32892c0a51c`
+- `f19fc6763c1b7a67fb5ee961a7abea7533057264`
+- `f3c290dc3d01af3af8df9b5ad926fd26b8bac850`
