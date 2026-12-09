@@ -164,6 +164,32 @@ A′−B averaged +1.04 points (−8.90 to +10.99); these are interim, fixed-pan
 estimates, not evidence of equivalence. The dataset construction receipt and
 audit are preserved in private storage.
 
+## Failure modes and reproducibility
+
+The evaluation counts failed or truncated attempts in its fixed denominator;
+a hidden-only pass does not override a public-test failure. Training episodes
+and evaluation decodes are distinct units, and repeated development inspection
+makes that panel useful for monitoring rather than untouched confirmation.
+The matched objectives also change the generated curriculum, so the endpoint
+comparison alone cannot isolate a gate's direct token-level effect. The
+small replay and one-step utility probes address parts of that mechanism but
+do not establish a sustained effect or convergence. The shared proposer/student
+adapter also means these results do not compare self-play against a genuinely
+frozen proposer or fixed curriculum.
+
+Training and evaluation use immutable execution revisions `47391c3` and
+`05ad23e`, respectively. Continuations retain their original scientific
+identity and require verification of the saved checkpoint and batch state;
+a stopped allocation is not treated as a separate training seed. Slurm
+receipts preserve failures, timeouts, and resumed physical allocations, which
+must all be charged in the final H200-hour accounting. Dataset bundles,
+checkpoints, and detailed trajectories remain in private storage. The
+[execution record](../investigations/task25-28-status.md) lists their identities
+and the aggregate-regeneration commands; versioned analysis and plotting
+scripts produce tables and vector and raster figures from the receipts. W&B
+tracking supplements these local records and is not a replacement for them.
+The final result and cost accounting remain pending the queued work.
+
 ## Claim status
 
 | Claim | Current status |
