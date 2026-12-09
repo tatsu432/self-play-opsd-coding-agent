@@ -508,3 +508,11 @@ throughput. The original 24-hour reservations and submission records remain
 unchanged, and all actual allocations will be counted. Slurm confirmed each
 change while the job was pending. Reconcile state and checkpoint identity
 before any further adjustment or continuation.
+
+Pending A′ fresh-single Original evaluation 36292421 had its wall limit
+reduced from four hours to two hours to improve backfill opportunities. The
+longest of 17 completed comparable fresh-single Original allocations was
+3,666 seconds, so the new 7,200-second limit retains about 96% headroom.
+The original reservation remains recorded; the scheduler confirmed the
+change while pending. Preserve the same frozen evaluation identity and never
+duplicate the job.
