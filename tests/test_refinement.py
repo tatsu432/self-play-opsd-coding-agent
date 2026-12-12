@@ -147,7 +147,8 @@ def test_generalization_plot_excludes_decoding_replications(monkeypatch):
         generalization_panel([full, full], "primary_final")
 
 
-def test_unallocated_canceled_job_does_not_add_elapsed_gpu_time():
+def test_unallocated_canceled_job_does_not_add_elapsed_gpu_time(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     from analyze_refinement import elapsed_at
 
     allocations = [
