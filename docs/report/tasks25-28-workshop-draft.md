@@ -1,5 +1,7 @@
 # Does denser supervision improve coding-agent self-play?
 
+**Final report, 12 December 2026.** The study was stopped at the project deadline. Results include four completed core training seeds; the fifth is incomplete and is not included in endpoint comparisons.
+
 ## Research questions
 
 1. How does privileged on-policy self-distillation change verified repair and
@@ -89,19 +91,18 @@ protocols define the fixed comparisons and data separation.
 
 ## Interim replication and utility observations
 
-The first two new training seeds have completed their core endpoint
+The first two new training seeds completed their core endpoint
 evaluations. Under the Original budget, full public-and-hidden verifier
 passes out of 64 for Control, A, B and A′ were respectively 22, 29, 25
 and 19 for seed 2028, and 32, 26, 32 and 31 for seed 2029. C and D scored
-27 and 30 for seed 2028. These are interim observations: seed 2030 remains
-in progress, and the final analysis must include it regardless of its outcome.
+27 and 30 for seed 2028. Seed 2030 was stopped before the required endpoint evaluations and is excluded from the four-seed endpoint comparisons; its partial training and cost are retained.
 The full verifier outcome differs from hidden-test passes alone; in particular,
 a hidden-only pass can still fail public cases.
 On the four completed seeds, B−Control averages +6.25 percentage points
 (seed-level 95% t interval −1.61 to +14.11); A′−B averages −0.78 points
 (−10.83 to +9.27). These intervals describe seed variation on the fixed
 primary panel and do not establish equivalence or generalize across tasks.
-They are interim estimates and will change with seed 2030.
+Stopping with four completed seeds leaves lower precision than planned.
 
 The counterfactual study uses restored student and optimizer states at 128
 and 384 episodes for two training seeds. Each of the four snapshots has a
@@ -160,7 +161,7 @@ confirmation set. Fresh single-bug comparisons hold task families fixed across
 methods within each seed and should not be mistaken for broad coverage of
 coding problems. On the four completed seeds, Original-budget fresh-single
 B−Control averaged +3.12 points (seed t interval −11.58 to +17.83) and
-A′−B averaged +1.04 points (−8.90 to +10.99); these are interim, fixed-panel
+A′−B averaged +1.04 points (−8.90 to +10.99); these are final available four-seed, fixed-panel
 estimates, not evidence of equivalence. The dataset construction receipt and
 audit are preserved in private storage.
 
@@ -188,7 +189,7 @@ checkpoints, and detailed trajectories remain in private storage. The
 and the aggregate-regeneration commands; versioned analysis and plotting
 scripts produce tables and vector and raster figures from the receipts. W&B
 tracking supplements these local records and is not a replacement for them.
-The final result and cost accounting remain pending the queued work.
+The six remaining queued jobs were canceled without allocation at the project deadline. The Task 25–28 ledgers record 1,554,706 H200-seconds (431.863 hours), including interrupted and resumed allocations and the incomplete 2030 runs; historical Tasks 21–24 are outside this total. No final primary evaluation is claimed for 2030.
 
 ## Claim status
 
@@ -199,10 +200,10 @@ The final result and cost accounting remain pending the queued work.
 | Selective gating improves learning beyond attenuation | Unresolved |
 | D recovers gradient directions on uniformly rewarded groups | Supported on historical matched candidate records |
 | D ranks independently useful candidates better than C | Suggestive in selected one-step CE probes; verified-repair and sustained-training effects remain uncertain |
-| Improvements generalize to independent tasks and greater debugging complexity | Fresh single-bug evidence is available but incomplete; the fresh two-bug cohort has no qualified tasks |
+| Improvements generalize to independent tasks and greater debugging complexity | Fresh single-bug evidence covers four completed seeds; the fresh two-bug cohort has no qualified tasks |
 
 The experimental protocols, current Slurm allocations, private receipt
 locations, and evidence needed for the final report are maintained in the
-[execution record](../investigations/task25-28-status.md). Final compute
-accounting will include each failed and resumed allocation. Historical
+[execution record](../investigations/task25-28-status.md). Compute
+accounting includes each recorded failed and resumed allocation. Historical
 reports and published aggregate figures retain their original interpretation.

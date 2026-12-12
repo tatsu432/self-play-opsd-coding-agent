@@ -6,6 +6,16 @@ objective** and the **proposer's reward** for creating repair tasks. Our
 student edits Python programs, runs public tests, and receives a binary reward
 from an isolated verifier. The proposer and student share a LoRA adapter.
 
+## Final replication results (December 2026)
+
+The project ended on December 12 with four complete core training seeds (2026–2029). On the 64-task Original evaluation, full verifier passes for Control were 22, 21, 22, 32; for gated OPSD B they were 28, 28, 25, 32; and for strength-matched ungated A′ they were 31, 30, 19, 31. B minus Control averaged **+6.25 percentage points**, with a seed-level 95% t interval of **−1.61 to +14.11**. A′ minus B averaged **−0.78 points** [−10.83, +9.27]. These results do not establish a winner or equivalence; the same previously inspected tasks were reused across seeds.
+
+![Four-seed primary outcomes and paired comparisons](docs/figures/task25-28/02-multi-seed-results.png)
+
+On 24 newly qualified single-bug tasks, B minus Control averaged +3.12 points [−11.58, +17.83] and A′ minus B +1.04 points [−8.90, +10.99], using seed t intervals. Only two new cross-source tasks qualified and no new two-bug tasks qualified. Local replay and one-step candidate probes suggest strength matching makes optimizer directions similar and that the D score can rank probe improvements, but neither establishes a sustained training advantage. Seed 2030 was stopped before its endpoint evaluation; it is excluded from comparisons, with its partial checkpoints and compute retained. The Task 25–28 ledger records **431.863 H200-hours**, including failures, continuations and partial runs; prior studies are additional.
+
+The [final project report](docs/report/tasks25-28-workshop-draft.md) describes methods, results, limitations and reproducibility. The [execution record](docs/investigations/task25-28-status.md) preserves job and artifact identities. The sections below describe earlier two-seed studies and should be read as historical evidence, not the final four-seed estimate.
+
 ## Related work
 
 - **Absolute Zero** uses a proposer and solver with executable feedback to

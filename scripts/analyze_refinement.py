@@ -118,7 +118,7 @@ def elapsed_at(allocations: list[dict], timestamp: float) -> float | None:
         return None
     seconds = 0.0
     for row in allocations:
-        if row.get("start") in {None, "", "Unknown", "N/A"}:
+        if row.get("start") in {None, "", "None", "Unknown", "N/A"}:
             continue
         start = datetime.fromisoformat(row["start"]).replace(tzinfo=ZoneInfo("America/New_York"))
         seconds += max(0, min(row["elapsed_seconds"], timestamp - start.timestamp())) * row["gpus"]

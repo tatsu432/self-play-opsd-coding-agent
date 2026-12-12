@@ -145,3 +145,13 @@ def test_generalization_plot_excludes_decoding_replications(monkeypatch):
     assert generalization_panel([earlier], "ood_complexity") == [earlier]
     with pytest.raises(ValueError, match="duplicate"):
         generalization_panel([full, full], "primary_final")
+
+
+def test_unallocated_canceled_job_does_not_add_elapsed_gpu_time():
+    from analyze_refinement import elapsed_at
+
+    allocations = [
+        {"start": "None", "elapsed_seconds": 0, "gpus": 1},
+        {"start": "2026-12-06T00:00:00", "elapsed_seconds": 3600, "gpus": 1},
+    ]
+    assert elapsed_at(allocations, 1796547600.0) == pytest.approx(1.0)

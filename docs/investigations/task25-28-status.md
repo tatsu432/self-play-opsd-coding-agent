@@ -527,3 +527,22 @@ against an exhausted filesystem; all six reported `JobHeldUser`. Do not submit
 replacements. Inspect shared headroom and running jobs, restore adequate storage,
 then release these exact jobs with `scontrol release` and verify their scheduler
 states. The watcher does not automatically release these holds.
+
+### Study closed at the project deadline (2026-12-12)
+
+At the user's direction, the watcher was removed and held jobs 36292416,
+36292419, 36292421, 36297382, 36297383 and 36297873 were canceled. Slurm
+reported all six canceled with zero elapsed allocation and no account jobs
+remaining. Do not release, resume, or replace them. Seed 2030 has no final
+primary evaluation; retain its partial runs and checkpoint records but exclude
+it from endpoint comparisons. Four core training seeds completed.
+
+Refreshed Task 25, 26, 27 and 28 accounting records contain respectively
+1,361,961, 120,801, 6,196 and 65,748 H200-seconds, a total of 1,554,706
+seconds (431.863 hours). This includes the recorded failed, timed-out,
+resumed and partial allocations; it excludes prior Tasks 21–24. The final
+available aggregate is `runs/task25/final-analysis/` and the report is
+`docs/report/tasks25-28-workshop-draft.md`. The pipeline above was rerun at
+closure using the available verified results; it does not fill missing cells.
+Historical instructions to release held jobs or continue seed 2030 are
+superseded by this closure decision. Private records and checkpoints remain.
