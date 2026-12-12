@@ -21,14 +21,15 @@ results and learning curves, limitations and future work, and pointers to
 reproducible evidence and key files. Use readable figures and concise tables
 where they clarify the findings.
 
-## Tasks 25–28 running (2026-12-05)
+## Tasks 25–28 closed (2026-12-12)
 
-The six seed-2028 arms, CPU-only cohort qualification, four historical A′
-Original transfer cells, and the first gating replay are submitted. Never
-duplicate an active or completed logical cell. Preserve all Tasks 21–24
-evidence and inspect the project file quota before admitting more jobs.
-See the [live execution record](docs/investigations/task25-28-status.md).
-Keep private inputs, traces, and checkpoints ignored.
+At the user's deadline the study ended with four completed core seeds; seed 2030
+is partial and excluded from endpoint comparisons. The six queued jobs were
+canceled without allocation, the watcher stopped, and no jobs remain. Do not
+resume or duplicate the experiment. Task 25–28 accounting totals 1,554,706
+H200-seconds, including partial and resumed allocations. Preserve private
+checkpoints and receipts. See the [final report](docs/report/tasks25-28-workshop-draft.md)
+and [execution record](docs/investigations/task25-28-status.md).
 
 ## Task 24 follow-up
 
