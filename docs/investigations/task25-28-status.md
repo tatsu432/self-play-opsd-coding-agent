@@ -516,3 +516,14 @@ longest of 17 completed comparable fresh-single Original allocations was
 The original reservation remains recorded; the scheduler confirmed the
 change while pending. Preserve the same frozen evaluation identity and never
 duplicate the job.
+
+### Storage safeguard (2026-12-12)
+
+At 00:17 Eastern the shared project filesystem had only 8 free file slots.
+The watcher deferred new submissions, but six previously queued jobs could
+still start. Their pending Slurm jobs 36292416, 36292419, 36292421, 36297382,
+36297383 and 36297873 were placed on reversible user hold to prevent execution
+against an exhausted filesystem; all six reported `JobHeldUser`. Do not submit
+replacements. Inspect shared headroom and running jobs, restore adequate storage,
+then release these exact jobs with `scontrol release` and verify their scheduler
+states. The watcher does not automatically release these holds.
