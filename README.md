@@ -155,6 +155,7 @@ fixed-curriculum GRPO baseline.
 
 ## Important files
 
+- [Representative Codex prompts](docs/representative-prompts/README.md)
 - [Report-ready results and discussion](docs/report/task23-results-and-discussion.md)
 - [Five-minute presentation outline](docs/report/task23-presentation.md)
 - [Editable PowerPoint figures and panels](docs/figures/task23/powerpoint/README.md)
