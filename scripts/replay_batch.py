@@ -21,10 +21,12 @@ from selfplay_opsd.mechanism import (
     decompose,
     factorial,
     replay,
+    rlsd_advantage,
     shuffled_signal,
 )
 from selfplay_opsd.sandbox import SandboxBackend
 from selfplay_opsd.storage import CheckpointManager, atomic_json, file_hash
+from selfplay_opsd.task19 import centered_rewards, clipped_sum
 from selfplay_opsd.task19_policy import STUDENT_SAMPLING, SharedPolicy
 from selfplay_opsd.task19_rollout import Proposal
 from selfplay_opsd.task19_train import add_gradient
@@ -104,13 +106,20 @@ def complete_groups(batch):
 
 def extra_gradients(study, rolls):
     outputs = [study.zeros() for _ in range(5)]
+    rlsd = study.zeros()
+    steps = {int(s["step"]) for s in study.policy.optimizer.state.values()}
+    if len(steps) != 1:
+        raise ValueError("Missing or inconsistent AdamW step")
+    completed = steps.pop()
     generators = [
         torch.Generator().manual_seed(keyed_seed(33001, study.snapshot, i)) for i in range(5)
     ]
     token_scale = 1 / (study.student_group_size * study.cfg.episode.max_generated_tokens)
     for repairs in rolls:
         group = [study.zeros() for _ in generators]
-        for repair in repairs:
+        local = study.zeros()
+        advantages = centered_rewards([float(x.success) for x in repairs]).tolist()
+        for repair, adv in zip(repairs, advantages, strict=True):
             for turn in repair.turns:
                 if not turn.ids:
                     continue
@@ -123,14 +132,21 @@ def extra_gradients(study, rolls):
                     raw_also=True,
                 )
                 gap = raw.new_tensor(turn.teacher_logps) - raw.new_tensor(turn.frozen_student_logps)
+                if adv:
+                    weights = rlsd_advantage(adv, gap, completed)
+                    loss = clipped_sum(
+                        current, current.new_tensor(turn.logps), weights, study.cfg.clip
+                    )
+                    study.accumulate(local, loss * token_scale, retain_graph=True)
                 for i, generator in enumerate(generators):
                     signal = shuffled_signal(gap, generator)
                     study.accumulate(
                         group[i], -(raw * signal).sum() * token_scale, retain_graph=i < 4
                     )
+        add_gradient(rlsd, local, 1 / len(rolls))
         for total, value in zip(outputs, group, strict=True):
             add_gradient(total, value, 1 / len(rolls))
-    return tuple(outputs)
+    return tuple(outputs), rlsd
 
 
 def effects(rows):
@@ -148,6 +164,11 @@ def effects(rows):
                     "proposer": proposer,
                     "factorial": factorial(values),
                     "GG_minus_fixed": values["GG"] - values["fixed"],
+                    "gated_stratum_utility": {
+                        k.removeprefix("omit_"): values["GG"] - v
+                        for k, v in values.items()
+                        if k.startswith("omit_")
+                    },
                     "GG_minus_shuffle": [
                         values["GG"] - v for k, v in values.items() if k.startswith("shuffle")
                     ],
@@ -159,13 +180,20 @@ def effects(rows):
 def gradients(study, batch, reference):
     groups, rolls = complete_groups(batch)
     rl, g, u = study.zeros(), study.zeros(), study.zeros()
+    strata = {}
     for repairs in rolls:
         task_rl, gated, _ = study.student_gradient(repairs, gated=True, use_sd=True)
+        successes = sum(x.success for x in repairs)
+        if successes not in strata:
+            strata[successes] = study.zeros()
+        add_gradient(strata[successes], gated, 1 / len(rolls))
         _, ungated, _ = study.student_gradient(repairs, gated=False, use_sd=True)
         for dest, grad in ((rl, task_rl), (g, gated), (u, ungated)):
             add_gradient(dest, grad, 1 / len(rolls))
     proposer, _ = study.proposer_gradient(groups)
-    return Batch(rl, proposer, g, u, reference, extra_gradients(study, rolls))
+    return Batch(
+        rl, proposer, g, u, reference, *extra_gradients(study, rolls), gated_by_success=strata
+    )
 
 
 def run(args):
@@ -249,6 +277,13 @@ def run(args):
         {
             "identity": digest(frozen),
             "archived": after["metrics"]["shared"],
+            "groups": [
+                {
+                    "successes": sum(x.success for x in group),
+                    "trajectories": [x.metrics() for x in group],
+                }
+                for group in complete_groups(batch)[1]
+            ],
             "decomposition": decompose(vectors),
             "effects": effects(rows),
             "rows": rows,

@@ -59,6 +59,7 @@ class Batch:
     reference: Grads
     shuffled: tuple[Grads, ...] = ()
     rlsd: Grads | None = None
+    gated_by_success: dict[int, Grads] | None = None
 
     def variants(self) -> Iterator[tuple[str, Grads, float | None]]:
         yield "GG", self.gated, NOMINAL
@@ -135,6 +136,11 @@ def replay(
                 variants = [*batch.variants(), ("baseline", zero, 0.0), ("zero_adam", zero, 0.0)]
                 if batch.rlsd is not None:
                     variants.append(("RLSD", plus(batch.rlsd, batch.rl, -1), 1.0))
+                if not fresh and proposer and batch.gated_by_success:
+                    for successes, contribution in sorted(batch.gated_by_success.items()):
+                        variants.append(
+                            (f"omit_{successes}", plus(batch.gated, contribution, -1), NOMINAL)
+                        )
                 for name, aux, k in variants:
                     row: dict = {
                         "variant": name,
@@ -226,3 +232,17 @@ def shuffled_signal(gap: torch.Tensor, generator: torch.Generator) -> torch.Tens
     gate = gap.detach().sigmoid()
     order = torch.randperm(gate.numel(), generator=generator).to(gate.device)
     return gap.detach().clamp(-5, 5) * gate[order]
+
+
+def rlsd_advantage(advantage: float, gap: torch.Tensor, completed: int) -> torch.Tensor:
+    """Algorithm 1. Clip log evidence before exponentiation to avoid overflow."""
+    import math
+
+    if completed < 0 or not math.isfinite(advantage):
+        raise ValueError("Invalid RLSD schedule or advantage")
+    mix = 0.5 * max(0.0, 1 - completed / 50)
+    if advantage == 0 or mix == 0:
+        return torch.full_like(gap, advantage)
+    signed = gap.detach() * (1 if advantage > 0 else -1)
+    weight = signed.clamp(math.log(0.8), math.log(1.2)).exp()
+    return advantage * ((1 - mix) + mix * weight)

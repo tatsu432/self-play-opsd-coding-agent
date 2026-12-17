@@ -77,3 +77,16 @@ def test_factorial():
         torch.testing.assert_close(
             (signal / gaps.clamp(-5, 5)).sort().values, gaps.sigmoid().sort().values
         )
+
+
+def test_rlsd():
+    from selfplay_opsd.mechanism import rlsd_advantage
+
+    gap = torch.tensor([-1e20, 0, 1e20], requires_grad=True)
+    for sign in (-1.0, 1.0):
+        values = rlsd_advantage(sign, gap, 0)
+        assert not values.requires_grad
+        torch.testing.assert_close(values, torch.tensor([sign - 0.1, sign, sign + 0.1]))
+        torch.testing.assert_close(rlsd_advantage(sign, gap, 25), (values + sign) / 2)
+        assert (rlsd_advantage(sign, gap, 50) == sign).all()
+    assert torch.count_nonzero(rlsd_advantage(0.0, gap, 0)) == 0
