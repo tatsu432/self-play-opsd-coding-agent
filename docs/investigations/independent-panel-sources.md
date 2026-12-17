@@ -61,3 +61,32 @@ before any policy outcomes are inspected. Retain exclusion counts for
 invalid fixtures, ambiguous answers, source overlap and failed witness
 checks. Use one task per independent family for the primary panel, and
 report source-specific results alongside the aggregate.
+
+## Development feasibility result
+
+A deterministic URL-hash sample used 16 CodeChef and 16 HackerRank parents.
+The first pass covered four from each source. The extension used the next
+12 from each source without retesting those eight. Both used the pinned
+TACO shard and the local isolated Docker worker. The course PDB bundle
+provided the initial statement and normalized-reference overlap checks.
+This was a development check of verifier yield using executable witnesses.
+
+| Outcome | CodeChef | HackerRank | Total |
+|---|---:|---:|---:|
+| Two passing references and a detected semantic mutation | 10 | 8 | 18 |
+| Insufficient distinct references among the first five | 3 | 3 | 6 |
+| Reference disagreement or runtime failure | 2 | 5 | 7 |
+| Insufficient exact input/output pairs | 1 | 0 | 1 |
+
+A witness required both passing references and a single structured mutation
+with a semantic failure in each of the two fixture splits. A broader
+source audit and a separate panel selection are still needed. The 32
+inspected parents stay in development and are excluded from the future
+primary panel.
+
+Use `scripts/check_panel_feasibility.py --history BUNDLE --output REPORT`
+with `PYTHONPATH=src` and a running local verifier. The default selects
+the first four URL hashes per source. Use `--skip-per-source 4
+--per-source 16` for the extension. Pass `--parquet` to reuse a verified
+copy. The script saves aggregate reasons and parent digests, with no raw
+solutions or fixtures in the report.
