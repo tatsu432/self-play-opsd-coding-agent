@@ -90,3 +90,16 @@ def test_rlsd():
         torch.testing.assert_close(rlsd_advantage(sign, gap, 25), (values + sign) / 2)
         assert (rlsd_advantage(sign, gap, 50) == sign).all()
     assert torch.count_nonzero(rlsd_advantage(0.0, gap, 0)) == 0
+
+
+def test_functional_kl():
+    from types import SimpleNamespace
+
+    from selfplay_opsd.functional import divergence
+
+    obj = SimpleNamespace(base=SimpleNamespace(lm_head=torch.nn.Identity()), device="cpu")
+    x, y = torch.tensor([[1.0, -1.0]]), torch.tensor([[-1.0, 1.0]])
+    assert divergence(obj, [x], [x]) == 0
+    value = divergence(obj, [x], [y])
+    assert value > 0
+    assert divergence(obj, [x.repeat(3, 1), x], [y.repeat(3, 1), x]) == pytest.approx(value / 2)

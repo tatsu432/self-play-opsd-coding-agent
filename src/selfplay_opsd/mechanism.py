@@ -109,7 +109,7 @@ def step(
 
 
 def replay(
-    policy: Any, batch: Batch, clip: float, measure: Callable[[], dict[str, float]] | None = None
+    policy: Any, batch: Batch, clip: float, measure: Callable[[], dict[str, Any]] | None = None
 ) -> list[dict]:
     """All branches share one starting point. Restore even on a probe failure."""
     if any(p.grad is not None for p in policy.parameters):

@@ -13,7 +13,8 @@ from task19_experiment import execution_identity
 from task23_experiment import check_canary
 from task28_experiment import ce, tokenized_probe
 
-from selfplay_opsd.core import digest, keyed_seed, read_json
+from selfplay_opsd.core import TaskSpec, digest, keyed_seed, read_json
+from selfplay_opsd.functional import divergence, selected_states
 from selfplay_opsd.mechanism import (
     NOMINAL,
     PROPOSER,
@@ -24,6 +25,7 @@ from selfplay_opsd.mechanism import (
     rlsd_advantage,
     shuffled_signal,
 )
+from selfplay_opsd.pdb_verifier import PdbOracle
 from selfplay_opsd.sandbox import SandboxBackend
 from selfplay_opsd.storage import CheckpointManager, atomic_json, file_hash
 from selfplay_opsd.task19 import centered_rewards, clipped_sum
@@ -236,7 +238,18 @@ def run(args):
     refs = Task22Study.tokenized(references)
     if file_hash(args.cohort) != args.cohort_sha256:
         raise ValueError("Unfrozen diagnostic cohort")
-    examples = read_json(args.cohort)["cohorts"]["probe_ce"]
+    cohorts = read_json(args.cohort)["cohorts"]
+    examples = cohorts["probe_ce"]
+    verification = cohorts["probe_verify"] if args.verifier else []
+    paired = [
+        (TaskSpec.model_validate(row["task"]), PdbOracle.model_validate(row["oracle"]))
+        for row in verification
+    ]
+    seeds = {
+        task.task_id: keyed_seed(35001, record["snapshot"], task.task_id) for task, _ in paired
+    }
+    if len(seeds) != len(paired) or (args.verifier and not seeds):
+        raise ValueError("Duplicate or missing verifier tasks")
     history = [
         (t.parent_id, o.provenance["family_id"])
         for split in repository.partition_names()
@@ -245,7 +258,7 @@ def run(args):
     parents, families = map(set, zip(*history, strict=True))
     if any(
         r["oracle"]["provenance"]["family_id"] in families or r["task"]["parent_id"] in parents
-        for r in examples
+        for r in examples + verification
     ):
         raise ValueError("Overlapping probe")
     probe, rejected = tokenized_probe(study, examples)
@@ -255,16 +268,33 @@ def run(args):
         "manifest": manifest["identity_sha256"],
         "runtime": runtime,
         "probe": digest(probe),
+        "verification_seeds": seeds,
         "rejected": rejected,
         "cohort": args.cohort_sha256,
         "batch": after["batch"],
     }
     atomic_json(args.output / "frozen.json", frozen)
+    anchor = selected_states(study.policy, probe)
     baseline = mean(ce(study, probe))
     ref_base = mean(ce(study, refs))
 
     def measure():
+        verification_results = []
+        for task, oracle in paired:
+            roll = study.repair_episode(task, oracle, seeds[task.task_id])
+            verification_results.append(
+                {
+                    "task": task.task_id,
+                    "family": oracle.provenance["family_id"],
+                    "verifier": roll.verifier_status,
+                    **roll.metrics(),
+                }
+            )
         return {
+            "verified_rollouts": verification_results,
+            "edit_forward_kl": divergence(
+                study.policy, anchor, selected_states(study.policy, probe)
+            ),
             "utility": baseline - mean(ce(study, probe)),
             "reference_utility": ref_base - mean(ce(study, refs)),
         }
@@ -296,4 +326,7 @@ if __name__ == "__main__":
     for field in ("root", "manifest", "data", "references", "cohort", "output"):
         parser.add_argument("--" + field, type=Path, required=True)
     parser.add_argument("--cohort-sha256", required=True)
+    parser.add_argument(
+        "--verifier", action="store_true", help="Also run the frozen paired Task 28 verifier panel"
+    )
     run(parser.parse_args())
