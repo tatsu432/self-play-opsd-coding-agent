@@ -329,6 +329,10 @@ def run(args):
         "manifest": manifest["identity_sha256"],
         "runtime": runtime,
         "execution_scope": execution,
+        "replay_source_sha256": file_hash(Path(__file__)),
+        "mechanism_source_sha256": file_hash(
+            Path(__file__).resolve().parents[1] / "src/selfplay_opsd/mechanism.py"
+        ),
         "core_only": args.core_only,
         "probe": digest(probe),
         "verification_seeds": seeds,
