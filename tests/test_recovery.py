@@ -1,0 +1,115 @@
+import hashlib
+import io
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import recovery_archive as archive
+from recovery_direct import composite
+from recovery_inventory import reconcile
+from recovery_sender import checksum
+
+
+def test_review_restore_and_corruption(tmp_path):
+    root = tmp_path / "source"
+    root.mkdir()
+    rows = []
+    for key, data in (("one", b"same"), ("two", b"same"), ("three", b"different")):
+        (root / key).write_bytes(data)
+        rows.append({"path": key, "sha256": archive.sha(root / key), "approved": True})
+    base = tmp_path / "shards"
+    archive.pack(root, rows, base, 1029)
+    index = json.loads((base / "index.json").read_text())
+    assert len(index["shards"]) == 2
+    archive.restore(base, tmp_path / "target", index)
+    for row in rows:
+        assert archive.sha(tmp_path / "target" / row["path"]) == row["sha256"]
+    with pytest.raises(FileExistsError):
+        archive.restore(base, tmp_path / "target", index)
+    (base / next(iter(index["shards"]))).write_bytes(b"changed")
+    with pytest.raises(ValueError, match="checksum"):
+        archive.restore(base, tmp_path / "new", index)
+    (root / "link").symlink_to(root / "one")
+    with pytest.raises(ValueError):
+        archive.pack(root, [rows[0] | {"path": "link"}], tmp_path / "links")
+    with pytest.raises(ValueError):
+        archive.pack(root, [rows[0] | {"approved": False}], tmp_path / "denied")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "../outside",
+        "/tmp/file",
+        ".aws/credentials",
+        "private/tasks",
+        "a/.env",
+        "x/key.pem",
+        "wandb/log",
+    ],
+)
+def test_exclusions(path):
+    with pytest.raises(ValueError):
+        archive.checked(path)
+
+
+class Store:
+    def __init__(self):
+        self.parts = {}
+        self.requests = []
+        self.interrupt = True
+
+    def create_multipart_upload(self, **kwargs):
+        return {"UploadId": "one"}
+
+    def upload_part(self, PartNumber, Body, **kwargs):
+        self.requests.append(PartNumber)
+        if self.interrupt and PartNumber == 2:
+            self.interrupt = False
+            raise TimeoutError
+        self.parts[PartNumber] = Body
+        return {"ETag": str(PartNumber)}
+
+    def complete_multipart_upload(self, IfNoneMatch, **kwargs):
+        assert IfNoneMatch == "*"
+        return {"VersionId": "pinned"}
+
+    def get_object(self, VersionId, **kwargs):
+        assert VersionId == "pinned"
+        return {"Body": io.BytesIO(b"".join(self.parts.values()))}
+
+
+def test_resume(tmp_path, monkeypatch):
+    monkeypatch.setattr(archive, "PART", 3)
+    store = Store()
+    path = tmp_path / "data"
+    path.write_bytes(b"abcdefg")
+    receipt = tmp_path / "receipt"
+    with pytest.raises(TimeoutError):
+        archive.upload(store, "bucket", path, receipt)
+    assert archive.upload(store, "bucket", path, receipt) == "pinned"
+    assert store.requests == [1, 2, 2, 3]
+    store.parts[1] = b"xyz"
+    with pytest.raises(ValueError, match="Corrupt"):
+        archive.upload(store, "bucket", path, receipt)
+    assert store.requests == [1, 2, 2, 3]
+    assert composite([checksum(b"a")]) == checksum(hashlib.sha256(b"a").digest()) + "-1"
+
+
+def test_absent_checkpoint_and_bad_trace():
+    run = "runs/repair-selfplay-2026-task25-v1/B-seed2028"
+    rows = [
+        {
+            "path": run + "/iterations/000000.json",
+            "inode": [1, 2],
+            "bytes": 4,
+            "batch": {"path": "000001.json", "sha256": "hash"},
+        },
+        {"path": run + "/batches/000001.json", "inode": [1, 3], "bytes": 2, "sha256": "wrong"},
+    ]
+    state = reconcile(rows, {"jobs": {}})["runs"][run]
+    assert state["checkpoints"]["000000"]["state"] == "unretained"
+    assert state["batches"]["000000"] == "corrupt"
