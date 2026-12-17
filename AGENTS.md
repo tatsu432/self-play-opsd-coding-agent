@@ -6,7 +6,7 @@ Preserve the [submission](docs/investigations/submission-freeze.md) and partial 
 
 See [portable recovery](docs/investigations/recovery.md) for the verified archive and remaining CUDA checks. Keep the trusted receipt outside Git.
 
-The [mechanism protocol](docs/investigations/mechanism-protocol.md) is exploratory. Only CPU validation and the [saturation recount](docs/investigations/reward-saturation.md) have run. Paid phases remain unapproved.
+The [mechanism protocol](docs/investigations/mechanism-protocol.md) is exploratory. The [AWS L40S pilot](docs/investigations/aws-device-pilot.md) completed three identical restores and passed checkpoint reload. The H200 adapter digest differed. Use separate identities for portable replays. The user approved a $3,000 AWS ceiling before credits. Keep runs bounded and record actual costs.
 
 ## GPU authorization
 
