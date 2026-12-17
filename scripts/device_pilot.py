@@ -28,13 +28,18 @@ from selfplay_opsd.task25 import RUNTIME_KEYS
 B128 = "786989ffd193a379341462e05361ecf8e7405f8e30dab2446fdf898092b549bd"
 
 
-def check_device(original, observed):
-    if original["device"] != "NVIDIA H200" or observed["device"] not in {
-        "NVIDIA H100 80GB HBM3",
-        "NVIDIA H100 PCIe",
-        "NVIDIA H100",
-    }:
-        raise ValueError("Expected one H200 to H100 comparison")
+DEVICE_NAMES = {
+    "h100": {"NVIDIA H100 80GB HBM3", "NVIDIA H100 PCIe", "NVIDIA H100"},
+    "rtx-pro-6000": {
+        "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "NVIDIA RTX PRO 6000 Blackwell Server Edition (96GB)",
+    },
+}
+
+
+def check_device(original, observed, device="h100"):
+    if original["device"] != "NVIDIA H200" or observed["device"] not in DEVICE_NAMES[device]:
+        raise ValueError(f"Expected recorded H200 source and {device.upper()} target")
     for key in RUNTIME_KEYS:
         if key != "device" and original[key] != observed[key]:
             raise ValueError(f"Additional execution change: {key}")
@@ -123,7 +128,7 @@ def run(args):
         )
     ]
     runtime["task21_code"] = digest({p.name: file_hash(p) for p in training})
-    check_device(record["identity"]["execution"], runtime)
+    check_device(record["identity"]["execution"], runtime, args.device)
     if args.output.resolve().is_relative_to(args.root.resolve()):
         raise ValueError("Keep diagnostic outputs outside the recovery tree")
     args.output.mkdir(parents=True, exist_ok=False)
@@ -139,7 +144,10 @@ def run(args):
         raise ValueError("Worker or dataset identity changed")
     check_canary(sandbox, data)
     frozen = {
-        "purpose": "h100-compatibility-only",
+        "purpose": "device-compatibility-only",
+        "target": args.device,
+        "cuda": torch.version.cuda,
+        "compute_capability": torch.cuda.get_device_capability(0),
         "manifest": B128,
         "batch": after["batch"],
         "execution": runtime,
@@ -190,4 +198,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for field in ("root", "manifest", "data", "output"):
         parser.add_argument("--" + field, type=Path, required=True)
+    parser.add_argument("--device", choices=DEVICE_NAMES, default="h100")
     run(parser.parse_args())

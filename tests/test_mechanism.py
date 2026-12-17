@@ -141,6 +141,10 @@ def test_device_pilot_isolated_resume(tmp_path, monkeypatch):
     original = dict.fromkeys(RUNTIME_KEYS, "frozen") | {"device": "NVIDIA H200"}
     observed = original | {"device": "NVIDIA H100 80GB HBM3"}
     check_device(original, observed)
+    blackwell = original | {"device": "NVIDIA RTX PRO 6000 Blackwell Server Edition"}
+    check_device(original, blackwell, "rtx-pro-6000")
+    with pytest.raises(ValueError, match="H100"):
+        check_device(original, blackwell)
     with pytest.raises(ValueError, match="packages"):
         check_device(original, observed | {"packages": "changed"})
     with pytest.raises(ValueError, match="H100"):
