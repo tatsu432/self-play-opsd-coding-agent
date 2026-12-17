@@ -30,6 +30,7 @@ B128 = "786989ffd193a379341462e05361ecf8e7405f8e30dab2446fdf898092b549bd"
 
 DEVICE_NAMES = {
     "h100": {"NVIDIA H100 80GB HBM3", "NVIDIA H100 PCIe", "NVIDIA H100"},
+    "l40s": {"NVIDIA L40S"},
     "rtx-pro-6000": {
         "NVIDIA RTX PRO 6000 Blackwell Server Edition",
         "NVIDIA RTX PRO 6000 Blackwell Server Edition (96GB)",

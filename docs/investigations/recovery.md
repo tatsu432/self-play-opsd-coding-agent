@@ -134,7 +134,10 @@ After separate compute approval, mount the restored archive read-only, copy
 the matching configuration from the frozen tag into the restore tree before
 mounting it, and use an empty separate output location. Run inside the
 recovered trainer environment with the original worker, image digests and
-`SELFPLAY_WORKER_URL`. Use one visible H100 and the original model revision.
+`SELFPLAY_WORKER_URL`. Use one visible GPU and the original model revision. The default target is
+an H100. A separately identified compatibility diagnostic can select
+`--device l40s` or `--device rtx-pro-6000`. The replay that expects historical
+H200 results still checks the original runtime.
 
 ```sh
 PYTHONPATH=src python scripts/device_pilot.py --root "$ROOT" --data "$DATA" \

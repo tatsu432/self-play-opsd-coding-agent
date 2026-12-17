@@ -143,6 +143,7 @@ def test_device_pilot_isolated_resume(tmp_path, monkeypatch):
     check_device(original, observed)
     blackwell = original | {"device": "NVIDIA RTX PRO 6000 Blackwell Server Edition"}
     check_device(original, blackwell, "rtx-pro-6000")
+    check_device(original, original | {"device": "NVIDIA L40S"}, "l40s")
     with pytest.raises(ValueError, match="H100"):
         check_device(original, blackwell)
     with pytest.raises(ValueError, match="packages"):
