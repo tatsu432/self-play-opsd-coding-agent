@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import time
 from pathlib import Path
 from statistics import mean
 
@@ -234,7 +235,7 @@ def gradients(study, batch, reference, *, core_only=False):
     groups, rolls = complete_groups(batch)
     rl, g, u = study.zeros(), study.zeros(), study.zeros()
     strata = {}
-    for repairs in rolls:
+    for index, repairs in enumerate(rolls, start=1):
         task_rl, gated, _ = study.student_gradient(repairs, gated=True, use_sd=True)
         successes = sum(x.success for x in repairs)
         if not core_only:
@@ -244,6 +245,7 @@ def gradients(study, batch, reference, *, core_only=False):
         _, ungated, _ = study.student_gradient(repairs, gated=False, use_sd=True)
         for dest, grad in ((rl, task_rl), (g, gated), (u, ungated)):
             add_gradient(dest, grad, 1 / len(rolls))
+        print(f"Rebuilt student gradients for archived group {index}/{len(rolls)}", flush=True)
     proposer, _ = study.proposer_gradient(groups)
     if core_only:
         return Batch(rl, proposer, g, u, reference)
@@ -361,13 +363,21 @@ def run(args):
         }
 
     restore_snapshot(study, state, record)
+    started = time.monotonic()
     vectors = gradients(study, batch, study.reference_gradient(refs), core_only=args.core_only)
+    gradients_seconds = time.monotonic() - started
+    print("Archived batch gradients reconstructed. Evaluating paired updates.", flush=True)
     rows = replay(study.policy, vectors, cfg.grad_clip, measure)
     atomic_json(
         args.output / "diagnostics.json",
         {
             "identity": digest(frozen),
             "archived": after["metrics"]["shared"],
+            "runtime_measurements": {
+                "gradient_seconds": gradients_seconds,
+                "paired_updates_and_probes_seconds": time.monotonic() - started - gradients_seconds,
+                "peak_gpu_bytes": torch.cuda.max_memory_allocated(),
+            },
             "groups": [
                 {
                     "successes": sum(x.success for x in group),
