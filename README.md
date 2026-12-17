@@ -169,3 +169,10 @@ fixed-curriculum GRPO baseline.
 
 For local setup and execution, see the [operations guide](docs/operations.md).
 Private datasets, trajectories, and checkpoints remain in ignored storage.
+
+## Research follow-up
+
+The [exploratory protocol](docs/investigations/mechanism-protocol.md) tests whether
+gating changes which tokens receive useful credit after matching gradient
+magnitude. Its unit of comparison is the entire shared AdamW update. The
+course results above remain the historical baseline.

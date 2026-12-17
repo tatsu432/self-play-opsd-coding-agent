@@ -1,0 +1,97 @@
+# Exploratory mechanism protocol · 17 December 2026
+
+Can a token gate change useful credit assignment when the size of the
+auxiliary gradient is held fixed? The four-seed study and the candidate
+replays are development evidence. This protocol precedes any new model
+interventions. A diagnostic result cannot establish a policy advantage.
+
+## Related work and overlap
+
+| Work | Signal or control already studied | What this experiment must distinguish |
+|---|---|---|
+| [Self-Distilled RLVR, Algorithm 1](https://arxiv.org/html/2604.03128v2) | Signed likelihood ratios reweight an existing advantage. Additive OPSD is a comparator. | Contrast zero centered advantage with additive signal at both saturation extremes. |
+| [SDAR](https://arxiv.org/abs/2605.15155) | Detached sigmoid gating for multi-turn agent distillation | Treat gating as prior work. Match strength and randomize positions to test selectivity. |
+| [OPSD](https://arxiv.org/abs/2601.18734) | Student rollouts with privileged self-teaching | Use the same behavior tokens and teacher gaps in every branch. |
+| [Absolute Zero](https://arxiv.org/abs/2505.03335) | Executable self-play with difficulty feedback | Freeze proposals and their rewards to avoid changing the curriculum. |
+| [CompassPlay](https://arxiv.org/abs/2609.32228) | Reward task proposals by gradient alignment | Compare raw cosine with actual joint AdamW displacement and probe utility. |
+| [GradNorm](https://proceedings.mlr.press/v80/chen18a.html) | Dynamic loss balancing via gradient norms and training rates | Match two counterfactual norms in the same optimizer batch without tuning learning rates. |
+| [LESS](https://arxiv.org/abs/2402.04333) | Optimizer-aware influence for selecting training examples | Measure a paired finite step after restoring moments, including shared clipping and proposer interference. |
+| [Don't Waste Mistakes](https://openreview.net/pdf?id=RppsCECZvP) | Confidence reweighting for groups without positive rewards | Report all-failed and all-passed separately and keep invalid attempts. |
+| [Unmasking On-Policy Distillation](https://arxiv.org/abs/2605.10889) | Conditions under which distillation helps or hurts | Measure functional effects beyond auxiliary gradient size. |
+
+The proposed contribution is a controlled test in shared-adapter repair.
+Claims of priority would require a further literature review.
+
+## E and F
+
+Start with B seeds 2026 and 2027 at 128 and 384 attempted episodes, one
+archived successor per snapshot. Pair every branch on that snapshot.
+Then use compatible retained 64/128/256/384 checkpoints of A, A′, B, C, D and
+Control from completed runs. Skip absent teacher traces, stale digests,
+missing moments or incomplete groups and report each reason. No seed 2030.
+Use first accepted proposal order since JSON sorts repair keys. Deduplicate
+tasks within the batch. Keep every proposal slot and its original reward.
+Use the existing student and proposer reductions and actual behavior denominator.
+
+Use coefficients 0.1717172194518303 (nominal), 0.04477905977177654
+(fixed A′) and 0.30352814071666645 (proposer). Let U and G be the mean
+unweighted auxiliary gradients. Gate the original gap by its sigmoid and
+clip only the multiplicative gap to [−5,5]. Test UU, UG, GU and GG, where
+the first letter specifies direction and the second specifies norm before
+joint clipping. Also test fixed A′, five shuffles keyed by snapshot and
+replicate 0–4 (permute only the gate within each turn, match G after
+averaging), RL-only, explicit zero AdamW and RLSD. Preserve exact zero step
+skips elsewhere. Repeat with fresh moments and with proposer removed.
+
+For each optimizer state s use the same baseline b (RL plus optional scaled
+proposer) and compute d(k) = U_s(b + auxiliary(k)) − U_s(b), where U_s
+returns the parameter change after global clipping. Primary statistic is
+cosine of d(GG) and d(UG) with restored moments and proposer. Also report
+norms, relative distance with GG denominator, alignment with negative
+reference gradient, cancellation and full update similarity. Separate raw,
+weighted, combined, clipped and displacement vectors. Treat norms ≤1e−12
+as near zero. Report undefined ratios as null, skip impossible matches and
+retain tiny nonzero steps. Report per snapshot and seed, without pooling
+tokens as replications.
+
+Decompose G into 0.5 U and a nonlinear remainder, and separately project
+onto U. Report residual energy as squared residual norm over squared G norm.
+For utility y, direction = ((GU−UU)+(GG−UG))/2, magnitude =
+((UG−UU)+(GG−GU))/2, interaction = GG−GU−UG+UU. Compare GG−UG to
+GG−fixed. If attenuation suffices, there should be little matched benefit.
+If positional information matters, GG should also beat the matched shuffles.
+
+## G and H
+
+RLSD replaces the centered scalar A in the clipped surrogate by
+A × (1 + λ × (clip(exp(sign(A) × gap), 0.8, 1.2) − 1)). Detach the whole
+weight. Use λ = 0.5 max(0, 1 − completed optimizer steps / 50). Keep the
+historical fixed episode-token denominator and PPO clip. Do not compress
+the schedule to the shorter historical horizon. No additive OPSD in RLSD.
+Recount Task 23 by proposal group and unique candidate, then separate
+0, 1, 2, 3 and 4 successes in later batches. Distinguish observed norm
+flags from zeros implied by reward centering. Report invalid and truncated
+attempts in place. Attribute utility to a stratum only via a paired
+intervention removing that stratum's gradient at the original denominator.
+
+Freeze Task 28 probe identities, native masks and paired decode seeds before
+the first change. Reject any family or parent overlap. Primary utility is
+decrease in equal-task mean verified-edit CE. Report reference CE, policy
+divergence, tool validity, locality, leakage, termination, tokens and
+public-plus-hidden success separately. Use three identical restores to
+estimate numerical range before interpreting differences. Check original
+optimizer displacement against archived metrics and isolate runtime drift.
+Only follow up with 4/16 fixed batches when lineage is intact, reporting
+off-policy ratios and support loss. Short on-policy continuations need new
+identities, matched budgets and separate compute approval.
+
+## Online decision still pending
+
+Choose B vs UG first, then RLSD vs B and Control, then shuffle if selectivity
+remains unresolved. Defer adaptive methods. Before spending, lock paired
+seeds, minimum worthwhile change, failures, stopping, inference budget,
+cost and analysis. Target 512 episodes with Original inference, ≥200 newly
+qualified tasks, source audit and disjoint parents/families. The 64/24
+panels remain development-only. Report seed intervals, conditional family
+resampling, crossed sensitivity and efficiency by episodes, tokens, updates
+and GPU-hours. No confirmatory study or workshop result is implied here.
