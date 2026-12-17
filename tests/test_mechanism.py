@@ -55,3 +55,25 @@ def test_skips_and_restores():
     with pytest.raises(ZeroDivisionError):
         replay(obj, batch, 1, lambda: {"bad": 1 / 0})
     assert obj.version() == before and obj.optimizer.state_dict()["state"][0]["step"] == 1
+
+
+def test_factorial():
+    from selfplay_opsd.mechanism import decompose, factorial, shuffled_signal
+    from selfplay_opsd.task19_train import norm
+
+    batch = Batch(vector(1, 2), vector(0, 0), vector(1, 1), vector(2, 0), vector(0, 1))
+    result = decompose(batch)
+    assert result["coefficient"] == pytest.approx(0.5)
+    assert result["residual"]["energy_fraction"] == pytest.approx(0.5)
+    assert factorial(dict(UU=1, UG=4, GU=2, GG=9)) == dict(direction=3, magnitude=5, interaction=4)
+    assert factorial({}) is None
+    sizes = {name: k * norm(v) for name, v, k in batch.variants()}
+    assert sizes["UG"] == pytest.approx(sizes["GG"])
+    assert sizes["GU"] == pytest.approx(sizes["UU"])
+    gaps = torch.tensor([-9.0, -1.0, 1.0, 10.0], requires_grad=True)
+    for seed in range(5):
+        signal = shuffled_signal(gaps, torch.Generator().manual_seed(seed))
+        assert not signal.requires_grad
+        torch.testing.assert_close(
+            (signal / gaps.clamp(-5, 5)).sort().values, gaps.sigmoid().sort().values
+        )

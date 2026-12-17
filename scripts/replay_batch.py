@@ -7,16 +7,25 @@ import os
 from pathlib import Path
 from statistics import mean
 
+import torch
 from refinement_replay import checked_repairs, restore_snapshot
 from task19_experiment import execution_identity
 from task23_experiment import check_canary
 from task28_experiment import ce, tokenized_probe
 
-from selfplay_opsd.core import digest, read_json
-from selfplay_opsd.mechanism import NOMINAL, PROPOSER, Batch, replay
+from selfplay_opsd.core import digest, keyed_seed, read_json
+from selfplay_opsd.mechanism import (
+    NOMINAL,
+    PROPOSER,
+    Batch,
+    decompose,
+    factorial,
+    replay,
+    shuffled_signal,
+)
 from selfplay_opsd.sandbox import SandboxBackend
 from selfplay_opsd.storage import CheckpointManager, atomic_json, file_hash
-from selfplay_opsd.task19_policy import SharedPolicy
+from selfplay_opsd.task19_policy import STUDENT_SAMPLING, SharedPolicy
 from selfplay_opsd.task19_rollout import Proposal
 from selfplay_opsd.task19_train import add_gradient
 from selfplay_opsd.task21 import PdbRepository, Task21Study
@@ -93,6 +102,60 @@ def complete_groups(batch):
     return groups, [checked_repairs(batch["repairs"][key], key) for key in tasks]
 
 
+def extra_gradients(study, rolls):
+    outputs = [study.zeros() for _ in range(5)]
+    generators = [
+        torch.Generator().manual_seed(keyed_seed(33001, study.snapshot, i)) for i in range(5)
+    ]
+    token_scale = 1 / (study.student_group_size * study.cfg.episode.max_generated_tokens)
+    for repairs in rolls:
+        group = [study.zeros() for _ in generators]
+        for repair in repairs:
+            for turn in repair.turns:
+                if not turn.ids:
+                    continue
+                current, raw = study.policy.score(
+                    turn.prompt,
+                    turn.ids,
+                    STUDENT_SAMPLING,
+                    gradients=True,
+                    exact_prefix=not study.cfg.cached_rollout,
+                    raw_also=True,
+                )
+                gap = raw.new_tensor(turn.teacher_logps) - raw.new_tensor(turn.frozen_student_logps)
+                for i, generator in enumerate(generators):
+                    signal = shuffled_signal(gap, generator)
+                    study.accumulate(
+                        group[i], -(raw * signal).sum() * token_scale, retain_graph=i < 4
+                    )
+        for total, value in zip(outputs, group, strict=True):
+            add_gradient(total, value, 1 / len(rolls))
+    return tuple(outputs)
+
+
+def effects(rows):
+    results = []
+    for fresh in (False, True):
+        for proposer in (False, True):
+            values = {
+                r["variant"]: r["probe"]["utility"]
+                for r in rows
+                if (r["fresh"], r["proposer"]) == (fresh, proposer) and r["status"] == "ok"
+            }
+            results.append(
+                {
+                    "fresh": fresh,
+                    "proposer": proposer,
+                    "factorial": factorial(values),
+                    "GG_minus_fixed": values["GG"] - values["fixed"],
+                    "GG_minus_shuffle": [
+                        values["GG"] - v for k, v in values.items() if k.startswith("shuffle")
+                    ],
+                }
+            )
+    return results
+
+
 def gradients(study, batch, reference):
     groups, rolls = complete_groups(batch)
     rl, g, u = study.zeros(), study.zeros(), study.zeros()
@@ -102,7 +165,7 @@ def gradients(study, batch, reference):
         for dest, grad in ((rl, task_rl), (g, gated), (u, ungated)):
             add_gradient(dest, grad, 1 / len(rolls))
     proposer, _ = study.proposer_gradient(groups)
-    return Batch(rl, proposer, g, u, reference)
+    return Batch(rl, proposer, g, u, reference, extra_gradients(study, rolls))
 
 
 def run(args):
@@ -183,7 +246,13 @@ def run(args):
     rows = replay(study.policy, vectors, cfg.grad_clip, measure)
     atomic_json(
         args.output / "diagnostics.json",
-        {"identity": digest(frozen), "archived": after["metrics"]["shared"], "rows": rows},
+        {
+            "identity": digest(frozen),
+            "archived": after["metrics"]["shared"],
+            "decomposition": decompose(vectors),
+            "effects": effects(rows),
+            "rows": rows,
+        },
     )
 
 

@@ -136,7 +136,12 @@ def replay(
                 if batch.rlsd is not None:
                     variants.append(("RLSD", plus(batch.rlsd, batch.rl, -1), 1.0))
                 for name, aux, k in variants:
-                    row: dict = {"variant": name, "fresh": fresh, "proposer": proposer, "coefficient": k}
+                    row: dict = {
+                        "variant": name,
+                        "fresh": fresh,
+                        "proposer": proposer,
+                        "coefficient": k,
+                    }
                     rows.append(row)
                     if k is None:
                         row.update(status="undefined_match", raw_norm=norm(aux))
@@ -183,3 +188,41 @@ def replay(
     finally:
         reset(False)
     return rows
+
+
+def decompose(batch: Batch) -> dict:
+    g, u = batch.gated, batch.ungated
+    score = alignment(g, u)
+    coefficient = None
+    projection = None
+    if score.reference_norm > FLOOR:
+        dot = sum(float((x.double() * y.double()).sum()) for x, y in zip(g, u, strict=True))
+        coefficient = dot / score.reference_norm**2
+        residual = plus(g, u, -coefficient)
+        energy = ratio(norm(residual), score.candidate_norm)
+        projection = describe(residual, batch.reference) | {
+            "energy_fraction": None if energy is None else energy**2
+        }
+    return {
+        "gated_ungated_cosine": score.cosine,
+        "coefficient": coefficient,
+        "residual": projection,
+        "nonlinear": describe(plus(g, u, -0.5), batch.reference),
+    }
+
+
+def factorial(values: dict[str, float]) -> dict[str, float] | None:
+    if not {"UU", "UG", "GU", "GG"} <= values.keys():
+        return None
+    uu, ug, gu, gg = (values[k] for k in ("UU", "UG", "GU", "GG"))
+    return {
+        "direction": ((gu - uu) + (gg - ug)) / 2,
+        "magnitude": ((ug - uu) + (gg - gu)) / 2,
+        "interaction": gg - gu - ug + uu,
+    }
+
+
+def shuffled_signal(gap: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
+    gate = gap.detach().sigmoid()
+    order = torch.randperm(gate.numel(), generator=generator).to(gate.device)
+    return gap.detach().clamp(-5, 5) * gate[order]
