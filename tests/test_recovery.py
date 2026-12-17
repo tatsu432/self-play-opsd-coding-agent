@@ -113,3 +113,31 @@ def test_absent_checkpoint_and_bad_trace():
     state = reconcile(rows, {"jobs": {}})["runs"][run]
     assert state["checkpoints"]["000000"]["state"] == "unretained"
     assert state["batches"]["000000"] == "corrupt"
+
+
+def test_portable_selective_restore(tmp_path):
+    from recover_study import restore
+
+    root = tmp_path / "src"
+    root.mkdir()
+    (root / "first").write_bytes(b"abc")
+    (root / "second").write_bytes(b"xyz")
+    review = [{"path": p.name, "sha256": archive.sha(p), "approved": True} for p in root.iterdir()]
+    base = tmp_path / "archive"
+    archive.pack(root, review, base)
+    index = json.loads((base / "index.json").read_text())
+    digest, members = next(iter(index["shards"].items()))
+    source = Store()
+    source.parts[1] = (base / digest).read_bytes()
+    manifest = {
+        "bucket": "bucket",
+        "files": index["files"],
+        "objects": {digest: {"members": members, "tar": True, "version": "pinned"}},
+    }
+    out = tmp_path / "out"
+    restore(source, manifest, out, ["first"])
+    assert (out / "first").read_bytes() == b"abc" and not (out / "second").exists()
+    restore(source, manifest, out, ["first"])
+    (out / "first").write_bytes(b"tamper")
+    with pytest.raises(ValueError, match="Conflicting"):
+        restore(source, manifest, out, ["first"])

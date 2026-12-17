@@ -4,6 +4,8 @@
 
 Preserve the [submission](docs/investigations/submission-freeze.md) and partial seed 2030. Yale access is for permitted recovery only. Get separate cost approval before each paid compute phase. Keep private manifests, bundles, PDFs and traces under ignored storage.
 
+See [portable recovery](docs/investigations/recovery.md) for the verified archive and remaining CUDA checks. Keep the trusted receipt outside Git.
+
 ## GPU authorization
 
 The user authorizes use of available GPUs for their work without requesting a
