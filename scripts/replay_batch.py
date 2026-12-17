@@ -179,20 +179,74 @@ def effects(rows):
     return results
 
 
-def gradients(study, batch, reference):
+def runtime_receipt(args, original, runtime):
+    historical = all(runtime[key] == original[key] for key in RUNTIME_KEYS)
+    if args.device_evidence is None:
+        if not historical or args.device_evidence_sha256 is not None:
+            raise ValueError("Historical runtime mismatch. Supply a completed device diagnostic.")
+        return {"mode": "historical"}
+
+    report_path = args.device_evidence / "diagnostic.json"
+    if file_hash(report_path) != args.device_evidence_sha256:
+        raise ValueError("Device diagnostic was not pinned")
+    frozen = read_json(args.device_evidence / "frozen.json")
+    report = read_json(report_path)
+    inputs = frozen["inputs"]
+    identity = digest(inputs)
+    if (
+        historical
+        or inputs["purpose"] != "device-compatibility-only"
+        or frozen["identity"] != identity
+        or report["identity"] != identity
+        or not frozen["isolation"]["ready"]
+        or not report["roundtrip"]["marker_sha256"]
+        or any(runtime[key] != inputs["execution"][key] for key in RUNTIME_KEYS)
+        or any(runtime[key] != original[key] for key in RUNTIME_KEYS if key != "device")
+        or inputs["original_execution"]["device"] != original["device"]
+        or tuple(inputs["compute_capability"]) != torch.cuda.get_device_capability(0)
+        or inputs["cuda"] != torch.version.cuda
+    ):
+        raise ValueError("Device diagnostic is incompatible with the replay runtime")
+
+    repeats = [read_json(args.device_evidence / f"repeat-{index}.json") for index in range(3)]
+    for repeat in repeats:
+        if repeat["identity"] != identity or not repeat["metrics"]["optimizer_step"]:
+            raise ValueError("Device diagnostic has an incomplete replay")
+    if len({repeat["snapshot"] for repeat in repeats}) != 1:
+        raise ValueError("Device diagnostic did not reproduce the adapter across repeats")
+    for field in ("support_exits", "joint_clip"):
+        comparison = report["comparisons"][field]
+        observed = [repeat["metrics"][field] for repeat in repeats]
+        if observed != comparison["repeats"] or any(
+            value != comparison["archived"] for value in observed
+        ):
+            raise ValueError(f"Device diagnostic changed archived {field}")
+    return {
+        "mode": "portable_exploratory",
+        "diagnostic": identity,
+        "diagnostic_sha256": args.device_evidence_sha256,
+        "runtime_target": inputs["target"],
+        "archived_update_difference": report["comparisons"]["update_norm"],
+    }
+
+
+def gradients(study, batch, reference, *, core_only=False):
     groups, rolls = complete_groups(batch)
     rl, g, u = study.zeros(), study.zeros(), study.zeros()
     strata = {}
     for repairs in rolls:
         task_rl, gated, _ = study.student_gradient(repairs, gated=True, use_sd=True)
         successes = sum(x.success for x in repairs)
-        if successes not in strata:
-            strata[successes] = study.zeros()
-        add_gradient(strata[successes], gated, 1 / len(rolls))
+        if not core_only:
+            if successes not in strata:
+                strata[successes] = study.zeros()
+            add_gradient(strata[successes], gated, 1 / len(rolls))
         _, ungated, _ = study.student_gradient(repairs, gated=False, use_sd=True)
         for dest, grad in ((rl, task_rl), (g, gated), (u, ungated)):
             add_gradient(dest, grad, 1 / len(rolls))
     proposer, _ = study.proposer_gradient(groups)
+    if core_only:
+        return Batch(rl, proposer, g, u, reference)
     return Batch(
         rl, proposer, g, u, reference, *extra_gradients(study, rolls), gated_by_success=strata
     )
@@ -202,8 +256,9 @@ def run(args):
     manifest = read_json(args.manifest)
     cfg, state, record, after, batch = verified_inputs(args.root, manifest)
     runtime = execution_identity()
-    if any(runtime[k] != record["identity"]["execution"][k] for k in RUNTIME_KEYS):
-        raise ValueError("Historical runtime mismatch. Qualify changed execution separately.")
+    execution = runtime_receipt(args, record["identity"]["execution"], runtime)
+    if args.output.resolve().is_relative_to(args.root.resolve()):
+        raise ValueError("Keep diagnostic outputs outside the recovery tree")
     sandbox = SandboxBackend(
         cfg.sandbox.model_copy(update={"remote_url": os.environ["SELFPLAY_WORKER_URL"]})
     )
@@ -271,6 +326,8 @@ def run(args):
     frozen = {
         "manifest": manifest["identity_sha256"],
         "runtime": runtime,
+        "execution_scope": execution,
+        "core_only": args.core_only,
         "probe": digest(probe),
         "verification_seeds": seeds,
         "rejected": rejected,
@@ -304,7 +361,7 @@ def run(args):
         }
 
     restore_snapshot(study, state, record)
-    vectors = gradients(study, batch, study.reference_gradient(refs))
+    vectors = gradients(study, batch, study.reference_gradient(refs), core_only=args.core_only)
     rows = replay(study.policy, vectors, cfg.grad_clip, measure)
     atomic_json(
         args.output / "diagnostics.json",
@@ -330,6 +387,11 @@ if __name__ == "__main__":
     for field in ("root", "manifest", "data", "references", "cohort", "output"):
         parser.add_argument("--" + field, type=Path, required=True)
     parser.add_argument("--cohort-sha256", required=True)
+    parser.add_argument("--device-evidence", type=Path, help="Completed compatibility diagnostic")
+    parser.add_argument("--device-evidence-sha256", help="Trusted digest of diagnostic.json")
+    parser.add_argument(
+        "--core-only", action="store_true", help="Skip shuffled, RLSD and reward-stratum variants"
+    )
     parser.add_argument(
         "--verifier", action="store_true", help="Also run the frozen paired Task 28 verifier panel"
     )

@@ -158,3 +158,63 @@ def test_device_pilot_isolated_resume(tmp_path, monkeypatch):
     report = roundtrip(obj, tmp_path, "unit-test")
     assert report["next_snapshot"] == obj.version()
     assert report["next_zero_step"] > 0
+
+
+def test_portable_replay_requires_completed_matching_diagnostic(tmp_path, monkeypatch):
+    from argparse import Namespace
+    from pathlib import Path
+
+    from selfplay_opsd.core import digest
+    from selfplay_opsd.storage import atomic_json, file_hash
+    from selfplay_opsd.task25 import RUNTIME_KEYS
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from replay_batch import runtime_receipt
+
+    historical = dict.fromkeys(RUNTIME_KEYS, "pinned") | {"device": "NVIDIA H200"}
+    runtime = historical | {"device": "NVIDIA L40S"}
+    opts = Namespace(device_evidence=None, device_evidence_sha256=None)
+    assert runtime_receipt(opts, historical, historical)["mode"] == "historical"
+    with pytest.raises(ValueError, match="Historical runtime mismatch"):
+        runtime_receipt(opts, historical, runtime)
+
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda _: (8, 9))
+    inputs = {
+        "purpose": "device-compatibility-only",
+        "execution": runtime,
+        "original_execution": historical,
+        "target": "l40s",
+        "cuda": torch.version.cuda,
+        "compute_capability": [8, 9],
+    }
+    identity = digest(inputs)
+    atomic_json(
+        tmp_path / "frozen.json",
+        {"identity": identity, "inputs": inputs, "isolation": {"ready": True}},
+    )
+    record = {
+        "identity": identity,
+        "snapshot": "same-as-other-repeats",
+        "metrics": {"optimizer_step": True, "support_exits": 0, "joint_clip": False},
+    }
+    for index in range(3):
+        atomic_json(tmp_path / f"repeat-{index}.json", record)
+    atomic_json(
+        tmp_path / "diagnostic.json",
+        {
+            "identity": identity,
+            "roundtrip": {"marker_sha256": "checkpoint"},
+            "comparisons": {
+                "support_exits": {"archived": 0, "repeats": [0, 0, 0]},
+                "joint_clip": {"archived": False, "repeats": [False, False, False]},
+                "update_norm": {"absolute_error": 1e-6},
+            },
+        },
+    )
+    opts.device_evidence = tmp_path
+    opts.device_evidence_sha256 = file_hash(tmp_path / "diagnostic.json")
+    assert runtime_receipt(opts, historical, runtime)["mode"] == "portable_exploratory"
+    different = record | {"snapshot": "different-device-state"}
+    atomic_json(tmp_path / "repeat-1.json", different)
+    with pytest.raises(ValueError, match="did not reproduce the adapter"):
+        runtime_receipt(opts, historical, runtime)

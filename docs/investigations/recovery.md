@@ -154,3 +154,21 @@ code have different source digests. Both are recorded so any discrepancy
 cannot be assigned to hardware alone. Compare the archived metrics with
 each three-run range and inspect snapshot differences before interpreting
 any later replay. No automatic promotion to training or historical equivalence.
+
+### AWS verifier preflight
+
+On Ubuntu 24.04 with Apptainer 1.6.1 and Slurm 23.11.4, a dedicated
+one-task Slurm step initially exposed two hardware threads. The worker
+correctly rejected the allocation on its CPU limit check. Apply a one-CPU
+quota to the dedicated Slurm step scope and rerun the preflight. Run the
+trainer outside that scope. The verified AWS setup passed all 18 checks,
+including the deliberate memory-limit test and cleanup. Slurm reported
+an OOM event for that test as expected. The separate PDB canary accepted
+the reference repair and detected the defect in the original program.
+
+Scope the download authorizations to exact archive object versions.
+Verify the downloaded tar shard or standalone object and each restored
+file before starting the model. Run the worker on loopback using the
+recovered image and a transient token. Set the instance to terminate on
+shutdown, start the deadline at boot, and confirm termination after
+collecting the diagnostic records.

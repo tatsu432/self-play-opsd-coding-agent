@@ -116,3 +116,20 @@ divergence on freely sampled histories. The GPU path still needs validation.
 Neither long continuations nor online trials have been selected. A larger
 panel needs new sources. The 27 original single-bug candidates yielded
 only 24 accepted development tasks, which cannot fill a fresh 200-task panel.
+
+### Portable exploratory replay
+
+The historical replay still defaults to the recorded H200 runtime. A
+portable replay can use an explicit `--device-evidence` directory and a
+trusted `--device-evidence-sha256` for its `diagnostic.json`. The diagnostic
+must include a verified reload, three matching adapter digests across its
+own repeats, and the archived clipping decision and support exit count.
+The new replay records the device, evidence hash and measured displacement
+difference from the historical diagnostic. Interpret its counterfactuals
+as paired observations on that platform.
+
+Start with `--core-only` on the B seed-2026 snapshot at 128 episodes.
+This estimates the full and marginal update comparison, the direction by
+magnitude factorial and paired action likelihood. It omits the shuffled,
+RLSD and reward-stratum variants. Enabling `--verifier` adds the frozen
+behavioral panel and its inference cost. The core run leaves that unset.
