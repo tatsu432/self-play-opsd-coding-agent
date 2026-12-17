@@ -10,6 +10,10 @@ The [mechanism protocol](docs/investigations/mechanism-protocol.md) is explorato
 
 The [independent panel source screen](docs/investigations/independent-panel-sources.md) identifies candidate TACO rows. Verify overlap and executable fixtures before using them as a held-out panel.
 
+The [portable replay](docs/investigations/aws-portable-replay.md) compares
+norm-matched gated and ungated updates. Preserve each snapshot's diagnostic
+identity and keep the raw receipts private.
+
 ## GPU authorization
 
 The user authorizes use of available GPUs for their work without requesting a
