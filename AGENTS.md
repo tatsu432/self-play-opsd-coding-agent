@@ -1,5 +1,9 @@
 # Project and operating instructions
 
+## Research follow-up
+
+Preserve the [submission](docs/investigations/submission-freeze.md) and partial seed 2030. Yale access is for permitted recovery only. Get separate cost approval before each paid compute phase. Keep private manifests, bundles, PDFs and traces under ignored storage.
+
 ## GPU authorization
 
 The user authorizes use of available GPUs for their work without requesting a

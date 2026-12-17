@@ -6,6 +6,8 @@ objective** and the **proposer's reward** for creating repair tasks. Our
 student edits Python programs, runs public tests, and receives a binary reward
 from an isolated verifier. The proposer and student share a LoRA adapter.
 
+The [course submission freeze](docs/investigations/submission-freeze.md) records the immutable tag, execution identities and private Git recovery test.
+
 ## Final replication results (December 2026)
 
 The project ended on December 12 with four complete core training seeds (2026–2029). On the 64-task Original evaluation, full verifier passes for Control were 22, 21, 22, 32; for gated OPSD B they were 28, 28, 25, 32; and for strength-matched ungated A′ they were 31, 30, 19, 31. B minus Control averaged **+6.25 percentage points**, with a seed-level 95% t interval of **−1.61 to +14.11**. A′ minus B averaged **−0.78 points** [−10.83, +9.27]. These results do not establish a winner or equivalence; the same previously inspected tasks were reused across seeds.
