@@ -97,14 +97,16 @@ historical job. Use a separate output root and independent experiment identity.
 
 ## Observed recovery on 17 December
 
-The version listing contained 171 object versions totaling 126,863,671,075
+The version listing contained 172 object versions totaling 126,863,671,252
 bytes and zero open multipart uploads. The pinned recovery index covers
-7,740 logical paths and 169 data objects. The two additional objects are
-indexes. The Standard rate returned by AWS for us-east-1 was $0.023 per
+7,740 logical paths and 169 data objects. The other three objects are two
+indexes and a private recovery receipt. The Standard rate returned by AWS for us-east-1 was $0.023 per
 GB-month in the first tier. Budget approximately $2.92 per month before
 credits at the observed volume, excluding requests, transfers and growth.
 The private receipt is in `runs/preservation/restore-receipt.json` in the
-research worktree. No GPU allocation was made.
+research worktree. A backup is under `research/catalog/` in the bucket.
+Keep a trusted copy of the receipt digest separately and verify any retrieved
+receipt against it before use. No GPU allocation was made.
 
 The restored mirror passed full fsck and the annotated tag resolved to
 the submission commit. B seed 2026 at 128 episodes passed CPU checks against

@@ -180,3 +180,12 @@ The [exploratory protocol](docs/investigations/mechanism-protocol.md) tests whet
 gating changes which tokens receive useful credit after matching gradient
 magnitude. Its unit of comparison is the entire shared AdamW update. The
 course results above remain the historical baseline.
+
+The [reward saturation recount](docs/investigations/reward-saturation.md)
+found exactly zero RL gradients in all 264 saturated groups from the
+earlier C/D comparison and in all 133 saturated groups from seed 2028.
+None of the 371 mixed groups across these runs had a zero RL gradient.
+This identifies where an auxiliary signal can contribute. Its effect on
+independent repairs remains unknown. [Batch replay](scripts/replay_batch.py)
+and [optimizer diagnostics](src/selfplay_opsd/mechanism.py) implement the
+planned comparisons. No new GPU outcomes are reported.

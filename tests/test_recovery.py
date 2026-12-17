@@ -141,3 +141,48 @@ def test_portable_selective_restore(tmp_path):
     (out / "first").write_bytes(b"tamper")
     with pytest.raises(ValueError, match="Conflicting"):
         restore(source, manifest, out, ["first"])
+
+
+def test_direct_sender_resume_and_duplicate_protection(tmp_path):
+    from recovery_direct import copy
+
+    class Signed:
+        def __init__(self):
+            self.started = 0
+            self.completed = 0
+
+        def create_multipart_upload(self, **kwargs):
+            self.started += 1
+            return {"UploadId": "original"}
+
+        def generate_presigned_url(self, action, Params, ExpiresIn):
+            assert action == "upload_part" and ExpiresIn == 900
+            assert Params["ChecksumSHA256"] == checksum(b"abc")
+            return "short-lived"
+
+        def complete_multipart_upload(self, **kwargs):
+            self.completed += 1
+            assert kwargs["IfNoneMatch"] == "*"
+            return {"VersionId": "pinned"}
+
+        def head_object(self, **kwargs):
+            assert kwargs["VersionId"] == "pinned"
+            return {
+                "ContentLength": 3,
+                "ChecksumSHA256": composite([checksum(b"abc")]),
+                "ServerSideEncryption": "AES256",
+            }
+
+    store = Signed()
+    source = {"sha256": hashlib.sha256(b"abc").hexdigest(), "bytes": 3, "path": "test"}
+    info = {"sha256": source["sha256"], "parts": [checksum(b"abc")]}
+    receipt = tmp_path / "state"
+    plan = []
+    with pytest.raises(StopIteration):
+        copy(store, "test", source, receipt, plan.append, iter([info]).__next__)
+    responses = iter([info, {"PartNumber": 1, "ChecksumSHA256": checksum(b"abc"), "ETag": "tag"}])
+    copy(store, "test", source, receipt, plan.append, responses.__next__)
+    copy(store, "test", source, receipt, plan.append, responses.__next__)
+    assert store.started == store.completed == 1
+    assert json.loads(receipt.read_text())["verified"]
+    assert "short-lived" not in receipt.read_text()

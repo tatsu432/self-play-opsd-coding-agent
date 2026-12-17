@@ -95,3 +95,24 @@ qualified tasks, source audit and disjoint parents/families. The 64/24
 panels remain development-only. Report seed intervals, conditional family
 resampling, crossed sensitivity and efficiency by episodes, tokens, updates
 and GPU-hours. No confirmatory study or workshop result is implied here.
+
+## Execution boundary
+
+The controller is `scripts/replay_batch.py`. Use --root for restored files,
+--manifest for the frozen snapshot, --data for the matching PDB store,
+--references for the Task 22 references, --cohort and --cohort-sha256 for
+the Task 26 audited panel, and --output for a new directory. The Task 27
+manifest's control path is relative to the restore root. Restore the
+matching configuration there from the course tag. Use --verifier only
+within an approved evaluation budget. The worker preflight and canary must
+pass. The historical runtime check includes the actual CUDA device model.
+A different device needs a separately identified compatibility study.
+
+The implementation covers one-step batch replay, paired CE, forward KL
+at the verified edit positions and optional paired verifier rollouts.
+The training reference is separate from the held-out probe. The measured
+KL is conditional on the frozen action contexts. It does not measure
+divergence on freely sampled histories. The GPU path still needs validation.
+Neither long continuations nor online trials have been selected. A larger
+panel needs new sources. The 27 original single-bug candidates yielded
+only 24 accepted development tasks, which cannot fill a fresh 200-task panel.

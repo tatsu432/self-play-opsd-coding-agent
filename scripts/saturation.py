@@ -35,41 +35,51 @@ def recount(batch: dict):
     return counts
 
 
-def audit(inventory: Path, local: Path, replication: Path):
+def audit(inventory: Path, local: Path, replication: Path | None = None):
     files = {r["path"]: r for r in map(json.loads, inventory.open())}
+    # Old downloads are organized by controller ID. Restores use original run paths.
     data = {}
-    for f in sorted(local.glob("*/batches/*.json")):
-        if not f.stem.isdigit():
-            continue
-        record = f.parents[1] / "iterations" / f.name
-        if not record.is_file():
-            continue
-        identity = json.loads(record.read_text())["identity"]
-        if "task22-" not in identity["study"]:
-            continue
-        payload = f.read_bytes()
-        sha = hashlib.sha256(payload).hexdigest()
-        if sha != json.loads(record.read_text())["batch"]["sha256"]:
-            raise ValueError("Local batch corrupted")
-        data.setdefault(sha, f)
+    if replication is not None:
+        for f in sorted(local.glob("*/batches/*.json")):
+            if not f.stem.isdigit():
+                continue
+            record = f.parents[1] / "iterations" / f.name
+            if not record.is_file():
+                continue
+            identity = json.loads(record.read_text())["identity"]
+            if "task22-" not in identity["study"]:
+                continue
+            payload = f.read_bytes()
+            sha = hashlib.sha256(payload).hexdigest()
+            if sha != json.loads(record.read_text())["batch"]["sha256"]:
+                raise ValueError("Local batch corrupted")
+            data.setdefault(sha, f)
     grouped = {}
     seen = set()
     for name, info in files.items():
-        if "task22-" not in name or "/batches/" not in name or not name.endswith(".json"):
+        if "/batches/" not in name or not name.endswith(".json"):
             continue
         arm = Path(name).parts[2]
-        if arm[0] not in ("C", "D"):
+        if "task22-" in name and arm.startswith(("C-seed", "D-seed")):
+            path = local / name if replication is None else data[info["sha256"]]
+        elif replication is None and "task25-v1/" in name and arm in ("C-seed2028", "D-seed2028"):
+            path = local / name
+        else:
             continue
-        grouped.setdefault(arm, []).append(recount(json.loads(data[info["sha256"]].read_bytes())))
+        payload = path.read_bytes()
+        if hashlib.sha256(payload).hexdigest() != info["sha256"]:
+            raise ValueError("Restored batch mismatch")
+        grouped.setdefault(arm, []).append(recount(json.loads(payload)))
         seen.add(name)
-    for row in map(json.loads, replication.open()):
-        name = row["path"]
-        if files[name]["sha256"] != row["sha256"] or name in seen:
-            raise ValueError("Unverified or duplicate batch")
-        seen.add(name)
-        arm = Path(name).parts[2]
-        if arm in ("C-seed2028", "D-seed2028"):
-            grouped.setdefault(arm, []).append(recount(row))
+    if replication is not None:
+        for row in map(json.loads, replication.open()):
+            name = row["path"]
+            if files[name]["sha256"] != row["sha256"] or name in seen:
+                raise ValueError("Unverified or duplicate batch")
+            seen.add(name)
+            arm = Path(name).parts[2]
+            if arm in ("C-seed2028", "D-seed2028"):
+                grouped.setdefault(arm, []).append(recount(row))
     required = {
         p
         for p in files
@@ -87,7 +97,8 @@ def audit(inventory: Path, local: Path, replication: Path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for field in ("inventory", "local", "replication"):
+    for field in ("inventory", "local"):
         parser.add_argument(field, type=Path)
+    parser.add_argument("replication", type=Path, nargs="?")
     args = parser.parse_args()
     print(json.dumps(audit(args.inventory, args.local, args.replication), sort_keys=True))

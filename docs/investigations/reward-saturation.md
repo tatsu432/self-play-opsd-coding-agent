@@ -31,3 +31,7 @@ replication export retains the source path and hash plus each proposal's
 task and paired alignment, and each repair's success, failure, termination
 and verifier status. Counts use recorded candidate norms and flags after
 checking outcomes against the four repairs. No model was rerun.
+
+A clean restore can instead use `scripts/saturation.py INVENTORY RESTORED_ROOT`
+with the C/D batch directories under their original runs paths. This mode
+reads the original records directly and requires no export or HPC login.

@@ -6,6 +6,8 @@ Preserve the [submission](docs/investigations/submission-freeze.md) and partial 
 
 See [portable recovery](docs/investigations/recovery.md) for the verified archive and remaining CUDA checks. Keep the trusted receipt outside Git.
 
+The [mechanism protocol](docs/investigations/mechanism-protocol.md) is exploratory. Only CPU validation and the [saturation recount](docs/investigations/reward-saturation.md) have run. Paid phases remain unapproved.
+
 ## GPU authorization
 
 The user authorizes use of available GPUs for their work without requesting a

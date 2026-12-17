@@ -103,3 +103,28 @@ def test_functional_kl():
     value = divergence(obj, [x], [y])
     assert value > 0
     assert divergence(obj, [x.repeat(3, 1), x], [y.repeat(3, 1), x]) == pytest.approx(value / 2)
+
+
+def test_full_factorial_with_saturation():
+    from selfplay_opsd.mechanism import scale
+
+    obj = policy()
+    g = vector(0.8, -1)
+    batch = Batch(
+        vector(0.5, 0),
+        vector(0, 0.5),
+        g,
+        vector(1, 0.5),
+        vector(0, 1),
+        shuffled=tuple(scale(g, i + 1.0) for i in range(5)),
+        rlsd=vector(0.46, 0),
+        gated_by_success={4: g},
+    )
+    rows = replay(obj, batch, 0.1, lambda: {"value": obj.version()})
+    paired = {r["variant"]: r for r in rows if r["proposer"] and not r["fresh"]}
+    assert paired["omit_4"]["probe"] == paired["baseline"]["probe"]
+    assert paired["RLSD"]["vectors"]["raw"]["norm"] == pytest.approx(0.04)
+    for i in range(5):
+        assert paired[f"shuffle{i}"]["vectors"]["weighted"]["norm"] == pytest.approx(
+            paired["GG"]["vectors"]["weighted"]["norm"]
+        )
