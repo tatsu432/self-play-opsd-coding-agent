@@ -128,3 +128,28 @@ def test_full_factorial_with_saturation():
         assert paired[f"shuffle{i}"]["vectors"]["weighted"]["norm"] == pytest.approx(
             paired["GG"]["vectors"]["weighted"]["norm"]
         )
+
+
+def test_device_pilot_isolated_resume(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from device_pilot import check_device, compare, roundtrip
+
+    from selfplay_opsd.task25 import RUNTIME_KEYS
+
+    original = dict.fromkeys(RUNTIME_KEYS, "frozen") | {"device": "NVIDIA H200"}
+    observed = original | {"device": "NVIDIA H100 80GB HBM3"}
+    check_device(original, observed)
+    with pytest.raises(ValueError, match="packages"):
+        check_device(original, observed | {"packages": "changed"})
+    with pytest.raises(ValueError, match="H100"):
+        check_device(original, original)
+    assert compare([1.0, 1.0, 1.0], 1.0)["within_repeat_range"]
+    assert not compare([1.0, 1.0, 1.0], 1.000001)["within_repeat_range"]
+    with pytest.raises(ValueError):
+        compare([1.0, float("nan"), 1.0], 1.0)
+    obj = policy()
+    report = roundtrip(obj, tmp_path, "unit-test")
+    assert report["next_snapshot"] == obj.version()
+    assert report["next_zero_step"] > 0

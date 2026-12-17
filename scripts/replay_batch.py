@@ -236,7 +236,10 @@ def run(args):
     ):
         raise ValueError("Wrong historical reference")
     refs = Task22Study.tokenized(references)
-    if file_hash(args.cohort) != args.cohort_sha256:
+    if (
+        file_hash(args.cohort) != args.cohort_sha256
+        or args.cohort_sha256 != "50a2400dd0972eee50444296f706c80c11e0de58beec12c7d57ec2c27259cea9"
+    ):
         raise ValueError("Unfrozen diagnostic cohort")
     cohorts = read_json(args.cohort)["cohorts"]
     examples = cohorts["probe_ce"]
@@ -255,6 +258,7 @@ def run(args):
         for split in repository.partition_names()
         for t, o in repository.tasks(split)
     ]
+    history.extend((r["parent_id"], r["family_id"]) for r in references["rows"])
     parents, families = map(set, zip(*history, strict=True))
     if any(
         r["oracle"]["provenance"]["family_id"] in families or r["task"]["parent_id"] in parents

@@ -189,3 +189,8 @@ This identifies where an auxiliary signal can contribute. Its effect on
 independent repairs remains unknown. [Batch replay](scripts/replay_batch.py)
 and [optimizer diagnostics](src/selfplay_opsd/mechanism.py) implement the
 planned comparisons. No new GPU outcomes are reported.
+
+The [device compatibility test](docs/investigations/recovery.md#device-compatibility-test)
+checks the original gated step and checkpoint reload separately from the
+interventions. The CPU reload reproduced the next momentum step exactly.
+The H100 comparison still requires a separately approved allocation.

@@ -122,3 +122,32 @@ range of zero. Preserve that discrepancy. No GPU parity claim follows.
 (424,446 sampled tokens). Maximum absolute CPU sigmoid difference from
 the archived gate values was 1.19e−7. These are recovery diagnostics.
 The shared-step mechanism and behavioral endpoints await approved compute.
+
+## Device compatibility test
+
+In the CPU control, saving and reloading the recovered B optimizer and adapter
+reproduced the same random draw, next zero-gradient displacement and adapter
+digest as uninterrupted execution. The temporary test checkpoint was discarded.
+This checks the local save boundary only.
+
+After separate compute approval, mount the restored archive read-only, copy
+the matching configuration from the frozen tag into the restore tree before
+mounting it, and use an empty separate output location. Run inside the
+recovered trainer environment with the original worker, image digests and
+`SELFPLAY_WORKER_URL`. Use one visible H100 and the original model revision.
+
+```sh
+PYTHONPATH=src python scripts/device_pilot.py --root "$ROOT" --data "$DATA" \
+  --manifest "$evidence/task27/B-seed2026-128/manifest.json" --output "$NEW_OUTPUT"
+```
+
+This diagnostic pins the B manifest and successor, checks sandbox isolation
+and the canary, and repeats the archived shared step three times. It records
+support exits, clipping, gradient and displacement metrics, snapshot equality,
+peak memory and time. A private diagnostic checkpoint tests reload by comparing
+the next explicit momentum step against uninterrupted execution. The test
+does not resume course training. The initial training code and final course
+code have different source digests. Both are recorded so any discrepancy
+cannot be assigned to hardware alone. Compare the archived metrics with
+each three-run range and inspect snapshot differences before interpreting
+any later replay. No automatic promotion to training or historical equivalence.
