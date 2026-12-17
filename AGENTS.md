@@ -8,6 +8,8 @@ See [portable recovery](docs/investigations/recovery.md) for the verified archiv
 
 The [mechanism protocol](docs/investigations/mechanism-protocol.md) is exploratory. The [AWS L40S pilot](docs/investigations/aws-device-pilot.md) completed three identical restores and passed checkpoint reload. The H200 adapter digest differed. Use separate identities for portable replays. The user approved a $3,000 AWS ceiling before credits. Keep runs bounded and record actual costs.
 
+The [independent panel source screen](docs/investigations/independent-panel-sources.md) identifies candidate TACO rows. Verify overlap and executable fixtures before using them as a held-out panel.
+
 ## GPU authorization
 
 The user authorizes use of available GPUs for their work without requesting a

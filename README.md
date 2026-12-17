@@ -195,3 +195,8 @@ reproduced the same shared update across three L40S restores and passed
 checkpoint reload. Its optimizer displacement norm was 0.00217% higher
 than the archived H200 value. The exact adapter digests differed.
 These results support paired exploratory replay on the L40S.
+
+The [independent panel source screen](docs/investigations/independent-panel-sources.md)
+found 415 TACO rows outside Codeforces with sufficient published fixtures
+and a candidate Python reference in a static scan. Family audit and
+executable qualification still determine the usable panel size.

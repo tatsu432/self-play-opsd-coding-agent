@@ -116,6 +116,8 @@ divergence on freely sampled histories. The GPU path still needs validation.
 Neither long continuations nor online trials have been selected. A larger
 panel needs new sources. The 27 original single-bug candidates yielded
 only 24 accepted development tasks, which cannot fill a fresh 200-task panel.
+The [source screen](independent-panel-sources.md) identifies 415 preliminary
+TACO rows outside Codeforces. They await family audit and executable qualification.
 
 ### Portable exploratory replay
 
