@@ -1,0 +1,105 @@
+from copy import deepcopy
+
+import pytest
+import torch
+
+from selfplay_opsd.mechanism import NOMINAL, PROPOSER, Batch, plus, replay, step
+from selfplay_opsd.task19_policy import SharedPolicy
+from selfplay_opsd.task19_train import joint_step
+
+
+def vector(x, y):
+    return [torch.tensor([x, y], dtype=torch.float32)]
+
+
+def policy():
+    obj = SharedPolicy.__new__(SharedPolicy)
+    obj.parameters = [torch.nn.Parameter(torch.tensor([0.1, -0.5]))]
+    obj.named_parameters = [("test", obj.parameters[0])]
+    obj.optimizer = torch.optim.AdamW(obj.parameters, lr=0.01, weight_decay=0)
+    joint_step(obj, vector(0.2, 1), vector(0, 0), 0, 1)
+    return obj
+
+
+def test_replay():
+    obj = policy()
+    saved = deepcopy(obj.state())
+    batch = Batch(vector(1, 2), vector(3, -2), vector(-1, 0.5), vector(-2, 5), vector(1, -1))
+    rows = replay(obj, batch, 0.5)
+    assert len(rows) == 28
+    assert torch.equal(obj.parameters[0], saved["shared"][0])
+    assert obj.optimizer.state_dict()["state"][0]["step"] == 1
+    actual = rows[0]
+    metrics = joint_step(obj, plus(batch.rl, batch.gated, NOMINAL), batch.proposer, PROPOSER, 0.5)
+    assert actual["step"] == metrics
+    assert actual["vectors"]["clipped"]["norm"] == pytest.approx(0.5, abs=1e-6)
+    assert metrics["joint_clip"]
+    assert actual["vectors"]["marginal"]["norm"] > 0
+    baseline = [r for r in rows if r["variant"] == "baseline"]
+    assert all(r["vectors"]["marginal"]["norm"] == 0 for r in baseline)
+    zeros = [r for r in rows if r["variant"] == "zero_adam"]
+    assert zeros[0]["step"]["update_norm"] > 0 and zeros[-1]["step"]["update_norm"] == 0
+
+
+def test_skips_and_restores():
+    obj = policy()
+    z = vector(0, 0)
+    assert not step(obj, z, z, 1, 1)[0]["optimizer_step"]
+    batch = Batch(z, z, z, vector(1, 1), vector(1, -1))
+    assert all(
+        row["status"] == "undefined_match"
+        for row in replay(obj, batch, 1)
+        if row["variant"] in ("UG", "GU")
+    )
+    before = obj.version()
+    with pytest.raises(ZeroDivisionError):
+        replay(obj, batch, 1, lambda: {"bad": 1 / 0})
+    assert obj.version() == before and obj.optimizer.state_dict()["state"][0]["step"] == 1
+
+
+def test_factorial():
+    from selfplay_opsd.mechanism import decompose, factorial, shuffled_signal
+    from selfplay_opsd.task19_train import norm
+
+    batch = Batch(vector(1, 2), vector(0, 0), vector(1, 1), vector(2, 0), vector(0, 1))
+    result = decompose(batch)
+    assert result["coefficient"] == pytest.approx(0.5)
+    assert result["residual"]["energy_fraction"] == pytest.approx(0.5)
+    assert factorial(dict(UU=1, UG=4, GU=2, GG=9)) == dict(direction=3, magnitude=5, interaction=4)
+    assert factorial({}) is None
+    sizes = {name: k * norm(v) for name, v, k in batch.variants()}
+    assert sizes["UG"] == pytest.approx(sizes["GG"])
+    assert sizes["GU"] == pytest.approx(sizes["UU"])
+    gaps = torch.tensor([-9.0, -1.0, 1.0, 10.0], requires_grad=True)
+    for seed in range(5):
+        signal = shuffled_signal(gaps, torch.Generator().manual_seed(seed))
+        assert not signal.requires_grad
+        torch.testing.assert_close(
+            (signal / gaps.clamp(-5, 5)).sort().values, gaps.sigmoid().sort().values
+        )
+
+
+def test_rlsd():
+    from selfplay_opsd.mechanism import rlsd_advantage
+
+    gap = torch.tensor([-1e20, 0, 1e20], requires_grad=True)
+    for sign in (-1.0, 1.0):
+        values = rlsd_advantage(sign, gap, 0)
+        assert not values.requires_grad
+        torch.testing.assert_close(values, torch.tensor([sign - 0.1, sign, sign + 0.1]))
+        torch.testing.assert_close(rlsd_advantage(sign, gap, 25), (values + sign) / 2)
+        assert (rlsd_advantage(sign, gap, 50) == sign).all()
+    assert torch.count_nonzero(rlsd_advantage(0.0, gap, 0)) == 0
+
+
+def test_functional_kl():
+    from types import SimpleNamespace
+
+    from selfplay_opsd.functional import divergence
+
+    obj = SimpleNamespace(base=SimpleNamespace(lm_head=torch.nn.Identity()), device="cpu")
+    x, y = torch.tensor([[1.0, -1.0]]), torch.tensor([[-1.0, 1.0]])
+    assert divergence(obj, [x], [x]) == 0
+    value = divergence(obj, [x], [y])
+    assert value > 0
+    assert divergence(obj, [x.repeat(3, 1), x], [y.repeat(3, 1), x]) == pytest.approx(value / 2)

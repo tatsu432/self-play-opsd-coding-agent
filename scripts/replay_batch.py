@@ -1,0 +1,332 @@
+"""Replay a complete archived optimizer batch. No scheduling, training or generation."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+from statistics import mean
+
+import torch
+from refinement_replay import checked_repairs, restore_snapshot
+from task19_experiment import execution_identity
+from task23_experiment import check_canary
+from task28_experiment import ce, tokenized_probe
+
+from selfplay_opsd.core import TaskSpec, digest, keyed_seed, read_json
+from selfplay_opsd.functional import divergence, selected_states
+from selfplay_opsd.mechanism import (
+    NOMINAL,
+    PROPOSER,
+    Batch,
+    decompose,
+    factorial,
+    replay,
+    rlsd_advantage,
+    shuffled_signal,
+)
+from selfplay_opsd.pdb_verifier import PdbOracle
+from selfplay_opsd.sandbox import SandboxBackend
+from selfplay_opsd.storage import CheckpointManager, atomic_json, file_hash
+from selfplay_opsd.task19 import centered_rewards, clipped_sum
+from selfplay_opsd.task19_policy import STUDENT_SAMPLING, SharedPolicy
+from selfplay_opsd.task19_rollout import Proposal
+from selfplay_opsd.task19_train import add_gradient
+from selfplay_opsd.task21 import PdbRepository, Task21Study
+from selfplay_opsd.task22 import Task22Study
+from selfplay_opsd.task25 import REFERENCE_TOKENS, RUNTIME_KEYS, arm_for, config_class
+
+
+def verified_inputs(root: Path, manifest: dict):
+    info = manifest["identity"]
+    expected = info["checkpoint_identity"]
+    method = manifest["method"]
+    seed = info["seed"]
+    if (
+        digest(info) != manifest["identity_sha256"]
+        or expected["arm"] != arm_for(method)
+        or method not in ("Control", "A", "Aprime", "B", "C", "D")
+        or seed not in range(2026, 2030)
+        or seed != manifest["seed"]
+    ):
+        raise ValueError("Unrecognized snapshot")
+
+    def local(name):
+        p = (root / name).resolve(strict=True)
+        if not p.is_relative_to(root.resolve()):
+            raise ValueError("Source outside restoration root")
+        return p
+
+    control = local(manifest["control"])
+    cfg = config_class(method, expected["study"]).read(control)
+    if (
+        file_hash(control) != info["control_sha256"]
+        or cfg.science != expected["science"]
+        or cfg.seed != seed
+        or cfg.sd_scale != NOMINAL
+        or cfg.proposer_scale != PROPOSER
+    ):
+        raise ValueError("Wrong control")
+    folder = manifest.get("history", f"runs/{expected['study']}/{method}-seed{seed}")
+    i = info["iteration"]
+    cp = local(f"{folder}/checkpoints/{i:06d}")
+    if (
+        file_hash(cp / "complete.json") != info["checkpoint_sha256"]
+        or not {"state.pt", "metadata.json"} <= read_json(cp / "complete.json")["files"].keys()
+    ):
+        raise ValueError("Checkpoint is not pinned")
+    state, record = CheckpointManager.load(cp)
+    if (
+        record["identity"] != expected
+        or record["iteration"] != i
+        or record["episodes"] != info["exposure"]
+        or not state["policy"]["optimizer"]["state"]
+    ):
+        raise ValueError("Incompatible historical state")
+    successor = local(f"{folder}/iterations/{i + 1:06d}.json")
+    after = read_json(successor)
+    if after["iteration"] != i + 1 or after["identity"] != expected:
+        raise ValueError("Wrong successor")
+    target = local(f"{folder}/batches/{i + 1:06d}.json")
+    if after["batch"]["path"] != target.name or file_hash(target) != after["batch"]["sha256"]:
+        raise ValueError("Unverified batch")
+    batch = read_json(target)
+    if batch["policy"] != record["snapshot"] or after["episodes"] - record["episodes"] != 4 * len(
+        batch["repairs"]
+    ):
+        raise ValueError("Wrong behavior snapshot or exposure")
+    return cfg, state, record, after, batch
+
+
+def complete_groups(batch):
+    groups = [[Proposal.model_validate(x) for x in rows] for rows in batch["proposals"]]
+    tasks = dict.fromkeys(p.task for group in groups for p in group if p.task)
+    if not tasks or tasks.keys() != batch["repairs"].keys() or any(len(g) != 4 for g in groups):
+        raise ValueError("Incomplete historical group")
+    return groups, [checked_repairs(batch["repairs"][key], key) for key in tasks]
+
+
+def extra_gradients(study, rolls):
+    outputs = [study.zeros() for _ in range(5)]
+    rlsd = study.zeros()
+    steps = {int(s["step"]) for s in study.policy.optimizer.state.values()}
+    if len(steps) != 1:
+        raise ValueError("Missing or inconsistent AdamW step")
+    completed = steps.pop()
+    generators = [
+        torch.Generator().manual_seed(keyed_seed(33001, study.snapshot, i)) for i in range(5)
+    ]
+    token_scale = 1 / (study.student_group_size * study.cfg.episode.max_generated_tokens)
+    for repairs in rolls:
+        group = [study.zeros() for _ in generators]
+        local = study.zeros()
+        advantages = centered_rewards([float(x.success) for x in repairs]).tolist()
+        for repair, adv in zip(repairs, advantages, strict=True):
+            for turn in repair.turns:
+                if not turn.ids:
+                    continue
+                current, raw = study.policy.score(
+                    turn.prompt,
+                    turn.ids,
+                    STUDENT_SAMPLING,
+                    gradients=True,
+                    exact_prefix=not study.cfg.cached_rollout,
+                    raw_also=True,
+                )
+                gap = raw.new_tensor(turn.teacher_logps) - raw.new_tensor(turn.frozen_student_logps)
+                if adv:
+                    weights = rlsd_advantage(adv, gap, completed)
+                    loss = clipped_sum(
+                        current, current.new_tensor(turn.logps), weights, study.cfg.clip
+                    )
+                    study.accumulate(local, loss * token_scale, retain_graph=True)
+                for i, generator in enumerate(generators):
+                    signal = shuffled_signal(gap, generator)
+                    study.accumulate(
+                        group[i], -(raw * signal).sum() * token_scale, retain_graph=i < 4
+                    )
+        add_gradient(rlsd, local, 1 / len(rolls))
+        for total, value in zip(outputs, group, strict=True):
+            add_gradient(total, value, 1 / len(rolls))
+    return tuple(outputs), rlsd
+
+
+def effects(rows):
+    results = []
+    for fresh in (False, True):
+        for proposer in (False, True):
+            values = {
+                r["variant"]: r["probe"]["utility"]
+                for r in rows
+                if (r["fresh"], r["proposer"]) == (fresh, proposer) and r["status"] == "ok"
+            }
+            results.append(
+                {
+                    "fresh": fresh,
+                    "proposer": proposer,
+                    "factorial": factorial(values),
+                    "GG_minus_fixed": values["GG"] - values["fixed"],
+                    "gated_stratum_utility": {
+                        k.removeprefix("omit_"): values["GG"] - v
+                        for k, v in values.items()
+                        if k.startswith("omit_")
+                    },
+                    "GG_minus_shuffle": [
+                        values["GG"] - v for k, v in values.items() if k.startswith("shuffle")
+                    ],
+                }
+            )
+    return results
+
+
+def gradients(study, batch, reference):
+    groups, rolls = complete_groups(batch)
+    rl, g, u = study.zeros(), study.zeros(), study.zeros()
+    strata = {}
+    for repairs in rolls:
+        task_rl, gated, _ = study.student_gradient(repairs, gated=True, use_sd=True)
+        successes = sum(x.success for x in repairs)
+        if successes not in strata:
+            strata[successes] = study.zeros()
+        add_gradient(strata[successes], gated, 1 / len(rolls))
+        _, ungated, _ = study.student_gradient(repairs, gated=False, use_sd=True)
+        for dest, grad in ((rl, task_rl), (g, gated), (u, ungated)):
+            add_gradient(dest, grad, 1 / len(rolls))
+    proposer, _ = study.proposer_gradient(groups)
+    return Batch(
+        rl, proposer, g, u, reference, *extra_gradients(study, rolls), gated_by_success=strata
+    )
+
+
+def run(args):
+    manifest = read_json(args.manifest)
+    cfg, state, record, after, batch = verified_inputs(args.root, manifest)
+    runtime = execution_identity()
+    if any(runtime[k] != record["identity"]["execution"][k] for k in RUNTIME_KEYS):
+        raise ValueError("Historical runtime mismatch. Qualify changed execution separately.")
+    sandbox = SandboxBackend(
+        cfg.sandbox.model_copy(update={"remote_url": os.environ["SELFPLAY_WORKER_URL"]})
+    )
+    sandbox.preflight()
+    repository = PdbRepository(args.data)
+    if (
+        repository.hash != record["identity"]["data"]
+        or sandbox.identity() != record["identity"]["worker"]
+    ):
+        raise ValueError("Worker or dataset identity changed")
+    check_canary(sandbox, repository)
+    args.output.mkdir(parents=True, exist_ok=False)
+    study = Task21Study(
+        cfg,
+        record["identity"]["arm"],
+        SharedPolicy(cfg),
+        sandbox,
+        repository,
+        args.output,
+        runtime,
+        mode="shared",
+    )
+    restore_snapshot(study, state, record)
+    references = read_json(args.references)
+    tokens = [[r[k] for k in ("task_id", "prompt", "targets", "mask")] for r in references["rows"]]
+    if (
+        digest(tokens) != REFERENCE_TOKENS
+        or references["worker"] != sandbox.identity()
+        or references["data"] != repository.hash
+    ):
+        raise ValueError("Wrong historical reference")
+    refs = Task22Study.tokenized(references)
+    if file_hash(args.cohort) != args.cohort_sha256:
+        raise ValueError("Unfrozen diagnostic cohort")
+    cohorts = read_json(args.cohort)["cohorts"]
+    examples = cohorts["probe_ce"]
+    verification = cohorts["probe_verify"] if args.verifier else []
+    paired = [
+        (TaskSpec.model_validate(row["task"]), PdbOracle.model_validate(row["oracle"]))
+        for row in verification
+    ]
+    seeds = {
+        task.task_id: keyed_seed(35001, record["snapshot"], task.task_id) for task, _ in paired
+    }
+    if len(seeds) != len(paired) or (args.verifier and not seeds):
+        raise ValueError("Duplicate or missing verifier tasks")
+    history = [
+        (t.parent_id, o.provenance["family_id"])
+        for split in repository.partition_names()
+        for t, o in repository.tasks(split)
+    ]
+    parents, families = map(set, zip(*history, strict=True))
+    if any(
+        r["oracle"]["provenance"]["family_id"] in families or r["task"]["parent_id"] in parents
+        for r in examples + verification
+    ):
+        raise ValueError("Overlapping probe")
+    probe, rejected = tokenized_probe(study, examples)
+    if len(probe) < 24:
+        raise ValueError("Inadequate probe coverage")
+    frozen = {
+        "manifest": manifest["identity_sha256"],
+        "runtime": runtime,
+        "probe": digest(probe),
+        "verification_seeds": seeds,
+        "rejected": rejected,
+        "cohort": args.cohort_sha256,
+        "batch": after["batch"],
+    }
+    atomic_json(args.output / "frozen.json", frozen)
+    anchor = selected_states(study.policy, probe)
+    baseline = mean(ce(study, probe))
+    ref_base = mean(ce(study, refs))
+
+    def measure():
+        verification_results = []
+        for task, oracle in paired:
+            roll = study.repair_episode(task, oracle, seeds[task.task_id])
+            verification_results.append(
+                {
+                    "task": task.task_id,
+                    "family": oracle.provenance["family_id"],
+                    "verifier": roll.verifier_status,
+                    **roll.metrics(),
+                }
+            )
+        return {
+            "verified_rollouts": verification_results,
+            "edit_forward_kl": divergence(
+                study.policy, anchor, selected_states(study.policy, probe)
+            ),
+            "utility": baseline - mean(ce(study, probe)),
+            "reference_utility": ref_base - mean(ce(study, refs)),
+        }
+
+    restore_snapshot(study, state, record)
+    vectors = gradients(study, batch, study.reference_gradient(refs))
+    rows = replay(study.policy, vectors, cfg.grad_clip, measure)
+    atomic_json(
+        args.output / "diagnostics.json",
+        {
+            "identity": digest(frozen),
+            "archived": after["metrics"]["shared"],
+            "groups": [
+                {
+                    "successes": sum(x.success for x in group),
+                    "trajectories": [x.metrics() for x in group],
+                }
+                for group in complete_groups(batch)[1]
+            ],
+            "decomposition": decompose(vectors),
+            "effects": effects(rows),
+            "rows": rows,
+        },
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for field in ("root", "manifest", "data", "references", "cohort", "output"):
+        parser.add_argument("--" + field, type=Path, required=True)
+    parser.add_argument("--cohort-sha256", required=True)
+    parser.add_argument(
+        "--verifier", action="store_true", help="Also run the frozen paired Task 28 verifier panel"
+    )
+    run(parser.parse_args())
