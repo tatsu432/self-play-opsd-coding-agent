@@ -1,0 +1,195 @@
+"""Replay a complete archived optimizer batch. No scheduling, training or generation."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+from statistics import mean
+
+from refinement_replay import checked_repairs, restore_snapshot
+from task19_experiment import execution_identity
+from task23_experiment import check_canary
+from task28_experiment import ce, tokenized_probe
+
+from selfplay_opsd.core import digest, read_json
+from selfplay_opsd.mechanism import NOMINAL, PROPOSER, Batch, replay
+from selfplay_opsd.sandbox import SandboxBackend
+from selfplay_opsd.storage import CheckpointManager, atomic_json, file_hash
+from selfplay_opsd.task19_policy import SharedPolicy
+from selfplay_opsd.task19_rollout import Proposal
+from selfplay_opsd.task19_train import add_gradient
+from selfplay_opsd.task21 import PdbRepository, Task21Study
+from selfplay_opsd.task22 import Task22Study
+from selfplay_opsd.task25 import REFERENCE_TOKENS, RUNTIME_KEYS, arm_for, config_class
+
+
+def verified_inputs(root: Path, manifest: dict):
+    info = manifest["identity"]
+    expected = info["checkpoint_identity"]
+    method = manifest["method"]
+    seed = info["seed"]
+    if (
+        digest(info) != manifest["identity_sha256"]
+        or expected["arm"] != arm_for(method)
+        or method not in ("Control", "A", "Aprime", "B", "C", "D")
+        or seed not in range(2026, 2030)
+        or seed != manifest["seed"]
+    ):
+        raise ValueError("Unrecognized snapshot")
+
+    def local(name):
+        p = (root / name).resolve(strict=True)
+        if not p.is_relative_to(root.resolve()):
+            raise ValueError("Source outside restoration root")
+        return p
+
+    control = local(manifest["control"])
+    cfg = config_class(method, expected["study"]).read(control)
+    if (
+        file_hash(control) != info["control_sha256"]
+        or cfg.science != expected["science"]
+        or cfg.seed != seed
+        or cfg.sd_scale != NOMINAL
+        or cfg.proposer_scale != PROPOSER
+    ):
+        raise ValueError("Wrong control")
+    folder = manifest.get("history", f"runs/{expected['study']}/{method}-seed{seed}")
+    i = info["iteration"]
+    cp = local(f"{folder}/checkpoints/{i:06d}")
+    if (
+        file_hash(cp / "complete.json") != info["checkpoint_sha256"]
+        or not {"state.pt", "metadata.json"} <= read_json(cp / "complete.json")["files"].keys()
+    ):
+        raise ValueError("Checkpoint is not pinned")
+    state, record = CheckpointManager.load(cp)
+    if (
+        record["identity"] != expected
+        or record["iteration"] != i
+        or record["episodes"] != info["exposure"]
+        or not state["policy"]["optimizer"]["state"]
+    ):
+        raise ValueError("Incompatible historical state")
+    successor = local(f"{folder}/iterations/{i + 1:06d}.json")
+    after = read_json(successor)
+    if after["iteration"] != i + 1 or after["identity"] != expected:
+        raise ValueError("Wrong successor")
+    target = local(f"{folder}/batches/{i + 1:06d}.json")
+    if after["batch"]["path"] != target.name or file_hash(target) != after["batch"]["sha256"]:
+        raise ValueError("Unverified batch")
+    batch = read_json(target)
+    if batch["policy"] != record["snapshot"] or after["episodes"] - record["episodes"] != 4 * len(
+        batch["repairs"]
+    ):
+        raise ValueError("Wrong behavior snapshot or exposure")
+    return cfg, state, record, after, batch
+
+
+def complete_groups(batch):
+    groups = [[Proposal.model_validate(x) for x in rows] for rows in batch["proposals"]]
+    tasks = dict.fromkeys(p.task for group in groups for p in group if p.task)
+    if not tasks or tasks.keys() != batch["repairs"].keys() or any(len(g) != 4 for g in groups):
+        raise ValueError("Incomplete historical group")
+    return groups, [checked_repairs(batch["repairs"][key], key) for key in tasks]
+
+
+def gradients(study, batch, reference):
+    groups, rolls = complete_groups(batch)
+    rl, g, u = study.zeros(), study.zeros(), study.zeros()
+    for repairs in rolls:
+        task_rl, gated, _ = study.student_gradient(repairs, gated=True, use_sd=True)
+        _, ungated, _ = study.student_gradient(repairs, gated=False, use_sd=True)
+        for dest, grad in ((rl, task_rl), (g, gated), (u, ungated)):
+            add_gradient(dest, grad, 1 / len(rolls))
+    proposer, _ = study.proposer_gradient(groups)
+    return Batch(rl, proposer, g, u, reference)
+
+
+def run(args):
+    manifest = read_json(args.manifest)
+    cfg, state, record, after, batch = verified_inputs(args.root, manifest)
+    runtime = execution_identity()
+    if any(runtime[k] != record["identity"]["execution"][k] for k in RUNTIME_KEYS):
+        raise ValueError("Historical runtime mismatch. Qualify changed execution separately.")
+    sandbox = SandboxBackend(
+        cfg.sandbox.model_copy(update={"remote_url": os.environ["SELFPLAY_WORKER_URL"]})
+    )
+    sandbox.preflight()
+    repository = PdbRepository(args.data)
+    if (
+        repository.hash != record["identity"]["data"]
+        or sandbox.identity() != record["identity"]["worker"]
+    ):
+        raise ValueError("Worker or dataset identity changed")
+    check_canary(sandbox, repository)
+    args.output.mkdir(parents=True, exist_ok=False)
+    study = Task21Study(
+        cfg,
+        record["identity"]["arm"],
+        SharedPolicy(cfg),
+        sandbox,
+        repository,
+        args.output,
+        runtime,
+        mode="shared",
+    )
+    restore_snapshot(study, state, record)
+    references = read_json(args.references)
+    tokens = [[r[k] for k in ("task_id", "prompt", "targets", "mask")] for r in references["rows"]]
+    if (
+        digest(tokens) != REFERENCE_TOKENS
+        or references["worker"] != sandbox.identity()
+        or references["data"] != repository.hash
+    ):
+        raise ValueError("Wrong historical reference")
+    refs = Task22Study.tokenized(references)
+    if file_hash(args.cohort) != args.cohort_sha256:
+        raise ValueError("Unfrozen diagnostic cohort")
+    examples = read_json(args.cohort)["cohorts"]["probe_ce"]
+    history = [
+        (t.parent_id, o.provenance["family_id"])
+        for split in repository.partition_names()
+        for t, o in repository.tasks(split)
+    ]
+    parents, families = map(set, zip(*history, strict=True))
+    if any(
+        r["oracle"]["provenance"]["family_id"] in families or r["task"]["parent_id"] in parents
+        for r in examples
+    ):
+        raise ValueError("Overlapping probe")
+    probe, rejected = tokenized_probe(study, examples)
+    if len(probe) < 24:
+        raise ValueError("Inadequate probe coverage")
+    frozen = {
+        "manifest": manifest["identity_sha256"],
+        "runtime": runtime,
+        "probe": digest(probe),
+        "rejected": rejected,
+        "cohort": args.cohort_sha256,
+        "batch": after["batch"],
+    }
+    atomic_json(args.output / "frozen.json", frozen)
+    baseline = mean(ce(study, probe))
+    ref_base = mean(ce(study, refs))
+
+    def measure():
+        return {
+            "utility": baseline - mean(ce(study, probe)),
+            "reference_utility": ref_base - mean(ce(study, refs)),
+        }
+
+    restore_snapshot(study, state, record)
+    vectors = gradients(study, batch, study.reference_gradient(refs))
+    rows = replay(study.policy, vectors, cfg.grad_clip, measure)
+    atomic_json(
+        args.output / "diagnostics.json",
+        {"identity": digest(frozen), "archived": after["metrics"]["shared"], "rows": rows},
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for field in ("root", "manifest", "data", "references", "cohort", "output"):
+        parser.add_argument("--" + field, type=Path, required=True)
+    parser.add_argument("--cohort-sha256", required=True)
+    run(parser.parse_args())

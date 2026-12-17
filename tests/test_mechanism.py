@@ -1,0 +1,57 @@
+from copy import deepcopy
+
+import pytest
+import torch
+
+from selfplay_opsd.mechanism import NOMINAL, PROPOSER, Batch, plus, replay, step
+from selfplay_opsd.task19_policy import SharedPolicy
+from selfplay_opsd.task19_train import joint_step
+
+
+def vector(x, y):
+    return [torch.tensor([x, y], dtype=torch.float32)]
+
+
+def policy():
+    obj = SharedPolicy.__new__(SharedPolicy)
+    obj.parameters = [torch.nn.Parameter(torch.tensor([0.1, -0.5]))]
+    obj.named_parameters = [("test", obj.parameters[0])]
+    obj.optimizer = torch.optim.AdamW(obj.parameters, lr=0.01, weight_decay=0)
+    joint_step(obj, vector(0.2, 1), vector(0, 0), 0, 1)
+    return obj
+
+
+def test_replay():
+    obj = policy()
+    saved = deepcopy(obj.state())
+    batch = Batch(vector(1, 2), vector(3, -2), vector(-1, 0.5), vector(-2, 5), vector(1, -1))
+    rows = replay(obj, batch, 0.5)
+    assert len(rows) == 28
+    assert torch.equal(obj.parameters[0], saved["shared"][0])
+    assert obj.optimizer.state_dict()["state"][0]["step"] == 1
+    actual = rows[0]
+    metrics = joint_step(obj, plus(batch.rl, batch.gated, NOMINAL), batch.proposer, PROPOSER, 0.5)
+    assert actual["step"] == metrics
+    assert actual["vectors"]["clipped"]["norm"] == pytest.approx(0.5, abs=1e-6)
+    assert metrics["joint_clip"]
+    assert actual["vectors"]["marginal"]["norm"] > 0
+    baseline = [r for r in rows if r["variant"] == "baseline"]
+    assert all(r["vectors"]["marginal"]["norm"] == 0 for r in baseline)
+    zeros = [r for r in rows if r["variant"] == "zero_adam"]
+    assert zeros[0]["step"]["update_norm"] > 0 and zeros[-1]["step"]["update_norm"] == 0
+
+
+def test_skips_and_restores():
+    obj = policy()
+    z = vector(0, 0)
+    assert not step(obj, z, z, 1, 1)[0]["optimizer_step"]
+    batch = Batch(z, z, z, vector(1, 1), vector(1, -1))
+    assert all(
+        row["status"] == "undefined_match"
+        for row in replay(obj, batch, 1)
+        if row["variant"] in ("UG", "GU")
+    )
+    before = obj.version()
+    with pytest.raises(ZeroDivisionError):
+        replay(obj, batch, 1, lambda: {"bad": 1 / 0})
+    assert obj.version() == before and obj.optimizer.state_dict()["state"][0]["step"] == 1
