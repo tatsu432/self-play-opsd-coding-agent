@@ -90,3 +90,31 @@ the first four URL hashes per source. Use `--skip-per-source 4
 --per-source 16` for the extension. Pass `--parquet` to reuse a verified
 copy. The script saves aggregate reasons and parent digests, with no raw
 solutions or fixtures in the report.
+
+## First provisional panel batch
+
+The next pass excluded all 32 development parents and compared candidate
+identities against 820 archived and development records. The audit
+deduplicated these to 221 rows and kept statement, reference AST and
+hidden-fixture digests. The verifier processed 48 CodeChef and 30
+HackerRank parents chosen by URL hash.
+
+| Outcome | CodeChef | HackerRank | Total |
+|---|---:|---:|---:|
+| Saved executable mutation witness | 24 | 12 | 36 |
+| Insufficient distinct references | 5 | 2 | 7 |
+| Reference disagreement or runtime failure | 15 | 14 | 29 |
+| Insufficient exact input/output pairs | 4 | 0 | 4 |
+| No mutation detected in both splits | 0 | 2 | 2 |
+
+The 36 records preserve public examples, hidden tests, reference provenance
+and the precise edit in private storage. The exact checks found no
+duplicate hidden-fixture digests among the saved records and the audit
+inputs. A five-token statement comparison against 221 historical parents
+and the other selected candidates found a maximum Jaccard similarity of
+0.0713. This is lexical triage. Semantic overlap review, source coverage,
+and the final panel freeze remain open. No policy ran on these tasks.
+
+`scripts/qualify_panel_candidates.py` takes the pinned `--parquet`,
+the private overlap `--audit`, a new `--output` and a per-source bound.
+The previous 32 parent digests remain excluded from the candidate panel.

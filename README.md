@@ -208,7 +208,8 @@ The [independent panel source screen](docs/investigations/independent-panel-sour
 found 415 TACO rows outside Codeforces with sufficient published fixtures
 and a candidate Python reference in a static scan. A separate development
 check found executable mutation witnesses for 18 of 32 sampled parents.
-The primary panel still requires separate source and family qualification.
+A disjoint provisional pass saved 36 verified repair tasks from 78 additional
+parents. The primary panel still needs broader source coverage and review.
 
 The next archived replay adds shuffled gating, RLSD and reward-stratum
 controls. Its [AWS procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up)

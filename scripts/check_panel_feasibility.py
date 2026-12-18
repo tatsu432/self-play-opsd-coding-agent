@@ -14,10 +14,10 @@ from urllib.parse import urlsplit
 import pyarrow.parquet as pq
 from scan_panel_sources import REVISION, SHA256, SIZE, download
 
-from selfplay_opsd.codec import encode
+from selfplay_opsd.codec import decode, encode
 from selfplay_opsd.config import SandboxConfig
 from selfplay_opsd.core import Case, TaskSpec, digest
-from selfplay_opsd.mutations import normalized_family
+from selfplay_opsd.mutations import make_patch, normalized_family
 from selfplay_opsd.pdb_verifier import PROTOCOL, PdbOracle, verify_pdb
 from selfplay_opsd.sandbox import SandboxBackend
 from selfplay_opsd.storage import atomic_json, file_hash
@@ -104,7 +104,7 @@ def references(raw: str, excluded: set[str]) -> list[str]:
     return list(distinct.values())
 
 
-def trial(sandbox, parent, row, previous_statements, previous_families):
+def trial(sandbox, parent, row, previous_statements, previous_families, save_witness=None):
     prompt = row["question"]
     if not isinstance(prompt, str) or len(prompt.encode()) > 12_000:
         return "unsupported_statement"
@@ -155,6 +155,35 @@ def trial(sandbox, parent, row, previous_statements, previous_families):
             and not all(result.details[: len(public)])
             and not all(result.details[len(public) :])
         ):
+            if save_witness is not None:
+                task_id = digest([REVISION, parent, buggy])[:24]
+                observed_task = task.model_copy(
+                    update={
+                        "task_id": task_id,
+                        "split": "provisional_transfer",
+                        "initial_source": buggy,
+                        "source_hash": digest(buggy),
+                        "public_tests": "\n".join(
+                            f"# stdin {decode(case.args)[0]!r} -> {decode(case.expected)!r}"
+                            for case in public
+                        ),
+                    }
+                )
+                observed_oracle = oracle.model_copy(
+                    update={
+                        "task_id": task_id,
+                        "inverse_patch": make_patch(buggy, reference),
+                        "provenance": oracle.provenance
+                        | {
+                            "source_dataset": "taco",
+                            "source_url": row["url"],
+                            "reference_families": [normalized_family(source) for source in good],
+                            "mutation": [path, operation],
+                            "witness": result.details,
+                        },
+                    }
+                )
+                save_witness(observed_task, observed_oracle)
             previous_statements.add(statement_key(prompt))
             previous_families.update(normalized_family(source) for source in good)
             return "qualified_development_witness"
