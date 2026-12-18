@@ -128,6 +128,14 @@ family intervals hold the observed checkpoints fixed, and crossed resampling
 is a sensitivity analysis over seeds and task families. The historical decoding
 replications stay attached to the 24-family panel on which they were collected.
 
+The four historical A′−B Original-budget contrasts had a seed-level
+standard deviation of 6.31 percentage points. Holding this estimate fixed
+for planning, the two-sided 95% t interval would have a half-width of
+10.05 points with four paired seeds, 6.63 with six and 4.85 with nine.
+This is a sensitivity calculation on the observed variance. A larger
+independent task panel improves task-family coverage, and uncertainty
+across newly trained policies still needs paired seeds.
+
 Task 24's attenuation match controls the median magnitude on a sample of
 archived gradients. It leaves open update-level variation in magnitudes,
 directions, and endogenous curricula. Task 27 uses matched archived rollouts
@@ -149,6 +157,30 @@ hits or near-zero cases. These results indicate similar local optimizer
 directions after strength matching in this selected sample; they do not measure
 the cumulative effect of token selection over an independently trained run.
 The distributions and detailed receipt identities are in the execution record.
+
+### Full-batch follow-up
+
+The portable follow-up reconstructs the shared update for a complete archived
+batch and subtracts the RL-plus-proposer baseline displacement. This isolates
+the marginal effect of the auxiliary term under the restored optimizer
+state. We compare equal auxiliary gradient norms before the shared clipping
+operation. The [device pilot](../investigations/aws-device-pilot.md)
+established repeatability on the L40S and measured a small discrepancy from
+the archived H200 step.
+
+At the B seed-2026 checkpoint after 128 attempted episodes, gated and
+norm-matched ungated updates had a full displacement cosine of 0.99985.
+The marginal cosine was 0.95848. Matching the norm therefore preserved
+a detectable directional difference that was mostly obscured in the full
+displacement. The matched ungated change improved verified-edit likelihood
+by 0.0000144 nats per token more than gating across the 32 probes. Both
+directions yielded greater likelihood gains at the larger, nominal ungated
+gradient norm. The second early snapshot, B seed 2027 at 128 attempts,
+showed a full displacement cosine of 0.99934 and marginal cosine of
+0.95232. The matched ungated likelihood gain was higher by 0.0000214
+nats per token. Both fixed-context comparisons used the same 32 probes.
+The [paired replay record](../investigations/aws-portable-replay.md)
+reports the magnitude and optimizer controls and their limitations.
 
 ## Generalization limits
 
