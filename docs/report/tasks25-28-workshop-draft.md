@@ -243,6 +243,14 @@ A′−B averaged +1.04 points (−8.90 to +10.99); these are final available fo
 estimates, not evidence of equivalence. The dataset construction receipt and
 audit are preserved in private storage.
 
+The follow-up froze a 200-task repair panel before policy evaluation.
+It contains 93 CodeChef, 12 HackerRank and 95 Codeforces parents that
+passed executable mutation qualification and a source-overlap screen.
+Because the source problems are public, their availability during model
+pretraining remains unknown. The new panel contributes coverage for a
+future evaluation and supplies no policy outcomes in this draft.
+[Panel construction and audit](../investigations/independent-panel-sources.md)
+
 ## Failure modes and reproducibility
 
 The evaluation counts failed or truncated attempts in its fixed denominator;

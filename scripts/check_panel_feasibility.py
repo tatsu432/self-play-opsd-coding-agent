@@ -104,19 +104,34 @@ def references(raw: str, excluded: set[str]) -> list[str]:
     return list(distinct.values())
 
 
-def trial(sandbox, parent, row, previous_statements, previous_families, save_witness=None):
+def trial(
+    sandbox,
+    parent,
+    row,
+    previous_statements,
+    previous_families,
+    save_witness=None,
+    *,
+    dataset="taco",
+    revision=REVISION,
+    fixture_splits=None,
+):
     prompt = row["question"]
     if not isinstance(prompt, str) or len(prompt.encode()) > 12_000:
         return "unsupported_statement"
     if statement_key(prompt) in previous_statements:
         return "historical_statement_match"
-    cases = fixtures(row["input_output"])
-    if len(cases) < 5:
+    if fixture_splits is None:
+        cases = fixtures(row["input_output"])
+        public, hidden = cases[:2], cases[2:]
+    else:
+        public, hidden = fixture_splits
+        cases = public + hidden
+    if not public or len(hidden) < 3 or len(cases) < 5:
         return "insufficient_distinct_exact_io"
     source_options = references(row["solutions"], previous_families)
     if len(source_options) < 2:
         return "insufficient_distinct_references"
-    public, hidden = cases[:2], cases[2:]
     task = TaskSpec(
         task_id=parent[:24],
         parent_id=parent,
@@ -136,7 +151,7 @@ def trial(sandbox, parent, row, previous_statements, previous_families, save_wit
         public_cases=public,
         hidden_cases=hidden,
         handler="lcb_stdio",
-        provenance={"family_id": parent, "source": row["source"], "revision": REVISION},
+        provenance={"family_id": parent, "source": row["source"], "revision": revision},
     )
     good = [source for source in source_options if verify_pdb(sandbox, source, task, oracle).passed]
     if len(good) < 2:
@@ -156,7 +171,7 @@ def trial(sandbox, parent, row, previous_statements, previous_families, save_wit
             and not all(result.details[len(public) :])
         ):
             if save_witness is not None:
-                task_id = digest([REVISION, parent, buggy])[:24]
+                task_id = digest([revision, parent, buggy])[:24]
                 observed_task = task.model_copy(
                     update={
                         "task_id": task_id,
@@ -175,7 +190,7 @@ def trial(sandbox, parent, row, previous_statements, previous_families, save_wit
                         "inverse_patch": make_patch(buggy, reference),
                         "provenance": oracle.provenance
                         | {
-                            "source_dataset": "taco",
+                            "source_dataset": dataset,
                             "source_url": row["url"],
                             "reference_families": [normalized_family(source) for source in good],
                             "mutation": [path, operation],

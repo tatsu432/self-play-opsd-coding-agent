@@ -205,11 +205,11 @@ contrast changed sign at the later exposure in both seeds.
 ![Paired optimizer displacement and verified-edit likelihood](docs/figures/portable-replay.png)
 
 The [independent panel source screen](docs/investigations/independent-panel-sources.md)
-found 415 TACO rows outside Codeforces with sufficient published fixtures
-and a candidate Python reference in a static scan. A separate development
-check found executable mutation witnesses for 18 of 32 sampled parents.
-A separate provisional pass saved 36 verifier-qualified repair tasks from
-78 additional parents. The primary panel still needs broader source coverage and review.
+qualified 275 repair tasks from TACO and CodeContests before screening
+near-duplicates. It froze 200 distinct parents for future evaluation, with
+93 CodeChef, 12 HackerRank and 95 Codeforces problems. The APPS Kattis sample
+yielded none because of fixture and reference limitations. No policy has
+been evaluated on the frozen panel.
 
 The next archived replay adds shuffled gating, RLSD and reward-stratum
 controls. A live AWS CPU test verified versioned S3 uploads, instance

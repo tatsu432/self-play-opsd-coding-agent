@@ -118,3 +118,47 @@ and the final panel freeze remain open. No policy ran on these tasks.
 `scripts/qualify_panel_candidates.py` takes the pinned `--parquet`,
 the private overlap `--audit`, a new `--output` and a per-source bound.
 The previous 32 parent digests remain excluded from the candidate panel.
+
+## Additional source qualification
+
+The remaining TACO CodeChef pool contributed 69 provisional witnesses
+from 214 distinct parents. Together with the first batch, the private
+pool contains 105 witnesses. The expanded lexical screen compared them
+against 221 historical parents and one another. It found no duplicate
+hidden fixture digests or parent identities. The largest five-token
+Jaccard similarity was 0.1117. Semantic and provenance review remains
+necessary before freezing these tasks for evaluation.
+
+APPS offered 1,236 Kattis URLs in the test split. A deterministic
+250-parent sample produced zero witnesses. Of those parents, 241 lacked
+sufficient distinct stdin and stdout fixtures, and nine had insufficient
+distinct Python references. The test streamed a pinned Parquet revision
+and retained only private qualification records. Reproduce with
+`--apps-kattis` using the same qualifier and audit inputs.
+[APPS dataset card](https://huggingface.co/datasets/metr-evals/apps/blob/fe70a641e71706479418ca896227adbb74fefa19/README.md)
+
+## Frozen 200-task panel
+
+The pinned CodeContests validation and test splits contained 282
+Codeforces parents. Qualification retained 170 witnesses with two
+passing Python references, disjoint published examples and held-out
+fixtures, and a single mutation detected in both splits. The source
+provides both private and generated fixtures. Run `--code-contests`
+with the same qualifier to reproduce the screening.
+[CodeContests dataset](https://huggingface.co/datasets/deepmind/code_contests/tree/802411c3010cb00d1b05bad57ca77365a3c699d6)
+
+The combined pool had 275 witnesses. Comparison with 221 historical
+parents found no exact reference-family or fixture matches. The statement
+screen excluded 12 Codeforces problems in six close pairs, including
+easier and harder versions of the same contest problem. The remaining
+pool contained 263 tasks. We froze **200 distinct parents** for evaluation,
+with **93 CodeChef, 12 HackerRank and 95 Codeforces** selected before running
+any policy on them. Codeforces selection used a fixed hash order. The
+overlap audit concerns this project's datasets and does not establish
+exclusion from model pretraining.
+
+`scripts/freeze_independent_panel.py` takes the private candidate root,
+historical PDB repository, prior audited cohort and a new output
+directory. A clean rebuild reproduced the audit, panel and receipt
+byte for byte. Keep reference programs, exact fixtures and the panel
+manifest private. Report results by source as well as in aggregate.
