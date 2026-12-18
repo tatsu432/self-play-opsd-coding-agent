@@ -135,3 +135,27 @@ This estimates the full and marginal update comparison, the direction by
 magnitude factorial and paired action likelihood. It omits the shuffled,
 RLSD and reward-stratum variants. Enabling `--verifier` adds the frozen
 behavioral panel and its inference cost. The core run leaves that unset.
+
+### Bounded AWS follow-up
+
+The next archived-batch run uses the B seed-2026 snapshot at 128 episodes.
+It adds five norm-matched gate shuffles, RLSD and the reward-stratum
+contrasts to the same pinned probe comparison. Use the full controller
+without `--core-only` and keep the verifier rollout option disabled for
+this cost probe. Qualify the first run before scaling to other snapshots.
+
+Future GPU runs start from EC2 user data with independent deadlines for
+staging and computation. Use `scripts/aws_run_and_terminate.sh`, set
+the EC2 instance-initiated shutdown behavior to terminate, and set the
+temporary root disk to delete on termination. Use a run-scoped instance
+profile for conditional writes to the exact results prefix. The worker
+must remain isolated from instance metadata and the network. Prepare and
+checksum inputs before provisioning a GPU. Charge the staging time and
+any partial or failed attempts to the same run record.
+
+The supervisor publishes the result and terminal status to S3 and requests
+shutdown on success, failure or interruption. A separate deadline is
+armed before staging, so neither a lost connection nor an upload failure
+can keep the GPU available indefinitely. The shutdown paths passed local
+tests with mocked system and S3 commands. Confirm the lifecycle on a
+low-cost CPU instance before relying on it for the GPU run.

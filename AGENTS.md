@@ -15,6 +15,8 @@ norm-matched gated and ungated updates across all four B snapshots. The
 core-only study is complete. Preserve each snapshot's diagnostic identity,
 the S3 versions and private receipts. Never duplicate these four replays.
 
+Use unattended termination for new AWS runs. Prepare inputs before provisioning, set a staging deadline and work deadline, persist results to S3, and terminate automatically. See the [AWS follow-up procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up).
+
 ## GPU authorization
 
 The user authorizes use of available GPUs for their work without requesting a

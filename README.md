@@ -209,3 +209,7 @@ found 415 TACO rows outside Codeforces with sufficient published fixtures
 and a candidate Python reference in a static scan. A separate development
 check found executable mutation witnesses for 18 of 32 sampled parents.
 The primary panel still requires separate source and family qualification.
+
+The next archived replay adds shuffled gating, RLSD and reward-stratum
+controls. Its [AWS procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up)
+bounds staging and compute and automatically shuts down after saving results.

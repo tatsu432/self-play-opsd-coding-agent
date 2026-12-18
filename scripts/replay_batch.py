@@ -118,7 +118,7 @@ def extra_gradients(study, rolls):
         torch.Generator().manual_seed(keyed_seed(33001, study.snapshot, i)) for i in range(5)
     ]
     token_scale = 1 / (study.student_group_size * study.cfg.episode.max_generated_tokens)
-    for repairs in rolls:
+    for index, repairs in enumerate(rolls, start=1):
         group = [study.zeros() for _ in generators]
         local = study.zeros()
         advantages = centered_rewards([float(x.success) for x in repairs]).tolist()
@@ -149,6 +149,7 @@ def extra_gradients(study, rolls):
         add_gradient(rlsd, local, 1 / len(rolls))
         for total, value in zip(outputs, group, strict=True):
             add_gradient(total, value, 1 / len(rolls))
+        print(f"Rebuilt shuffled and RLSD gradients for group {index}/{len(rolls)}", flush=True)
     return tuple(outputs), rlsd
 
 
@@ -167,6 +168,10 @@ def effects(rows):
                     "proposer": proposer,
                     "factorial": factorial(values),
                     "GG_minus_fixed": values["GG"] - values["fixed"],
+                    "RLSD_minus_baseline": (
+                        values["RLSD"] - values["baseline"] if "RLSD" in values else None
+                    ),
+                    "RLSD_minus_GG": values["RLSD"] - values["GG"] if "RLSD" in values else None,
                     "gated_stratum_utility": {
                         k.removeprefix("omit_"): values["GG"] - v
                         for k, v in values.items()
