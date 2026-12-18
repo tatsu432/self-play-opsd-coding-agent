@@ -85,6 +85,16 @@ Only follow up with 4/16 fixed batches when lineage is intact, reporting
 off-policy ratios and support loss. Short on-policy continuations need new
 identities, matched budgets and separate compute approval.
 
+A version-pinned S3 audit verified 88 archived iteration, batch and
+checkpoint metadata records by SHA-256. The two B runs each have 64- and
+128-episode checkpoints at iterations 3 and 6. The 64-episode checkpoints
+have 17 and 18 archived successor batches in seeds 2026 and 2027. The
+128-episode checkpoints have 14 and 15. Both anchors therefore support a
+four-batch window. The 64-episode pair supports a sixteen-batch window.
+The audit matched each iteration's batch checksum and exposure count,
+and each anchor's policy snapshot to its first successor. Support and
+optimizer behavior on counterfactual trajectories still require measurement.
+
 ## Online decision still pending
 
 Choose B vs UG first, then RLSD vs B and Control, then shuffle if selectivity
@@ -110,6 +120,11 @@ A different device needs a separately identified compatibility study.
 
 The implementation covers one-step batch replay, paired CE, forward KL
 at the verified edit positions and optional paired verifier rollouts.
+For a bounded behavioral comparison, pass `--verifier --verifier-variants
+baseline GG UG` to evaluate the three restored-optimizer branches with
+the proposer. The 12-task frozen panel gives 36 paired attempts across
+these branches. Other branches retain their fixed-edit loss and KL
+measurements. The run receipt records the selection and paired seeds.
 The training reference is separate from the held-out probe. The measured
 KL is conditional on the frozen action contexts. It does not measure
 divergence on freely sampled histories. The GPU path still needs validation.

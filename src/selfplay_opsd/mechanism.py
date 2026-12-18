@@ -109,7 +109,12 @@ def step(
 
 
 def replay(
-    policy: Any, batch: Batch, clip: float, measure: Callable[[], dict[str, Any]] | None = None
+    policy: Any,
+    batch: Batch,
+    clip: float,
+    measure: Callable[[], dict[str, Any]] | None = None,
+    *,
+    verify: Callable[[str, bool, bool], list[dict[str, Any]]] | None = None,
 ) -> list[dict]:
     """All branches share one starting point. Restore even on a probe failure."""
     if any(p.grad is not None for p in policy.parameters):
@@ -189,8 +194,11 @@ def replay(
                             for key, value in vectors.items()
                         },
                     )
+                    verified_rollouts = verify(name, fresh, proposer) if verify else None
                     if measure is not None:
                         row["probe"] = measure()
+                    if verified_rollouts is not None:
+                        row.setdefault("probe", {})["verified_rollouts"] = verified_rollouts
     finally:
         reset(False)
     return rows

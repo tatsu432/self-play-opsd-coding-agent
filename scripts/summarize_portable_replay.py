@@ -5,10 +5,59 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from collections import Counter
 from pathlib import Path
 
 from selfplay_opsd.core import digest, read_json
 from selfplay_opsd.storage import file_hash
+
+
+def verified_repairs(frozen: dict, selected: dict) -> dict | None:
+    outcomes = {
+        name: row["probe"]["verified_rollouts"]
+        for name, row in selected.items()
+        if row["probe"]["verified_rollouts"]
+    }
+    variants = frozen.get("verifier_selection", {}).get("variants", outcomes)
+    if set(variants) != outcomes.keys():
+        raise ValueError("Verifier branches differ from the frozen selection")
+    if not outcomes:
+        return None
+    expected_tasks = set(frozen["verification_seeds"])
+
+    scores = {}
+    by_branch = {}
+    families = None
+    for name, rows in outcomes.items():
+        tasks = {row["task"]: row["family"] for row in rows}
+        if tasks.keys() != expected_tasks or len(tasks) != len(rows):
+            raise ValueError("Verifier outcomes do not cover the paired panel exactly once")
+        if families is not None and tasks != families:
+            raise ValueError("Verifier task family identities changed between branches")
+        families = tasks
+        by_branch[name] = {row["task"]: row["success"] for row in rows}
+        scores[name] = {
+            "attempts": len(rows),
+            "verified": sum(row["success"] for row in rows),
+            "attempts_with_invalid_calls": sum(row["invalid_calls"] > 0 for row in rows),
+            "attempts_with_truncated_thinking": sum(row["truncated_thinking"] for row in rows),
+            "accepted_edits": sum(row["accepted_edits"] for row in rows),
+            "sampled_tokens": sum(row["tokens"] for row in rows),
+            "termination": dict(Counter(row["termination"] for row in rows)),
+            "verifier_status": dict(Counter(row["verifier"] for row in rows)),
+        }
+    paired = {}
+    for a, b in (("GG", "UG"), ("GG", "baseline"), ("UG", "baseline"), ("RLSD", "GG")):
+        if a in by_branch and b in by_branch:
+            left, right = by_branch[a], by_branch[b]
+            wins = sum(left[task] and not right[task] for task in expected_tasks)
+            losses = sum(right[task] and not left[task] for task in expected_tasks)
+            paired[f"{a}_vs_{b}"] = {
+                "left_only": wins,
+                "right_only": losses,
+                "difference": wins - losses,
+            }
+    return {"branches": scores, "paired": paired}
 
 
 def extended_controls(result: dict, selected: dict, gated_norm: float) -> dict:
@@ -84,8 +133,6 @@ def summarize(directory: Path, manifest_path: Path) -> dict:
         gated_vectors["weighted"]["norm"], ungated_vectors["weighted"]["norm"], rel_tol=1e-6
     ):
         raise ValueError("Auxiliary norms differ after matching")
-    if any(row["probe"]["verified_rollouts"] for row in (gated, ungated)):
-        raise ValueError("This summary is for the likelihood-only comparison")
     archived_step = result["archived"]
     reconstructed_step = gated["step"]
     sensitivity = []
@@ -141,6 +188,9 @@ def summarize(directory: Path, manifest_path: Path) -> dict:
         summary["extended_controls"] = extended_controls(
             result, selected, gated_vectors["weighted"]["norm"]
         )
+    behavior = verified_repairs(frozen, selected)
+    if behavior is not None:
+        summary["verified_repairs"] = behavior
     return summary
 
 

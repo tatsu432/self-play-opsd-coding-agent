@@ -310,6 +310,7 @@ def run(args):
         (TaskSpec.model_validate(row["task"]), PdbOracle.model_validate(row["oracle"]))
         for row in verification
     ]
+    verifier_variants = set(args.verifier_variants or ())
     seeds = {
         task.task_id: keyed_seed(35001, record["snapshot"], task.task_id) for task, _ in paired
     }
@@ -345,12 +346,20 @@ def run(args):
         "cohort": args.cohort_sha256,
         "batch": after["batch"],
     }
+    if verifier_variants:
+        frozen["verifier_selection"] = {
+            "variants": sorted(verifier_variants),
+            "fresh": False,
+            "proposer": True,
+        }
     atomic_json(args.output / "frozen.json", frozen)
     anchor = selected_states(study.policy, probe)
     baseline = mean(ce(study, probe))
     ref_base = mean(ce(study, refs))
 
-    def measure():
+    def verify(variant, fresh, proposer):
+        if verifier_variants and (fresh or not proposer or variant not in verifier_variants):
+            return []
         verification_results = []
         for task, oracle in paired:
             roll = study.repair_episode(task, oracle, seeds[task.task_id])
@@ -362,8 +371,10 @@ def run(args):
                     **roll.metrics(),
                 }
             )
+        return verification_results
+
+    def measure():
         return {
-            "verified_rollouts": verification_results,
             "edit_forward_kl": divergence(
                 study.policy, anchor, selected_states(study.policy, probe)
             ),
@@ -376,7 +387,7 @@ def run(args):
     vectors = gradients(study, batch, study.reference_gradient(refs), core_only=args.core_only)
     gradients_seconds = time.monotonic() - started
     print("Archived batch gradients reconstructed. Evaluating paired updates.", flush=True)
-    rows = replay(study.policy, vectors, cfg.grad_clip, measure)
+    rows = replay(study.policy, vectors, cfg.grad_clip, measure, verify=verify)
     atomic_json(
         args.output / "diagnostics.json",
         {
@@ -414,4 +425,26 @@ if __name__ == "__main__":
     parser.add_argument(
         "--verifier", action="store_true", help="Also run the frozen paired Task 28 verifier panel"
     )
-    run(parser.parse_args())
+    parser.add_argument(
+        "--verifier-variants",
+        nargs="+",
+        choices=(
+            "baseline",
+            "GG",
+            "UG",
+            "UU",
+            "GU",
+            "fixed",
+            "RLSD",
+            *(f"shuffle{i}" for i in range(5)),
+        ),
+        help="Limit verifier rollouts to these restored-moment branches with the proposer",
+    )
+    args = parser.parse_args()
+    if args.verifier_variants and not args.verifier:
+        parser.error("--verifier-variants requires --verifier")
+    if args.core_only and any(
+        name == "RLSD" or name.startswith("shuffle") for name in args.verifier_variants or ()
+    ):
+        parser.error("--core-only omits RLSD and shuffled variants")
+    run(args)

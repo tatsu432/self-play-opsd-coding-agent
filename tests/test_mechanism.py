@@ -57,6 +57,23 @@ def test_skips_and_restores():
     assert obj.version() == before and obj.optimizer.state_dict()["state"][0]["step"] == 1
 
 
+def test_replay_verifies_selected_paired_branches():
+    obj = policy()
+    before = obj.version()
+    batch = Batch(vector(1, 2), vector(3, -2), vector(-1, 0.5), vector(-2, 5), vector(1, -1))
+
+    def verify(name, fresh, proposer):
+        if fresh or not proposer or name not in {"GG", "UG"}:
+            return []
+        return [{"name": name, "policy": obj.version()}]
+
+    rows = replay(obj, batch, 0.5, lambda: {"policy": obj.version()}, verify=verify)
+    probes = [row["probe"] for row in rows if row["probe"]["verified_rollouts"]]
+    assert [probe["verified_rollouts"][0]["name"] for probe in probes] == ["GG", "UG"]
+    assert all(probe["policy"] == probe["verified_rollouts"][0]["policy"] for probe in probes)
+    assert obj.version() == before
+
+
 def test_factorial():
     from selfplay_opsd.mechanism import decompose, factorial, shuffled_signal
     from selfplay_opsd.task19_train import norm
