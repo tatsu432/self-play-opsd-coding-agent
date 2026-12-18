@@ -45,6 +45,25 @@ def summarize(directory: Path, manifest_path: Path) -> dict:
         raise ValueError("Auxiliary norms differ after matching")
     if any(row["probe"]["verified_rollouts"] for row in (gated, ungated)):
         raise ValueError("This summary is for the likelihood-only comparison")
+    archived_step = result["archived"]
+    reconstructed_step = gated["step"]
+    sensitivity = []
+    for condition in result["effects"]:
+        options = {
+            row["variant"]: row["probe"]["utility"]
+            for row in result["rows"]
+            if row["status"] == "ok"
+            and row["fresh"] == condition["fresh"]
+            and row["proposer"] == condition["proposer"]
+        }
+        sensitivity.append(
+            {
+                "fresh": condition["fresh"],
+                "proposer": condition["proposer"],
+                "gated_minus_matched_ungated": options["GG"] - options["UG"],
+                "factorial": condition["factorial"],
+            }
+        )
     return {
         "method": manifest["method"],
         "seed": identity["seed"],
@@ -63,9 +82,18 @@ def summarize(directory: Path, manifest_path: Path) -> dict:
         "marginal_relative_difference": ungated_vectors["marginal"]["relative_difference"],
         "full_cosine": ungated_vectors["full"]["cosine_to_GG"],
         "full_relative_difference": ungated_vectors["full"]["relative_difference"],
+        "nominal_gated_checkpoint_update": {
+            "archived_norm": archived_step["update_norm"],
+            "reconstructed_norm": reconstructed_step["update_norm"],
+            "norm_error": reconstructed_step["update_norm"] - archived_step["update_norm"],
+            "same_clipping_decision": archived_step["joint_clip"]
+            == reconstructed_step["joint_clip"],
+        },
         "probe_ce_gain": {name: selected[name]["probe"]["utility"] for name in primary},
         "gated_minus_matched_ungated_ce_gain": gated["probe"]["utility"]
         - ungated["probe"]["utility"],
+        "auxiliary_decomposition": result["decomposition"],
+        "probe_sensitivity": sensitivity,
         "runtime_measurements": result["runtime_measurements"],
     }
 

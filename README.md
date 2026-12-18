@@ -196,10 +196,13 @@ checkpoint reload. Its optimizer displacement norm was 0.00217% higher
 than the archived H200 value. The exact adapter digests differed.
 These results support paired exploratory replay on the L40S.
 
-The [first portable optimizer replay](docs/investigations/aws-portable-replay.md)
-found a marginal displacement cosine of 0.958 after matching the auxiliary
-norm. The full update cosine was 0.99985. The two directions had very
-similar verified-edit likelihood changes on this batch.
+The [four portable optimizer replays](docs/investigations/aws-portable-replay.md)
+compared gated and norm-matched ungated updates at two exposures in each of
+two seeds. Matching the norm left a 29–38% difference in marginal displacement
+and a 2–4% difference in full displacement. The small verified-edit likelihood
+contrast changed sign at the later exposure in both seeds.
+
+![Paired optimizer displacement and verified-edit likelihood](docs/figures/portable-replay.png)
 
 The [independent panel source screen](docs/investigations/independent-panel-sources.md)
 found 415 TACO rows outside Codeforces with sufficient published fixtures

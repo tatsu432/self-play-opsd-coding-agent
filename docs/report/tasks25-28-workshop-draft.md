@@ -179,6 +179,13 @@ gradient norm. The second early snapshot, B seed 2027 at 128 attempts,
 showed a full displacement cosine of 0.99934 and marginal cosine of
 0.95232. The matched ungated likelihood gain was higher by 0.0000214
 nats per token. Both fixed-context comparisons used the same 32 probes.
+At 384 attempts, the marginal cosines were 0.93799 and 0.92853.
+The likelihood contrast changed sign in both seeds, favoring gating by
+0.0000177 and 0.0000759 nats per token. In the factorial comparison,
+increasing the auxiliary norm yielded a larger change in likelihood
+than switching between gated and ungated directions in all four batches.
+The study provides descriptive evidence on these snapshots. Independent
+verifier outcomes and a sustained training effect remain open.
 The [paired replay record](../investigations/aws-portable-replay.md)
 reports the magnitude and optimizer controls and their limitations.
 

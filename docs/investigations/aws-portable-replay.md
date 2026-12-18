@@ -66,3 +66,55 @@ Regenerate the aggregate table with
 Pass `--snapshot RESULT_DIR MANIFEST` for each private replay. The script
 checks the frozen result identity, snapshot, device evidence and prepared
 probe digests, then emits comparable records for the restored optimizer.
+
+## Exposure comparison
+
+The later snapshots used the same frozen probe panel and added 60 archived
+repair attempts for 112 across the four replayed batches. Each row still
+compares interventions within a single batch.
+
+| Seed | Attempted episodes at checkpoint | Repairs in successor | Marginal cosine | Marginal relative difference | Full cosine | Gated minus matched ungated probe gain |
+|---|---:|---:|---:|---:|---:|---:|
+| 2026 | 384 | 28 | 0.93799 | 38.05% | 0.99969 | +0.00001774 |
+| 2027 | 384 | 32 | 0.92853 | 37.42% | 0.99965 | +0.00007589 |
+
+![Full and marginal update differences and verified-edit likelihood over four snapshots](../figures/portable-replay.png)
+
+Across all four snapshots, the marginal distance between matched updates
+was 29.1–38.1% of the gated marginal norm. Full displacement distance
+was 1.7–3.6% of the gated full norm. The raw gated gradient residual
+after projecting onto the ungated gradient accounted for 8.5–9.6% of
+gated gradient energy at 128 episodes and 15.5–23.9% at 384 episodes.
+The matched likelihood contrast changed sign in both seeds at the later
+exposure. Removing the proposer or using fresh AdamW moments preserved
+the sign in all four snapshots. Fresh moments increased the absolute
+likelihood contrast, so its size depends on optimizer state.
+
+For restored moments with the proposer, the factorial comparison favored
+the higher auxiliary norm in all four snapshots. Changing magnitude
+raised average likelihood gain by 0.00066–0.00145 nats per token. The
+absolute main effect of changing direction averaged over magnitudes
+was 0.000029–0.000182. The interaction was largest on seed 2027 at the
+later exposure. These are descriptive effects on a reused panel from two
+seeds. The evidence supports changes in the marginal direction and an
+exposure-dependent likelihood contrast. The planned shuffled controls
+are needed to isolate token placement, and the fixed probes cannot
+measure verified repair or sustained learning.
+
+The nominal gated L40S replay matched the historical H200 clipping
+decision in all four batches. The absolute difference in full update
+norm was at most 5.30e−7. Original adapter hashes and direct device
+equivalence remain subject to the [pilot limits](aws-device-pilot.md).
+Later batch reconstruction took 2,038 and 2,189 seconds, followed by
+1,066 and 1,065 seconds to evaluate paired updates and probes.
+
+All replay receipt files were restored from versioned S3 objects and
+compared byte for byte. The private catalog records all eight versions.
+The Spot instance was terminated after recovery. From launch through
+the termination request, the measured time was 22,330 seconds,
+including setup and time awaiting reconnection. Integrating the observed
+Spot prices puts the GPU subtotal near $13.92 before credits. Final
+billing and minor CPU, disk and network charges are separate.
+
+To reproduce the figure, pass the four-snapshot summary to
+`PYTHONPATH=src python scripts/plot_portable_replay.py SUMMARY OUTPUT`.
