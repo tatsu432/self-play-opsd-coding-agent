@@ -23,7 +23,7 @@ prefix=$6
 # Arm the host deadline before touching data or starting a dependency install.
 # Include a few minutes to publish the small results even after a program timeout.
 hard_minutes=$((stage_minutes + run_minutes + 5))
-shutdown -h "+$hard_minutes"
+shutdown -P "+$hard_minutes"
 started=$(date -u +%FT%TZ)
 phase=preflight
 spool=""
@@ -64,7 +64,7 @@ finish() {
         receipt_result=1
     fi
     # The host deadline remains active if the immediate shutdown request fails.
-    shutdown -h now
+    shutdown -P now
     if [[ $result == 0 && $receipt_result != 0 ]]; then
         exit 74
     fi

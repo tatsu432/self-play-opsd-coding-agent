@@ -17,6 +17,7 @@ SUPERVISOR = Path(__file__).resolve().parents[1] / "scripts" / "aws_run_and_term
         ("stage", "staging", 17),
         ("timeout", "workload", 124),
         ("missing", "workload", 1),
+        ("upload", "completed", 74),
     ],
 )
 def test_terminates_without_a_connected_client(tmp_path, failure, expected_phase, expected_code):
@@ -46,6 +47,7 @@ while [[ $# != 0 ]]; do
     shift
 done
 printf "%s\\n" "$key" >> "$EVENT_LOG"
+if [[ "$key" == */diagnostics.json && "$FAILURE" == upload ]]; then exit 42; fi
 if [[ "$key" == */status.json ]]; then cp "$body" "$RECEIPT"; fi
 """,
     )
@@ -81,8 +83,14 @@ printf '{}\\n' > output/diagnostics.json
     )
     assert result.returncode == expected_code, result.stderr
     events = event_log.read_text().splitlines()
-    assert events[0] == "-h +205"
-    assert events[-2:] == ["research/diagnostics/test/status.json", "-h now"]
-    assert ("research/diagnostics/test/diagnostics.json" in events) == (failure == "none")
+    assert events[0] == "-P +205"
+    assert events[-2:] == ["research/diagnostics/test/status.json", "-P now"]
+    assert ("research/diagnostics/test/diagnostics.json" in events) == (
+        failure in ("none", "upload")
+    )
     actual = json.loads(receipt.read_text())
-    assert (actual["phase"], actual["exit_code"]) == (expected_phase, expected_code)
+    assert (actual["phase"], actual["exit_code"]) == (
+        expected_phase,
+        0 if failure == "upload" else expected_code,
+    )
+    assert bool(actual["artifact_upload_failed"]) == (failure == "upload")
