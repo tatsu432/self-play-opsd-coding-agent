@@ -74,6 +74,73 @@ def test_replay_verifies_selected_paired_branches():
     assert obj.version() == before
 
 
+def test_fixed_data_segment_restores_optimizer_and_cursor(tmp_path, monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from replay_fixed_batches import continue_batches
+
+    from selfplay_opsd.core import read_json
+    from selfplay_opsd.storage import atomic_json, file_hash
+
+    paths = []
+    for i in range(16):
+        path = tmp_path / f"{i:06d}.json"
+        atomic_json(path, {"policy": f"behavior-{i}"})
+        paths.append(path)
+    plan = {"arm": "UG", "batches": [{"batch_sha256": file_hash(path)} for path in paths]}
+    frozen = {"fixed_data": {"arm": "UG", "batches": 16}}
+
+    def run(obj, output, **segment):
+        study = SimpleNamespace(
+            policy=obj,
+            cfg=SimpleNamespace(grad_clip=0.7),
+            zeros=lambda: vector(0, 0),
+            student_gradient=lambda group, gated, use_sd: (
+                vector(0.1, 0.4),
+                vector(1.0, 0.5) if gated else vector(2, 0.8),
+                {"ratio": [0.0, 0.9, 1.3], "clipped": 1},
+            ),
+            proposer_gradient=lambda groups: (vector(0.4, 0.3), 0.0),
+        )
+        continue_batches(
+            study,
+            plan,
+            paths,
+            frozen,
+            output,
+            lambda: {"policy": obj.version()},
+            lambda name, fresh, proposer: [],
+            lambda batch: ([[0]], [[0, 1, 2, 3]]),
+            **segment,
+        )
+        return read_json(output / "diagnostics.json")
+
+    uninterrupted = run(policy(), tmp_path / "direct")
+    partial = tmp_path / "partial"
+    first = run(policy(), partial, stop_after=4)
+    assert first["completed_batches"] == 4
+    resume = partial / "checkpoints/000004"
+    resumed = run(
+        policy(),
+        tmp_path / "resumed",
+        resume=resume,
+        resume_sha256=file_hash(resume / "complete.json"),
+    )
+    assert resumed == uninterrupted
+    assert resumed["batches"][15]["policy_denominator"] == "behavior-15"
+    assert resumed["batches"][15]["support_exits"] == 1
+    atomic_json(paths[5], {"policy": "changed"})
+    with pytest.raises(ValueError, match="Archived batch changed"):
+        run(
+            policy(),
+            tmp_path / "changed",
+            resume=resume,
+            resume_sha256=file_hash(resume / "complete.json"),
+        )
+
+
 def test_factorial():
     from selfplay_opsd.mechanism import decompose, factorial, shuffled_signal
     from selfplay_opsd.task19_train import norm

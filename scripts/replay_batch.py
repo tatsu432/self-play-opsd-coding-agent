@@ -10,6 +10,7 @@ from statistics import mean
 
 import torch
 from refinement_replay import checked_repairs, restore_snapshot
+from replay_fixed_batches import continue_batches, fixed_inputs
 from task19_experiment import execution_identity
 from task23_experiment import check_canary
 from task28_experiment import ce, tokenized_probe
@@ -262,6 +263,9 @@ def gradients(study, batch, reference, *, core_only=False):
 def run(args):
     manifest = read_json(args.manifest)
     cfg, state, record, after, batch = verified_inputs(args.root, manifest)
+    fixed = None
+    if args.fixed_plan:
+        fixed = fixed_inputs(args.root, manifest, record, args.fixed_plan, args.fixed_plan_sha256)
     runtime = execution_identity()
     execution = runtime_receipt(args, record["identity"]["execution"], runtime)
     if args.output.resolve().is_relative_to(args.root.resolve()):
@@ -352,6 +356,13 @@ def run(args):
             "fresh": False,
             "proposer": True,
         }
+    if fixed is not None:
+        frozen["fixed_data"] = {
+            "plan_sha256": args.fixed_plan_sha256,
+            "arm": fixed[0]["arm"],
+            "batches": len(fixed[1]),
+            "source_sha256": file_hash(Path(__file__).with_name("replay_fixed_batches.py")),
+        }
     atomic_json(args.output / "frozen.json", frozen)
     anchor = selected_states(study.policy, probe)
     baseline = mean(ce(study, probe))
@@ -383,6 +394,22 @@ def run(args):
         }
 
     restore_snapshot(study, state, record)
+    if fixed is not None:
+        plan, paths = fixed
+        continue_batches(
+            study,
+            plan,
+            paths,
+            frozen,
+            args.output,
+            measure,
+            verify,
+            complete_groups,
+            stop_after=args.stop_after_batches,
+            resume=args.resume_fixed,
+            resume_sha256=args.resume_fixed_sha256,
+        )
+        return
     started = time.monotonic()
     vectors = gradients(study, batch, study.reference_gradient(refs), core_only=args.core_only)
     gradients_seconds = time.monotonic() - started
@@ -417,6 +444,13 @@ if __name__ == "__main__":
     for field in ("root", "manifest", "data", "references", "cohort", "output"):
         parser.add_argument("--" + field, type=Path, required=True)
     parser.add_argument("--cohort-sha256", required=True)
+    parser.add_argument("--fixed-plan", type=Path, help="Pinned four- or sixteen-batch plan")
+    parser.add_argument("--fixed-plan-sha256")
+    parser.add_argument("--stop-after-batches", type=int, choices=(4, 8, 12, 16))
+    parser.add_argument(
+        "--resume-fixed", type=Path, help="Verified continuation checkpoint directory"
+    )
+    parser.add_argument("--resume-fixed-sha256", help="Pinned continuation complete.json digest")
     parser.add_argument("--device-evidence", type=Path, help="Completed compatibility diagnostic")
     parser.add_argument("--device-evidence-sha256", help="Trusted digest of diagnostic.json")
     parser.add_argument(
@@ -447,4 +481,14 @@ if __name__ == "__main__":
         name == "RLSD" or name.startswith("shuffle") for name in args.verifier_variants or ()
     ):
         parser.error("--core-only omits RLSD and shuffled variants")
+    if bool(args.fixed_plan) != bool(args.fixed_plan_sha256):
+        parser.error("A fixed-data plan requires its SHA-256")
+    if bool(args.resume_fixed) != bool(args.resume_fixed_sha256):
+        parser.error("A fixed-data checkpoint requires its complete.json SHA-256")
+    if (args.resume_fixed or args.stop_after_batches) and not args.fixed_plan:
+        parser.error("A fixed-data segment requires a pinned plan")
+    if args.fixed_plan and (args.core_only or args.verifier_variants):
+        parser.error(
+            "A fixed-data plan selects the objective and cannot use one-step variant flags"
+        )
     run(args)

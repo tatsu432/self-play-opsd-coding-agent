@@ -95,6 +95,23 @@ The audit matched each iteration's batch checksum and exposure count,
 and each anchor's policy snapshot to its first successor. Support and
 optimizer behavior on counterfactual trajectories still require measurement.
 
+The replay controller accepts `--fixed-plan` with `--fixed-plan-sha256`.
+A private plan pins the anchor manifest, one branch (`baseline`, `GG` or
+`UG`), and the checksums of four or sixteen ordered iteration and batch
+records. It retains each archived behavior denominator and teacher trace.
+The continuation reports the active student ratio count, clipping, zero
+ratios and joint optimizer steps, with matched probes at the anchor and
+the four- and sixteen-batch boundaries when available.
+
+Use `--stop-after-batches` to bound a segment. At each four-batch boundary,
+the controller records the adapter, optimizer, cursor and random number
+state. A later allocation can use `--resume-fixed` and
+`--resume-fixed-sha256` after verifying the checkpoint's `complete.json`.
+Use the same frozen plan and runtime for each segment and verify the saved
+checkpoint in durable storage before retiring the allocation. A CPU test
+reproduced an uninterrupted continuation after checkpoint restore. The
+fixed-data path has yet to run on a model checkpoint.
+
 ## Online decision still pending
 
 Choose B vs UG first, then RLSD vs B and Control, then shuffle if selectivity
