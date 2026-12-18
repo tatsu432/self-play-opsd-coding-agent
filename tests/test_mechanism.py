@@ -218,3 +218,54 @@ def test_portable_replay_requires_completed_matching_diagnostic(tmp_path, monkey
     atomic_json(tmp_path / "repeat-1.json", different)
     with pytest.raises(ValueError, match="did not reproduce the adapter"):
         runtime_receipt(opts, historical, runtime)
+
+
+def test_full_replay_gradients_share_scores_and_keep_saturated_rlsd_zero(monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from selfplay_opsd.task19_train import Study
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from replay_batch import extra_gradients
+
+    obj = policy()
+    score_calls = []
+
+    def score(prompt, ids, *_args, **_kwargs):
+        score_calls.append(prompt)
+        value = obj.parameters[0] + prompt / 10
+        return value, value.square()
+
+    obj.score = score
+    study = Study.__new__(Study)
+    study.policy = obj
+    study.snapshot = "fixed"
+    study.cfg = SimpleNamespace(
+        clip=0.2, episode=SimpleNamespace(max_generated_tokens=2), cached_rollout=False
+    )
+    repairs = [
+        SimpleNamespace(
+            success=i == 0,
+            turns=[
+                SimpleNamespace(
+                    prompt=i,
+                    ids=[1, 2],
+                    logps=[0.1 + i / 10, -0.5 + i / 10],
+                    teacher_logps=[-0.1, -3.0],
+                    frozen_student_logps=[-2.3, -0.2],
+                )
+            ],
+        )
+        for i in range(4)
+    ]
+    shuffles, rlsd = extra_gradients(study, [repairs])
+    assert score_calls == [0, 1, 2, 3]
+    assert len(shuffles) == 5 and torch.isfinite(rlsd[0]).all()
+    assert torch.count_nonzero(rlsd[0]) > 0
+    for repair in repairs:
+        repair.success = True
+    saturated_shuffles, saturated_rlsd = extra_gradients(study, [repairs])
+    assert torch.count_nonzero(saturated_rlsd[0]) == 0
+    for original, saturated in zip(shuffles, saturated_shuffles, strict=True):
+        torch.testing.assert_close(original[0], saturated[0])

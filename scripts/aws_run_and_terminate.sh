@@ -33,15 +33,22 @@ finish() {
     trap - EXIT
     trap '' HUP INT TERM
     set +e
+    local receipt_result=0
     if [[ -n $spool ]]; then
-        # Keep stdout from the job and its private inputs out of the archive.
-        local name checksum receipt_result=0
+        # Read as the workload user so an output path cannot expose a host-only file.
+        local name checksum payload
         for name in frozen.json diagnostics.json; do
             local file="$launch_dir/output/$name"
             if [[ -f $file && ! -L $file ]]; then
-                checksum=$(openssl dgst -sha256 -binary "$file" | openssl base64 -A)
+                payload="$spool/$name"
+                if ! timeout -k 2s 10s runuser -u "$workload_user" -- head -c 1048577 "$file" > "$payload" ||
+                    [[ ! -s $payload || $(wc -c < "$payload") -gt 1048576 ]]; then
+                    receipt_result=1
+                    continue
+                fi
+                checksum=$(openssl dgst -sha256 -binary "$payload" | openssl base64 -A)
                 timeout -k 5s 45s aws s3api put-object --bucket "$bucket" \
-                    --key "$prefix/$name" --body "$file" --if-none-match '*' \
+                    --key "$prefix/$name" --body "$payload" --if-none-match '*' \
                     --server-side-encryption AES256 --checksum-sha256 "$checksum" \
                     > "$spool/$name.upload.json" || receipt_result=1
             fi
@@ -51,10 +58,16 @@ finish() {
         checksum=$(openssl dgst -sha256 -binary "$spool/status.json" | openssl base64 -A)
         timeout -k 5s 45s aws s3api put-object --bucket "$bucket" \
             --key "$prefix/status.json" --body "$spool/status.json" --if-none-match '*' \
-            --server-side-encryption AES256 --checksum-sha256 "$checksum" > /dev/null
+            --server-side-encryption AES256 --checksum-sha256 "$checksum" > /dev/null ||
+            receipt_result=1
+    else
+        receipt_result=1
     fi
     # The host deadline remains active if the immediate shutdown request fails.
     shutdown -h now
+    if [[ $result == 0 && $receipt_result != 0 ]]; then
+        exit 74
+    fi
     exit "$result"
 }
 trap finish EXIT
