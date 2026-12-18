@@ -77,6 +77,23 @@ The Generous comparison kept a descriptive B advantage and A′ scored
 attempts in the cost numerator. Retrieved results also show signs of limited
 transfer to two-bug repair. [Task 24 results](task24-results-and-discussion.md)
 
+### Four-seed endpoint summary
+
+The comparable four-seed endpoint covers the Control, B and A′ arms on the
+same 64 Original-budget tasks. Score each attempt by whether the repair passes
+both public and hidden checks.
+
+| Method | Seed 2026 | Seed 2027 | Seed 2028 | Seed 2029 |
+|---|---:|---:|---:|---:|
+| Control | 22 | 21 | 22 | 32 |
+| Gated B | 28 | 28 | 25 | 32 |
+| Fixed attenuated ungated A′ | 31 | 30 | 19 | 31 |
+
+B minus Control averaged +6.25 percentage points across seeds
+(95% seed-level t interval −1.61 to +14.11). A′ minus B averaged −0.78
+points (−10.83 to +9.27). Both intervals are wide, and the tasks were
+already used during development.
+
 ## Design and measurement
 
 The frozen replication matrix adds seed 2028 for all six trained methods
@@ -209,6 +226,8 @@ verifier outcomes and a sustained training effect remain open.
 The [paired replay record](../investigations/aws-portable-replay.md)
 reports the magnitude and optimizer controls and their limitations.
 
+![Matched gradient strength leaves larger marginal than full update differences. The edit-likelihood contrast changes sign by exposure.](../figures/portable-replay.png)
+
 ## Generalization limits
 
 Qualification and a prior-family audit yielded 24 fresh single-bug tasks and
@@ -255,7 +274,7 @@ The six remaining queued jobs were canceled without allocation at the project de
 | Claim | Current status |
 | --- | --- |
 | B improved the observed primary repair and inference-cost trade-off over Control | Supported descriptively on the two historical checkpoints and tasks |
-| A′ scored higher than B in both historical seeds and policies | Supported descriptively |
+| A′ scored higher than B on the original two-seed comparison | True for seeds 2026 and 2027. Across all four seeds the mean A′−B contrast was −0.78 points, with a wide interval. |
 | Selective gating improves learning beyond attenuation | Unresolved |
 | D recovers gradient directions on uniformly rewarded groups | Supported on historical matched candidate records |
 | D ranks independently useful candidates better than C | Suggestive in selected one-step CE probes; verified-repair and sustained-training effects remain uncertain |
