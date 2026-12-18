@@ -1,6 +1,26 @@
 # Does denser supervision improve coding-agent self-play?
 
-**Final report, 12 December 2026.** The study was stopped at the project deadline. Results include four completed core training seeds; the fifth is incomplete and is not included in endpoint comparisons.
+**Workshop draft.** The course study stopped at the 12 December 2026
+deadline. Endpoint comparisons use its four completed core seeds and
+exclude the incomplete fifth seed. The December follow-up adds archived
+optimizer replay and verifier feasibility evidence.
+
+## Abstract
+
+Privileged self-distillation supplies dense learning signals during coding
+agent self-play. We ask whether selectively gating those signals improves
+verified repair after accounting for gradient strength. Using Qwen3.5-4B
+with a shared student and proposer adapter, the gated objective improved
+the observed 64-task repair rate over the RL control by 6.25 percentage
+points across four training seeds. The seed-level interval included zero,
+and the strength-matched ungated objective scored similarly on average.
+In four archived optimizer batches, matching the auxiliary norm left a
+29–38% difference in marginal displacement and a 2–4% difference in full
+displacement. The small difference in verified-edit likelihood favored
+ungated at 128 episodes and gated at 384 episodes in both replayed seeds.
+Changing auxiliary magnitude had a larger likelihood effect in all four
+batches. The fixed-context results motivate separating direction from
+strength in future studies of independent repair and sustained training.
 
 ## Research questions
 
