@@ -212,5 +212,7 @@ A separate provisional pass saved 36 verifier-qualified repair tasks from
 78 additional parents. The primary panel still needs broader source coverage and review.
 
 The next archived replay adds shuffled gating, RLSD and reward-stratum
-controls. Its [AWS procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up)
-bounds staging and compute and automatically shuts down after saving results.
+controls. A live AWS CPU test verified versioned S3 uploads, instance
+termination and root disk deletion. The
+[AWS procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up)
+documents bounded staging and compute, automatic shutdown and session reuse.

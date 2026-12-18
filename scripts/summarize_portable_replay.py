@@ -11,6 +11,47 @@ from selfplay_opsd.core import digest, read_json
 from selfplay_opsd.storage import file_hash
 
 
+def extended_controls(result: dict, selected: dict, gated_norm: float) -> dict:
+    restored = {
+        row["variant"]: row for row in result["rows"] if not row["fresh"] and row["proposer"]
+    }
+    gated_gain = selected["GG"]["probe"]["utility"]
+    shuffled = {}
+    for name in (f"shuffle{i}" for i in range(5)):
+        row = restored[name]
+        shuffled[name] = {"status": row["status"]}
+        if row["status"] == "ok":
+            vectors = row["vectors"]
+            if not math.isclose(vectors["weighted"]["norm"], gated_norm, rel_tol=1e-6):
+                raise ValueError(f"Auxiliary norm differs after matching {name}")
+            shuffled[name].update(
+                gated_minus_shuffle_ce_gain=gated_gain - row["probe"]["utility"],
+                marginal_cosine=vectors["marginal"]["cosine_to_GG"],
+                marginal_relative_difference=vectors["marginal"]["relative_difference"],
+            )
+
+    strata = {}
+    for successes in range(5):
+        groups = [group for group in result["groups"] if group["successes"] == successes]
+        attempts = [attempt for group in groups for attempt in group["trajectories"]]
+        omit = selected[f"omit_{successes}"] if groups else None
+        strata[str(successes)] = {
+            "groups": len(groups),
+            "attempts": len(attempts),
+            "attempts_with_invalid_calls": sum(row["invalid_calls"] > 0 for row in attempts),
+            "attempts_with_truncated_thinking": sum(row["truncated_thinking"] for row in attempts),
+            "gated_minus_omit_ce_gain": gated_gain - omit["probe"]["utility"] if omit else None,
+        }
+
+    rlsd_gain = selected["RLSD"]["probe"]["utility"]
+    return {
+        "shuffled": shuffled,
+        "rlsd_minus_baseline_ce_gain": rlsd_gain - selected["baseline"]["probe"]["utility"],
+        "rlsd_minus_gated_ce_gain": rlsd_gain - gated_gain,
+        "reward_strata": strata,
+    }
+
+
 def summarize(directory: Path, manifest_path: Path) -> dict:
     frozen_path = directory / "frozen.json"
     result_path = directory / "diagnostics.json"
@@ -64,7 +105,7 @@ def summarize(directory: Path, manifest_path: Path) -> dict:
                 "factorial": condition["factorial"],
             }
         )
-    return {
+    summary = {
         "method": manifest["method"],
         "seed": identity["seed"],
         "exposure": identity["exposure"],
@@ -96,6 +137,11 @@ def summarize(directory: Path, manifest_path: Path) -> dict:
         "probe_sensitivity": sensitivity,
         "runtime_measurements": result["runtime_measurements"],
     }
+    if not frozen.get("core_only", True):
+        summary["extended_controls"] = extended_controls(
+            result, selected, gated_vectors["weighted"]["norm"]
+        )
+    return summary
 
 
 def main() -> None:

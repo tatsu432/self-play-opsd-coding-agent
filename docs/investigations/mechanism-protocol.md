@@ -155,7 +155,30 @@ any partial or failed attempts to the same run record.
 
 The supervisor publishes the result and terminal status to S3 and requests
 shutdown on success, failure or interruption. A separate deadline is
-armed before staging, so neither a lost connection nor an upload failure
-can keep the GPU available indefinitely. The shutdown paths passed local
-tests with mocked system and S3 commands. Confirm the lifecycle on a
-low-cost CPU instance before relying on it for the GPU run.
+armed before staging, so a lost connection or an upload failure leaves a
+finite host deadline. The shutdown paths passed local tests with mocked
+system and S3 commands. A live CPU test in us-east-1 on December 18
+verified all three versioned S3 objects against their SHA-256 checksums,
+observed automatic EC2 termination, and confirmed that the root volume
+was deleted. The temporary instance profile and security group were
+removed after verification.
+
+Stage archived inputs on an encrypted EBS data volume using a small CPU
+instance. Verify the input checksums and the pinned source commit before
+starting the GPU. Attach the staged volume in the same availability zone
+and verify that both volumes are set to delete on GPU termination. Use
+the job's S3 status receipt and the EC2 state to verify the terminal
+outcome independently.
+
+### Authentication
+
+Reuse the `selfplay-research` AWS CLI profile for interactive work. The
+CLI refreshes temporary credentials during the active login session.
+For unattended launches, a repository-scoped GitHub Actions OIDC role
+can obtain temporary credentials at job start. A running EC2 instance
+uses its own role to publish results. [AWS CLI login](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html) ·
+[AWS trust for GitHub Actions](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html#idp_oidc_Create_GitHub)
+
+For Yale preservation and recovery, the existing HPC controller reuses
+the SSH connection for two idle hours. Renew it with Duo if the session
+expires or the network path drops. [YCRC multi-factor authentication](https://docs.ycrc.yale.edu/clusters-at-yale/access/mfa/)
