@@ -125,6 +125,15 @@ checkpoint in durable storage before retiring the allocation. A CPU test
 reproduced an uninterrupted continuation after checkpoint restore. The
 fixed-data path has yet to run on a model checkpoint.
 
+`scripts/archive_replay_checkpoint.sh` verifies the segment checkpoint
+marker and payloads before a conditional S3 upload. The run role needs
+object write and version read permissions for its single checkpoint key.
+The receipt pins the version, size, checksum and original checkpoint
+marker. A live test with a synthetic checkpoint verified an exact-version
+restore and rejected a modified local payload. It also reconciled a
+second conditional upload against the already verified object.
+[S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)
+
 ## Online decision still pending
 
 Choose B vs UG first, then RLSD vs B and Control, then shuffle if selectivity
