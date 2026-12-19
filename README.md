@@ -211,11 +211,12 @@ contrast changed sign at the later exposure in both seeds.
 
 The [independent panel source screen](docs/investigations/independent-panel-sources.md)
 qualified 275 repair tasks from TACO and CodeContests before screening
-near-duplicates. It froze 200 distinct parents for future evaluation, with
-93 CodeChef, 12 HackerRank and 95 Codeforces problems. The APPS Kattis sample
-yielded none because of fixture and reference limitations. No policy has
-been evaluated on the frozen panel. The portable evaluator and paired
-analysis support bounded slices under the Original inference budget.
+near-duplicates. The portable verifier qualified the revised 200-task
+panel, with 91 CodeChef, 12 HackerRank and 97 Codeforces parents. Four
+initial cases failed portable qualification and were replaced before any
+policy evaluation. The APPS Kattis sample yielded no qualified cases.
+The portable evaluator and paired analysis support bounded slices under
+the Original inference budget.
 
 The first [full-control replay](docs/investigations/aws-portable-replay.md#shuffled-gating-and-rlsd-at-128-episodes)
 found small fixed-probe likelihood gains from all five norm-matched gate

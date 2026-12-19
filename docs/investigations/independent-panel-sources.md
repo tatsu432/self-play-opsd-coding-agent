@@ -176,5 +176,22 @@ reference patch.
 task and seed identities before pooling slices. It reports paired wins,
 seed-level intervals, conditional family intervals, crossed bootstrap
 sensitivity and by-source differences. The local checks loaded the real
-panel and exercised paired aggregation on constructed outcomes. The new
-evaluator still needs a live worker qualification and policy run.
+panel and exercised paired aggregation on constructed outcomes.
+
+## Portable worker qualification
+
+The CPU-only portable verifier reproduced **196 of 200** witnesses in the
+first frozen panel. Two CodeChef and two Codeforces tasks failed that
+qualification. Before any policy evaluation, we removed those four
+parents and took the next four eligible reserves in the frozen hash order.
+All four reserves came from Codeforces. The revised panel contains **91
+CodeChef, 12 HackerRank and 97 Codeforces** tasks. The first panel and its
+qualification receipt remain archived.
+
+The evaluator reused the 196 successful qualifications after verifying
+the prior panel hash, the prior receipt, equality of the task and oracle
+records, and the portable worker identity. The four new cases passed on
+the same worker. The revised panel's 200-case receipt and terminal status
+were verified against versioned S3 checksums. The CPU instance and both
+temporary disks were deleted. The revised panel is available for policy
+evaluation, and no policy has run on it.

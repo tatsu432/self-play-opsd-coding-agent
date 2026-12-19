@@ -261,8 +261,10 @@ estimates, not evidence of equivalence. The dataset construction receipt and
 audit are preserved in private storage.
 
 The follow-up froze a 200-task repair panel before policy evaluation.
-It contains 93 CodeChef, 12 HackerRank and 95 Codeforces parents that
-passed executable mutation qualification and a source-overlap screen.
+It contains 91 CodeChef, 12 HackerRank and 97 Codeforces parents that
+passed executable mutation qualification, a source-overlap screen and
+portable worker checks. Four initial candidates failed the portable
+check, and four screened reserves replaced them before policy evaluation.
 Because the source problems are public, their availability during model
 pretraining remains unknown. The new panel contributes coverage for a
 future evaluation and supplies no policy outcomes in this draft.
