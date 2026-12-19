@@ -223,7 +223,9 @@ five norm-matched gate shuffles slightly improved fixed-edit likelihood over
 gating in the seed-2026 batch at 128 episodes. All five trailed gating
 at 384 episodes in each of two seeds. RLSD improved on the joint baseline
 and trailed gated OPSD in all three batches. The separate paired verifier
-replay reached its four-hour limit without a complete outcome. A live AWS CPU
+replay reached its four-hour limit without a complete outcome. The replay
+controller now saves completed verifier attempts for a checksum-verified
+resume from the same branch adapters. A live AWS CPU
 test verified versioned S3 uploads, instance
 termination and root disk deletion. The
 [AWS procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up)

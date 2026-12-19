@@ -453,3 +453,41 @@ def test_fixed_replay_summary_requires_matching_behavior_sequence(tmp_path, monk
     ungated = cell("UG", "other-behavior", 0.003)
     with pytest.raises(ValueError, match="behavior sequence"):
         summarize(*gated, *ungated)
+
+
+def test_verifier_progress_pins_snapshot_inputs_and_sampling_seed(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from replay_batch import load_verifier_progress
+
+    from selfplay_opsd.core import digest
+    from selfplay_opsd.storage import atomic_json, file_hash
+
+    frozen = {
+        "manifest": "snapshot",
+        "verification_seeds": {"a": 31, "b": 32},
+        "verifier_selection": {"variants": ["GG", "UG"]},
+    }
+    progress = {
+        "identity": digest(frozen),
+        "branches": {
+            "GG": {
+                "snapshot": "updated-adapter",
+                "attempts": {"a": {"task": "a", "family": "fa", "seed": 31, "success": True}},
+            },
+        },
+    }
+    path = tmp_path / "progress.json"
+    families = {"a": "fa", "b": "fb"}
+    atomic_json(path, progress)
+    recorded_hash = file_hash(path)
+    assert load_verifier_progress(path, recorded_hash, frozen, families) == progress
+    with pytest.raises(ValueError, match="different frozen inputs"):
+        load_verifier_progress(path, recorded_hash, frozen | {"manifest": "another"}, families)
+    progress["branches"]["GG"]["attempts"]["a"]["seed"] = 32
+    atomic_json(path, progress)
+    with pytest.raises(ValueError, match="checksum differs"):
+        load_verifier_progress(path, recorded_hash, frozen, families)
+    with pytest.raises(ValueError, match="different task, family, or seed"):
+        load_verifier_progress(path, file_hash(path), frozen, families)

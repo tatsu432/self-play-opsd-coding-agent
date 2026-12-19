@@ -1,4 +1,4 @@
-"""Replay a complete archived optimizer batch. No scheduling, training or generation."""
+"""Replay an archived optimizer batch and optionally evaluate frozen repair probes."""
 
 from __future__ import annotations
 
@@ -267,6 +267,26 @@ def gradients(study, batch, reference, *, core_only=False):
     )
 
 
+def load_verifier_progress(path: Path, checksum: str, frozen: dict, families: dict) -> dict:
+    if file_hash(path) != checksum:
+        raise ValueError("Verifier progress checksum differs")
+    progress = read_json(path)
+    selection = frozen["verifier_selection"]["variants"]
+    seeds = frozen["verification_seeds"]
+    if progress["identity"] != digest(frozen) or not progress["branches"].keys() <= set(selection):
+        raise ValueError("Verifier progress belongs to different frozen inputs")
+    for branch in progress["branches"].values():
+        for task, row in branch["attempts"].items():
+            if (
+                task not in seeds
+                or row["task"] != task
+                or row["family"] != families[task]
+                or row["seed"] != seeds[task]
+            ):
+                raise ValueError("Verifier partial result has a different task, family, or seed")
+    return progress
+
+
 def run(args):
     manifest = read_json(args.manifest)
     cfg, state, record, after, batch = verified_inputs(args.root, manifest)
@@ -370,7 +390,16 @@ def run(args):
             "batches": len(fixed[1]),
             "source_sha256": file_hash(Path(__file__).with_name("replay_fixed_batches.py")),
         }
+    progress_path = args.output / "verifier-progress.json"
+    progress: dict = {"identity": digest(frozen), "branches": {}}
+    if args.resume_verifier:
+        families = {task.task_id: oracle.provenance["family_id"] for task, oracle in paired}
+        progress = load_verifier_progress(
+            args.resume_verifier, args.resume_verifier_sha256, frozen, families
+        )
     atomic_json(args.output / "frozen.json", frozen)
+    if verifier_variants:
+        atomic_json(progress_path, progress)
     anchor = selected_states(study.policy, probe)
     baseline = mean(ce(study, probe))
     ref_base = mean(ce(study, refs))
@@ -378,18 +407,31 @@ def run(args):
     def verify(variant, fresh, proposer):
         if verifier_variants and (fresh or not proposer or variant not in verifier_variants):
             return []
-        verification_results = []
+        attempts: dict = {}
+        if verifier_variants:
+            current = study.policy.version()
+            branch = progress["branches"].setdefault(variant, {"snapshot": current, "attempts": {}})
+            if branch["snapshot"] != current:
+                raise ValueError("Resumed verifier branch did not reconstruct the same adapter")
+            attempts = branch["attempts"]
         for task, oracle in paired:
-            roll = study.repair_episode(task, oracle, seeds[task.task_id])
-            verification_results.append(
-                {
-                    "task": task.task_id,
-                    "family": oracle.provenance["family_id"],
-                    "verifier": roll.verifier_status,
-                    **roll.metrics(),
-                }
-            )
-        return verification_results
+            key = task.task_id
+            if key in attempts:
+                continue
+            roll = study.repair_episode(task, oracle, seeds[key])
+            if roll.task_id != key or roll.seed != seeds[key]:
+                raise ValueError("Verifier used a different task or sampling seed")
+            attempts[key] = {
+                "task": key,
+                "family": oracle.provenance["family_id"],
+                "seed": roll.seed,
+                "verifier": roll.verifier_status,
+                **roll.metrics(),
+            }
+            if verifier_variants:
+                atomic_json(progress_path, progress)
+                print(f"Verified {len(attempts)}/{len(paired)} attempts for {variant}", flush=True)
+        return [attempts[task.task_id] for task, _ in paired]
 
     def measure():
         return {
@@ -481,7 +523,15 @@ if __name__ == "__main__":
         ),
         help="Limit verifier rollouts to these restored-moment branches with the proposer",
     )
+    parser.add_argument(
+        "--resume-verifier", type=Path, help="Version-verified partial verifier result"
+    )
+    parser.add_argument("--resume-verifier-sha256", help="Pinned partial verifier result SHA-256")
     args = parser.parse_args()
+    if bool(args.resume_verifier) != bool(args.resume_verifier_sha256):
+        parser.error("Verifier progress requires its SHA-256")
+    if args.resume_verifier and not args.verifier_variants:
+        parser.error("Resuming verifier progress requires the original --verifier-variants")
     if args.verifier_variants and not args.verifier:
         parser.error("--verifier-variants requires --verifier")
     if args.core_only and any(

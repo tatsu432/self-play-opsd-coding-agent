@@ -37,7 +37,7 @@ finish() {
     if [[ -n $spool ]]; then
         # Read as the workload user so an output path cannot expose a host-only file.
         local name checksum payload
-        for name in frozen.json diagnostics.json; do
+        for name in frozen.json diagnostics.json verifier-progress.json; do
             local file="$launch_dir/output/$name"
             if [[ -f $file && ! -L $file ]]; then
                 payload="$spool/$name"

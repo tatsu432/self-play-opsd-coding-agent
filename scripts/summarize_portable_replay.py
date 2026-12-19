@@ -32,6 +32,10 @@ def verified_repairs(frozen: dict, selected: dict) -> dict | None:
         tasks = {row["task"]: row["family"] for row in rows}
         if tasks.keys() != expected_tasks or len(tasks) != len(rows):
             raise ValueError("Verifier outcomes do not cover the paired panel exactly once")
+        if any("seed" in row for row in rows) and any(
+            row.get("seed") != frozen["verification_seeds"][row["task"]] for row in rows
+        ):
+            raise ValueError("Verifier outcomes used a different frozen sampling seed")
         if families is not None and tasks != families:
             raise ValueError("Verifier task family identities changed between branches")
         families = tasks

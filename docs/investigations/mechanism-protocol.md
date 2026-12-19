@@ -185,7 +185,13 @@ For a bounded behavioral comparison, pass `--verifier --verifier-variants
 baseline GG UG` to evaluate the three restored-optimizer branches with
 the proposer. The 12-task frozen panel gives 36 paired attempts across
 these branches. Other branches retain their fixed-edit loss and KL
-measurements. The run receipt records the selection and paired seeds.
+measurements. The run receipt records the selection and paired seeds. The selected-branch controller writes
+an atomic progress receipt after each completed attempt. A time-bounded
+wrapper can publish it with the terminal status. Pass the version-verified
+receipt with `--resume-verifier` and `--resume-verifier-sha256` when
+continuing the same frozen run. Resume checks input identity, task family,
+sampling seed and each reconstructed branch's adapter before reusing
+completed attempts.
 The training reference is separate from the held-out probe. The measured
 KL is conditional on the frozen action contexts. It does not measure
 divergence on freely sampled histories. The GPU path still needs validation.

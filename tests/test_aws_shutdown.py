@@ -19,6 +19,7 @@ SUPERVISOR = Path(__file__).resolve().parents[1] / "scripts" / "aws_run_and_term
         ("none", "completed", 0),
         ("stage", "staging", 17),
         ("timeout", "workload", 124),
+        ("verifier-progress", "workload", 124),
         ("missing", "workload", 1),
         ("upload", "completed", 74),
     ],
@@ -59,6 +60,10 @@ if [[ "$key" == */status.json ]]; then cp "$body" "$RECEIPT"; fi
 if [[ "$FAILURE" == timeout ]]; then exit 124; fi
 if [[ "$FAILURE" == missing ]]; then exit 0; fi
 mkdir output
+if [[ "$FAILURE" == verifier-progress ]]; then
+    printf '{}\\n' > output/verifier-progress.json
+    exit 124
+fi
 printf '{}\\n' > output/frozen.json
 printf '{}\\n' > output/diagnostics.json
 """)
@@ -90,6 +95,9 @@ printf '{}\\n' > output/diagnostics.json
     assert events[-2:] == ["research/diagnostics/test/status.json", "-P now"]
     assert ("research/diagnostics/test/diagnostics.json" in events) == (
         failure in ("none", "upload")
+    )
+    assert ("research/diagnostics/test/verifier-progress.json" in events) == (
+        failure == "verifier-progress"
     )
     actual = json.loads(receipt.read_text())
     assert (actual["phase"], actual["exit_code"]) == (
