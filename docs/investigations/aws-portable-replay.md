@@ -97,9 +97,9 @@ absolute main effect of changing direction averaged over magnitudes
 was 0.000029–0.000182. The interaction was largest on seed 2027 at the
 later exposure. These are descriptive effects on a reused panel from two
 seeds. The evidence supports changes in the marginal direction and an
-exposure-dependent likelihood contrast. The planned shuffled controls
-are needed to isolate token placement, and the fixed probes cannot
-measure verified repair or sustained learning.
+exposure-dependent likelihood contrast. The shuffled controls below test token placement. The fixed probes
+measure edit likelihood on archived contexts. Verified repair and
+sustained learning require separate evaluations.
 
 The nominal gated L40S replay matched the historical H200 clipping
 decision in all four batches. The absolute difference in full update
@@ -156,3 +156,48 @@ An earlier startup failure shut itself down before running the model and
 adds about $0.08 in GPU compute. CPU staging, storage and network are
 separate. The three versioned results passed SHA-256 verification. No
 project instance or temporary volume remained during reconciliation.
+
+## Extended controls at 384 episodes
+
+Both later B snapshots completed the full shuffled-gating, RLSD and
+reward-stratum replay. They reuse the 32 fixed edit probes. With restored
+moments and the proposer, all five norm-matched shuffles trailed gating
+at 384 episodes in each seed. This reverses the likelihood ordering in
+the seed-2026 batch at 128 episodes. No new shuffle result is available
+for seed 2027 at 128 episodes.
+
+| B snapshot | Archived attempts | Gated minus shuffled range | Shuffled marginal distance | RLSD minus joint baseline | RLSD minus gated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2026 at 128 | 32 | −14.56 to −11.90 | 28.8–29.4% | +425.26 | −71.80 |
+| 2026 at 384 | 28 | +14.76 to +25.13 | 37.7–38.7% | +74.95 | −298.32 |
+| 2027 at 384 | 32 | +69.94 to +75.94 | 36.0–37.4% | +127.13 | −143.30 |
+
+Likelihood differences are in millionths of a nat per edit token.
+Marginal distance is relative to the gated auxiliary displacement. The
+five shuffles share an optimizer batch within each row. Their range
+describes sensitivity to the five permutations.
+
+Omitting the all-successful groups reduced fixed-probe gain by 0.000166
+and 0.000130 nats per token in the later batches for seeds 2026 and 2027,
+respectively. Omitting the two all-failed groups in seed 2026 reduced
+gain by 0.000109. Seed 2027 had no all-failed group. Seven of eight
+attempts in the seed-2026 all-failed stratum had invalid calls, and
+seven had truncated thinking. These are properties of the archived
+training attempts. The omission outcomes measure edit likelihood.
+
+The two later runs passed checksum and exact S3 version verification.
+The separate seed-2027 verifier run at 128 episodes reached its four-hour
+workload timeout and uploaded a versioned terminal receipt with exit 124.
+The run yielded no complete paired verifier outcome. The earlier
+bootstrap attempts for these three jobs stopped before model execution
+on a staged source-commit check. They retained failure receipts, and
+the corrected runs used the intended code pin.
+
+From the corrected launches through closure of their Spot requests,
+the allocations were 8,447 and 8,610 seconds for the later replays, and
+14,952 seconds for the timed-out verifier job. At the observed Spot
+price of $2.2398 per hour, their estimated total GPU cost was $19.91
+before credits. Request closure can lag instance termination. This
+estimate excludes the three brief bootstrap attempts and separate CPU,
+storage and transfer charges. The GPU instances and their temporary
+disks were absent at reconciliation.

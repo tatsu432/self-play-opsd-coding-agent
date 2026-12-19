@@ -218,10 +218,12 @@ policy evaluation. The APPS Kattis sample yielded no qualified cases.
 The portable evaluator and paired analysis support bounded slices under
 the Original inference budget.
 
-The first [full-control replay](docs/investigations/aws-portable-replay.md#shuffled-gating-and-rlsd-at-128-episodes)
-found small fixed-probe likelihood gains from all five norm-matched gate
-shuffles relative to the original gate in one archived batch. RLSD improved
-on the joint baseline and trailed gated OPSD in that batch. A live AWS CPU
+In the [full-control replays](docs/investigations/aws-portable-replay.md#extended-controls-at-384-episodes),
+five norm-matched gate shuffles slightly improved fixed-edit likelihood over
+gating in the seed-2026 batch at 128 episodes. All five trailed gating
+at 384 episodes in each of two seeds. RLSD improved on the joint baseline
+and trailed gated OPSD in all three batches. The separate paired verifier
+replay reached its four-hour limit without a complete outcome. A live AWS CPU
 test verified versioned S3 uploads, instance
 termination and root disk deletion. The
 [AWS procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up)
