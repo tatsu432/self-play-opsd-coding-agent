@@ -56,7 +56,25 @@ def panel_cases(path: Path, checksum: str) -> list[tuple[TaskSpec, PdbOracle]]:
 
 def qualify(args, worker, cases):
     checks = {}
+    unchanged = {}
+    prior_passes = {}
+    if args.prior_panel:
+        if file_hash(args.prior_qualification) != args.prior_qualification_sha256:
+            raise ValueError("The earlier qualification receipt is not pinned")
+        prior = read_json(args.prior_qualification)
+        earlier = panel_cases(args.prior_panel, args.prior_panel_sha256)
+        if (
+            prior["panel_sha256"] != args.prior_panel_sha256
+            or prior["worker"] != worker.identity()
+            or prior["passes"].keys() != {task.task_id for task, _ in earlier}
+        ):
+            raise ValueError("Earlier panel qualification uses different inputs or worker")
+        unchanged = {task.task_id: (task, oracle) for task, oracle in earlier}
+        prior_passes = prior["passes"]
     for task, oracle in cases:
+        if prior_passes.get(task.task_id) is True and unchanged.get(task.task_id) == (task, oracle):
+            checks[task.task_id] = True
+            continue
         reference = verify_pdb(worker, oracle.correct_source, task, oracle)
         mutant = verify_pdb(worker, task.initial_source, task, oracle)
         public = len(oracle.public_cases)
@@ -187,6 +205,10 @@ def main() -> None:
     for name in ("root", "manifest", "qualification", "device-evidence"):
         parser.add_argument(f"--{name}", type=Path)
     parser.add_argument("--qualification-sha256")
+    parser.add_argument("--prior-panel", type=Path)
+    parser.add_argument("--prior-panel-sha256")
+    parser.add_argument("--prior-qualification", type=Path)
+    parser.add_argument("--prior-qualification-sha256")
     parser.add_argument("--device-evidence-sha256")
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--count", type=int, default=200)
@@ -196,6 +218,16 @@ def main() -> None:
         (args.root, args.manifest, args.qualification, args.qualification_sha256)
     ):
         parser.error("Evaluation requires a snapshot and pinned portable qualification")
+    prior = (
+        args.prior_panel,
+        args.prior_panel_sha256,
+        args.prior_qualification,
+        args.prior_qualification_sha256,
+    )
+    if any(prior) and (not args.qualify or not all(prior)):
+        parser.error(
+            "Reusing qualifications requires the earlier panel and receipt with their SHA-256 digests"
+        )
     if args.start < 0 or args.count < 1:
         parser.error("Select a nonempty panel slice")
     os.umask(0o077)
