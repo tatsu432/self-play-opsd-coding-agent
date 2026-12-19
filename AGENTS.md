@@ -14,6 +14,9 @@ The [portable replay](docs/investigations/aws-portable-replay.md) compares
 norm-matched gated and ungated updates across all four B snapshots. The
 core-only study is complete. Preserve each snapshot's diagnostic identity,
 the S3 versions and private receipts. Never duplicate these four replays.
+The complete B seed-2026 replay at 128 episodes also finished. Its five
+norm-matched shuffles slightly improved fixed-edit likelihood relative to
+gating. Preserve the three verified S3 receipts and do not duplicate it.
 
 Use unattended termination for new AWS runs. Prepare inputs before provisioning, set a staging deadline and work deadline, persist results to S3, and terminate automatically. See the [AWS follow-up procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up).
 

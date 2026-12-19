@@ -228,6 +228,15 @@ reports the magnitude and optimizer controls and their limitations.
 
 ![Matched gradient strength leaves larger marginal than full update differences. The edit-likelihood contrast changes sign by exposure.](../figures/portable-replay.png)
 
+In the first replay with extended controls, all five norm-matched gate
+shuffles slightly exceeded the original gate on fixed-edit likelihood.
+The advantage ranged from 0.00001190 to 0.00001456 nats per token. RLSD
+improved on the joint baseline, with a smaller gain than gated OPSD.
+The five permutations used the same archived batch from seed 2026 at
+128 episodes. This experiment leaves open whether the differences affect
+verified repairs or hold across training batches.
+[Extended replay results](../investigations/aws-portable-replay.md#shuffled-gating-and-rlsd-at-128-episodes)
+
 ## Generalization limits
 
 Qualification and a prior-family audit yielded 24 fresh single-bug tasks and

@@ -118,3 +118,34 @@ billing and minor CPU, disk and network charges are separate.
 
 To reproduce the figure, pass the four-snapshot summary to
 `PYTHONPATH=src python scripts/plot_portable_replay.py SUMMARY OUTPUT`.
+
+## Shuffled gating and RLSD at 128 episodes
+
+The complete follow-up replay used the same B seed-2026 checkpoint, eight
+archived groups of four attempts and 32 fixed edit probes. With the proposer
+and restored AdamW moments, all five norm-matched shuffles had slightly
+higher edit-likelihood gain than the original gate. The gap ranged from
+0.00001190 to 0.00001456 nats per token. Shuffling changed the marginal
+optimizer displacement by 28.8–29.4% relative to the gated marginal norm.
+The comparable norm-matched ungated difference was 29.1%. These five
+permutations share one training batch and provide descriptive evidence.
+
+| Intervention | Edit cross-entropy reduction, nats per token |
+| --- | ---: |
+| Joint RL and proposer baseline | 0.00202477 |
+| RLSD with proposer | 0.00245003 |
+| Gated OPSD with proposer | 0.00252183 |
+| Norm-matched ungated OPSD with proposer | 0.00253621 |
+
+Removing the gated contribution from the one all-failed group reduced the
+fixed-probe gain by 0.00005431 nats per token. Removing it from the two
+all-successful groups reduced the gain by 0.00009736. The batch had no
+two-success groups. These omissions change the shared optimizer input and
+measure probe likelihood. They do not count new verified repairs.
+
+The run completed in 8,391 seconds inside the supervisor. The Spot compute
+estimate from launch through the terminal receipt is $5.34 before credits.
+An earlier startup failure shut itself down before running the model and
+adds about $0.08 in GPU compute. CPU staging, storage and network are
+separate. The three versioned results passed SHA-256 verification. No
+project instance or temporary volume remained during reconciliation.

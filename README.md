@@ -211,8 +211,11 @@ near-duplicates. It froze 200 distinct parents for future evaluation, with
 yielded none because of fixture and reference limitations. No policy has
 been evaluated on the frozen panel.
 
-The next archived replay adds shuffled gating, RLSD and reward-stratum
-controls. A live AWS CPU test verified versioned S3 uploads, instance
+The first [full-control replay](docs/investigations/aws-portable-replay.md#shuffled-gating-and-rlsd-at-128-episodes)
+found small fixed-probe likelihood gains from all five norm-matched gate
+shuffles relative to the original gate in one archived batch. RLSD improved
+on the joint baseline and trailed gated OPSD in that batch. A live AWS CPU
+test verified versioned S3 uploads, instance
 termination and root disk deletion. The
 [AWS procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up)
 documents bounded staging and compute, automatic shutdown and session reuse.
