@@ -130,6 +130,13 @@ optimizer displacement by 28.8–29.4% relative to the gated marginal norm.
 The comparable norm-matched ungated difference was 29.1%. These five
 permutations share one training batch and provide descriptive evidence.
 
+![Marginal displacement and edit-likelihood differences between gating and its norm-matched controls](../figures/portable-shuffle-controls.png)
+
+Regenerate this figure with `scripts/plot_portable_replay.py SUMMARY OUTPUT
+--shuffles`. Each point compares a norm-matched intervention with the
+gated update on the same batch. The vertical spacing separates the five
+permutations for readability.
+
 | Intervention | Edit cross-entropy reduction, nats per token |
 | --- | ---: |
 | Joint RL and proposer baseline | 0.00202477 |
