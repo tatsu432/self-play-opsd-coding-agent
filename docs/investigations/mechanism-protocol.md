@@ -185,21 +185,20 @@ For a bounded behavioral comparison, pass `--verifier --verifier-variants
 baseline GG UG` to evaluate the three restored-optimizer branches with
 the proposer. The 12-task frozen panel gives 36 paired attempts across
 these branches. Other branches retain their fixed-edit loss and KL
-measurements. The run receipt records the selection and paired seeds. The selected-branch controller writes
-an atomic progress receipt after each completed attempt. A time-bounded
+measurements. The run receipt records the selection and paired seeds.
+The selected-branch controller writes an atomic progress receipt after
+each completed attempt. A time-bounded
 wrapper can publish it with the terminal status. Pass the version-verified
 receipt with `--resume-verifier` and `--resume-verifier-sha256` when
 continuing the same frozen run. Resume checks input identity, task family,
 sampling seed and each reconstructed branch's adapter before reusing
 completed attempts.
 The training reference is separate from the held-out probe. The measured
-KL is conditional on the frozen action contexts. It does not measure
-divergence on freely sampled histories. The GPU path still needs validation.
-Neither long continuations nor online trials have been selected. A larger
-panel needs new sources. The 27 original single-bug candidates yielded
-only 24 accepted development tasks, which cannot fill a fresh 200-task panel.
-The [source screen](independent-panel-sources.md) identifies 415 preliminary
-TACO rows outside Codeforces. They await family audit and executable qualification.
+KL is conditional on the frozen action contexts. The portable optimizer
+replays measured that conditional KL. The paired verifier replay is
+separate. For endpoint evaluation, the [independent panel](independent-panel-sources.md)
+contains 200 family-disjoint tasks that passed the portable checker.
+Policy evaluation on that panel remains pending.
 
 ### Portable exploratory replay
 
@@ -220,11 +219,12 @@ behavioral panel and its inference cost. The core run leaves that unset.
 
 ### Bounded AWS follow-up
 
-The next archived-batch run uses the B seed-2026 snapshot at 128 episodes.
-It adds five norm-matched gate shuffles, RLSD and the reward-stratum
-contrasts to the same pinned probe comparison. Use the full controller
-without `--core-only` and keep the verifier rollout option disabled for
-this cost probe. Qualify the first run before scaling to other snapshots.
+The full replay adds five norm-matched gate shuffles, RLSD and the
+reward-stratum contrasts to the same pinned probe comparison. The
+[completed controls](aws-portable-replay.md#extended-controls-at-384-episodes)
+cover three B snapshots, with the verifier rollout option disabled.
+Run the paired verifier probes under a separate workload deadline that
+allows time to publish completed attempts.
 
 Future GPU runs start from EC2 user data with independent deadlines for
 staging and computation. Use `scripts/aws_run_and_terminate.sh`, set
