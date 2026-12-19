@@ -123,7 +123,11 @@ state. A later allocation can use `--resume-fixed` and
 Use the same frozen plan and runtime for each segment and verify the saved
 checkpoint in durable storage before retiring the allocation. A CPU test
 reproduced an uninterrupted continuation after checkpoint restore. The
-fixed-data path has yet to run on a model checkpoint.
+fixed-data path has yet to run on a model checkpoint. Use
+`scripts/summarize_fixed_replay.py --gated RESULT_DIR PLAN --ungated RESULT_DIR PLAN`
+to compare the paired arms. It checks that both used the same archive
+sequence and runtime, and reports edit likelihood, KL, and policy-ratio
+coverage at the measured boundaries.
 
 `scripts/archive_replay_checkpoint.sh` verifies the segment checkpoint
 marker and payloads before a conditional S3 upload. The run role needs

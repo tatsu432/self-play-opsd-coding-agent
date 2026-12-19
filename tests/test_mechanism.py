@@ -388,3 +388,68 @@ def test_full_replay_gradients_share_scores_and_keep_saturated_rlsd_zero(monkeyp
     assert torch.count_nonzero(saturated_rlsd[0]) == 0
     for original, saturated in zip(shuffles, saturated_shuffles, strict=True):
         torch.testing.assert_close(original[0], saturated[0])
+
+
+def test_fixed_replay_summary_requires_matching_behavior_sequence(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from summarize_fixed_replay import summarize
+
+    from selfplay_opsd.core import digest
+    from selfplay_opsd.storage import atomic_json, file_hash
+
+    def cell(arm, denominator, gain):
+        directory = tmp_path / arm
+        directory.mkdir(exist_ok=True)
+        plan = directory / "plan.json"
+        atomic_json(
+            plan,
+            {"anchor": "anchor", "arm": arm, "batches": [{"iteration": i} for i in range(1, 5)]},
+        )
+        frozen = {
+            "manifest": "anchor",
+            "runtime": {"device": "L40S"},
+            "fixed_data": {"arm": arm, "batches": 4, "plan_sha256": file_hash(plan)},
+        }
+        atomic_json(directory / "frozen.json", frozen)
+        atomic_json(
+            directory / "diagnostics.json",
+            {
+                "identity": digest(frozen),
+                "arm": arm,
+                "completed_batches": 4,
+                "batches": [
+                    {
+                        "cursor": i,
+                        "policy_denominator": denominator,
+                        "archived_attempts": 4,
+                        "active_student_ratio_count": 6,
+                        "support_exits": 1,
+                        "clipped_ratio_count": 2,
+                        "step": {"optimizer_step": True},
+                    }
+                    for i in range(1, 5)
+                ],
+                "milestones": {
+                    key: {
+                        "utility": value,
+                        "reference_utility": 0.0,
+                        "edit_forward_kl": 0.0,
+                        "verified_rollouts": [],
+                    }
+                    for key, value in {"0": 0.0, "4": gain}.items()
+                },
+            },
+        )
+        return directory, plan
+
+    gated = cell("GG", "behavior", 0.002)
+    ungated = cell("UG", "behavior", 0.003)
+    report = summarize(*gated, *ungated)
+    assert report["archived_attempts"] == 16
+    assert report["arms"]["GG"]["support_exit_fraction"] == pytest.approx(1 / 6)
+    assert report["milestones"]["4"]["gated_minus_ungated_ce_gain"] == pytest.approx(-0.001)
+    ungated = cell("UG", "other-behavior", 0.003)
+    with pytest.raises(ValueError, match="behavior sequence"):
+        summarize(*gated, *ungated)

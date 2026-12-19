@@ -227,5 +227,8 @@ termination and root disk deletion. The
 [AWS procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up)
 documents bounded staging and compute, automatic shutdown and session reuse.
 The same protocol records verified four- and sixteen-batch archive windows
-and a continuation path with a CPU-tested checkpoint restart. The model
-continuations remain unevaluated.
+and a continuation path with a CPU-tested checkpoint restart. The
+[continuation analyzer](scripts/summarize_fixed_replay.py) checks that both
+arms used the same archived behavior sequence before comparing edit
+likelihood and policy-ratio coverage. The model continuations remain
+unevaluated.
