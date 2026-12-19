@@ -123,7 +123,9 @@ def test_checkpoint_archive_carries_verified_committed_batch(tmp_path):
     metadata.write_text(json.dumps({"batch": {"path": batch.name, "sha256": sha(batch)}}))
     marker = checkpoint / "complete.json"
     marker.write_text(json.dumps({"files": {metadata.name: sha(metadata), state.name: sha(state)}}))
-    receipt = tmp_path / "receipt.json"
+    archive_dir = tmp_path / "work"
+    archive_dir.mkdir()
+    receipt = archive_dir / "receipt.json"
     captured = tmp_path / "uploaded.tar"
 
     for name, source in {
@@ -151,18 +153,18 @@ fi
     args = [
         "bash",
         str(SUPERVISOR.with_name("archive_replay_checkpoint.sh")),
-        str(checkpoint),
+        str(checkpoint.relative_to(tmp_path)),
         sha(marker),
         "test-bucket",
         "research/diagnostics/qualification",
-        str(receipt),
-        str(batch),
+        str(receipt.relative_to(tmp_path)),
+        str(batch.relative_to(tmp_path)),
     ]
     env = os.environ | {
         "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
         "CAPTURED": str(captured),
     }
-    subprocess.run(args, env=env, timeout=10, check=True)
+    subprocess.run(args, cwd=tmp_path, env=env, timeout=10, check=True)
     assert json.loads(receipt.read_text())["batch"] == {"path": batch.name, "sha256": sha(batch)}
     with tarfile.open(captured) as archive:
         assert archive.getnames() == [marker.name, metadata.name, state.name, batch.name]
@@ -172,7 +174,7 @@ fi
     receipt.unlink()
     captured.unlink()
     batch.write_text('{"tampered":true}')
-    failed = subprocess.run(args, env=env, timeout=10, capture_output=True, text=True)
+    failed = subprocess.run(args, cwd=tmp_path, env=env, timeout=10, capture_output=True, text=True)
     assert failed.returncode
     assert "Committed trajectory checksum differs" in failed.stderr
     assert not captured.exists()

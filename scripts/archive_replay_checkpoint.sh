@@ -39,7 +39,9 @@ for name in metadata.json state.pt; do
     fi
 done
 
-spool=$(mktemp -d "$(dirname "$receipt")/.checkpoint-upload.XXXXXX")
+# tar resolves each relative -C from the directory selected by the previous -C.
+receipt_dir=$(cd "$(dirname "$receipt")" && pwd -P)
+spool=$(mktemp -d "$receipt_dir/.checkpoint-upload.XXXXXX")
 trap 'rm -r -- "$spool"' EXIT
 batch_sha=""
 batch_name=""

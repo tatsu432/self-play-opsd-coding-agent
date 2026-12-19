@@ -157,8 +157,12 @@ for L40S. It restores a verified early B checkpoint, collects a new
 four-attempt on-policy group, and commits its optimizer state and batch.
 It compares the next joint update with a second execution restored from
 that checkpoint. The receipt matches the sampled batch and behavior
-probabilities, adapter fingerprint and optimizer metrics. A live pass
-and a durable checkpoint-transfer check precede selected online training.
+probabilities, adapter fingerprint and optimizer metrics. The first L40S
+run reproduced a four-attempt group and the ensuing adapter and optimizer
+metrics exactly after reloading the preceding checkpoint. Its archive
+command failed before a durable receipt was created. A regression test
+reproduced the relative path failure in tar and passes with an absolute
+staging path. The durable checkpoint-transfer check remains open.
 The optional `--objective UG` uses both auxiliary gradients on the
 same newly sampled optimizer batch. It scales the ungated gradient to
 the gated norm before adding the shared RL and proposer gradients and

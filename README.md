@@ -240,5 +240,8 @@ archive also carries the checksummed rollout batch required for resume.
 After four fixed-data updates on 96 archived attempts, gated improved
 fixed-edit likelihood by 0.000316 nats per token more than matched
 ungated. The model checkpoints were archived in S3. This fixed-data
-comparison measured likelihood on archived contexts.
+comparison measured likelihood on archived contexts. The first live
+on-policy qualification reproduced the next group and optimizer update
+after reloading its checkpoint. The S3 archive step failed and the
+path fix passed a local regression test. Durable transfer is pending.
 [Paired verifier and continuation results](docs/investigations/aws-portable-replay.md#paired-verifier-and-four-batch-continuations)
