@@ -39,7 +39,14 @@ from selfplay_opsd.task22 import Task22Study
 from selfplay_opsd.task25 import REFERENCE_TOKENS, RUNTIME_KEYS, arm_for, config_class
 
 
-def verified_inputs(root: Path, manifest: dict):
+def restored_path(root: Path, name: str) -> Path:
+    path = (root / name).resolve(strict=True)
+    if not path.is_relative_to(root.resolve()):
+        raise ValueError("Source outside restoration root")
+    return path
+
+
+def verified_snapshot(root: Path, manifest: dict):
     info = manifest["identity"]
     expected = info["checkpoint_identity"]
     method = manifest["method"]
@@ -53,13 +60,7 @@ def verified_inputs(root: Path, manifest: dict):
     ):
         raise ValueError("Unrecognized snapshot")
 
-    def local(name):
-        p = (root / name).resolve(strict=True)
-        if not p.is_relative_to(root.resolve()):
-            raise ValueError("Source outside restoration root")
-        return p
-
-    control = local(manifest["control"])
+    control = restored_path(root, manifest["control"])
     cfg = config_class(method, expected["study"]).read(control)
     if (
         file_hash(control) != info["control_sha256"]
@@ -71,7 +72,7 @@ def verified_inputs(root: Path, manifest: dict):
         raise ValueError("Wrong control")
     folder = manifest.get("history", f"runs/{expected['study']}/{method}-seed{seed}")
     i = info["iteration"]
-    cp = local(f"{folder}/checkpoints/{i:06d}")
+    cp = restored_path(root, f"{folder}/checkpoints/{i:06d}")
     if (
         file_hash(cp / "complete.json") != info["checkpoint_sha256"]
         or not {"state.pt", "metadata.json"} <= read_json(cp / "complete.json")["files"].keys()
@@ -85,11 +86,17 @@ def verified_inputs(root: Path, manifest: dict):
         or not state["policy"]["optimizer"]["state"]
     ):
         raise ValueError("Incompatible historical state")
-    successor = local(f"{folder}/iterations/{i + 1:06d}.json")
+    return cfg, state, record, folder
+
+
+def verified_inputs(root: Path, manifest: dict):
+    cfg, state, record, folder = verified_snapshot(root, manifest)
+    i, expected = record["iteration"], record["identity"]
+    successor = restored_path(root, f"{folder}/iterations/{i + 1:06d}.json")
     after = read_json(successor)
     if after["iteration"] != i + 1 or after["identity"] != expected:
         raise ValueError("Wrong successor")
-    target = local(f"{folder}/batches/{i + 1:06d}.json")
+    target = restored_path(root, f"{folder}/batches/{i + 1:06d}.json")
     if after["batch"]["path"] != target.name or file_hash(target) != after["batch"]["sha256"]:
         raise ValueError("Unverified batch")
     batch = read_json(target)

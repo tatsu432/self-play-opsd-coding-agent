@@ -209,7 +209,8 @@ qualified 275 repair tasks from TACO and CodeContests before screening
 near-duplicates. It froze 200 distinct parents for future evaluation, with
 93 CodeChef, 12 HackerRank and 95 Codeforces problems. The APPS Kattis sample
 yielded none because of fixture and reference limitations. No policy has
-been evaluated on the frozen panel.
+been evaluated on the frozen panel. The portable evaluator and paired
+analysis support bounded slices under the Original inference budget.
 
 The first [full-control replay](docs/investigations/aws-portable-replay.md#shuffled-gating-and-rlsd-at-128-episodes)
 found small fixed-probe likelihood gains from all five norm-matched gate

@@ -162,3 +162,19 @@ historical PDB repository, prior audited cohort and a new output
 directory. A clean rebuild reproduced the audit, panel and receipt
 byte for byte. Keep reference programs, exact fixtures and the panel
 manifest private. Report results by source as well as in aggregate.
+
+The portable evaluator first uses `scripts/evaluate_independent_panel.py
+--qualify` to reproduce all 200 mutation witnesses on the execution
+worker. GPU evaluation requires the frozen panel and that worker's pinned
+qualification receipt. It uses the Original inference budget and common
+task seeds, and can partition the fixed order into bounded evaluation
+slices. Attempt counts retain timeouts and failed repairs. Logs record
+invalid calls, termination, generated tokens and changes outside the
+reference patch.
+
+`scripts/summarize_independent_panel.py` checks full coverage and paired
+task and seed identities before pooling slices. It reports paired wins,
+seed-level intervals, conditional family intervals, crossed bootstrap
+sensitivity and by-source differences. The local checks loaded the real
+panel and exercised paired aggregation on constructed outcomes. The new
+evaluator still needs a live worker qualification and policy run.
