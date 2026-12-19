@@ -123,6 +123,21 @@ panels remain development-only. Report seed intervals, conditional family
 resampling, crossed sensitivity and efficiency by episodes, tokens, updates
 and GPU-hours. No confirmatory study or workshop result is implied here.
 
+`scripts/qualify_portable_training.py` prepares the training-resume gate
+for L40S. It restores a verified early B checkpoint, collects a new
+four-attempt on-policy group, and commits its optimizer state and batch.
+It compares the next joint update with a second execution restored from
+that checkpoint. The receipt matches the sampled batch and behavior
+probabilities, adapter fingerprint and optimizer metrics. A live pass
+and a durable checkpoint-transfer check precede selected online training.
+The optional `--objective UG` uses both auxiliary gradients on the
+same newly sampled optimizer batch. It scales the ungated gradient to
+the gated norm before adding the shared RL and proposer gradients and
+clipping. The controller records both raw norms and the applied
+coefficient. When matching is undefined, it records the condition and
+the step uses the RL and proposer gradients. A CPU test verified the
+match across two groups with different auxiliary directions.
+
 ## Execution boundary
 
 The controller is `scripts/replay_batch.py`. Use --root for restored files,

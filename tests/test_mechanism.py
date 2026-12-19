@@ -141,6 +141,41 @@ def test_fixed_data_segment_restores_optimizer_and_cursor(tmp_path, monkeypatch)
         )
 
 
+def test_portable_training_matches_the_complete_auxiliary_norm(monkeypatch):
+    from types import SimpleNamespace
+
+    from selfplay_opsd.portable_study import MatchedUngatedStudy
+    from selfplay_opsd.task19_train import norm
+    from selfplay_opsd.task21 import Task21Study
+
+    study = MatchedUngatedStudy.__new__(MatchedUngatedStudy)
+    study.arm, study.mode = "B", "shared"
+    study.cfg = SimpleNamespace(sd_scale=NOMINAL, proposer_scale=PROPOSER)
+    study.zeros = lambda: vector(0, 0)
+    batches = {"left": [0], "right": [1]}
+    gated_gradients = (vector(1, 0), vector(0, 3))
+    ungated_gradients = (vector(0, 2), vector(4, 0))
+    monkeypatch.setattr(Task21Study, "rollouts", lambda *_args, **_kw: (batches, 0.0))
+
+    def gradient(_study, group, *, gated: bool, use_sd: bool):
+        assert use_sd
+        signals = {"ratio": [0.9 if gated else 2.0], "clipped": 0, "rl_loss": 0.2}
+        rl = vector(1, 2) if gated else vector(9, 9)
+        auxiliary = gated_gradients if gated else ungated_gradients
+        return rl, auxiliary[group[0]], signals
+
+    monkeypatch.setattr(Task21Study, "student_gradient", gradient)
+    study.rollouts({}, distill=True)
+    coefficient, proposer = study.loss_scales()
+    rl, u, signals = study.student_gradient(batches["left"], gated=True, use_sd=True)
+    assert torch.equal(rl[0], vector(1, 2)[0]) and signals["ratio"] == [0.9]
+    assert torch.equal(u[0], ungated_gradients[0][0])
+    assert coefficient * norm(plus(*ungated_gradients)) == pytest.approx(
+        NOMINAL * norm(plus(*gated_gradients))
+    )
+    assert proposer == PROPOSER
+
+
 def test_factorial():
     from selfplay_opsd.mechanism import decompose, factorial, shuffled_signal
     from selfplay_opsd.task19_train import norm
