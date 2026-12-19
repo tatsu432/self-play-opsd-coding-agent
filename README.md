@@ -33,6 +33,11 @@ The [final project report](docs/report/tasks25-28-workshop-draft.md) describes m
   to that feedback. We test ungated and gated OPSD using the correct repair as
   privileged teacher context. [OPSD](https://arxiv.org/abs/2601.18734) ·
   [SDAR](https://arxiv.org/abs/2605.15155)
+- Prior agent studies use matched-concentration shuffled credit and analyze
+  conflict between RL and distillation gradients. Our archived-batch replay
+  measures the combined update after shared clipping and AdamW.
+  [Coverage, Not Targeting](https://arxiv.org/abs/2609.02417) ·
+  [CORD](https://arxiv.org/abs/2610.29965)
 
 These are influences on our experiments. The results below are from our own
 adapted repair setting.

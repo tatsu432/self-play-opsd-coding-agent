@@ -47,6 +47,14 @@ combines verifier rewards and self-distillation with a contrastive teacher.
 These ingredients are prior work. The present contribution is their controlled
 comparison in this repair setting, including attenuation and realized utility.
 
+Zhou et al. use shuffled per-turn credit at matched concentration to test
+targeting on multi-turn agent tasks. Yu et al. study conflict between RL and
+distillation gradients before the optimizer acts. Our replay shuffles token
+gates within turns, matches auxiliary gradient norms and measures changes
+after joint clipping and AdamW with a shared student and proposer adapter.
+[Coverage, Not Targeting](https://arxiv.org/abs/2609.02417) ·
+[CORD](https://arxiv.org/abs/2610.29965)
+
 ## Setup and historical observations
 
 Qwen3.5-4B uses a shared rank-32 FP32 LoRA adapter for student and proposer.

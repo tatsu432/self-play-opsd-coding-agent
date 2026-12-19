@@ -22,6 +22,19 @@ interventions. A diagnostic result cannot establish a policy advantage.
 The proposed contribution is a controlled test in shared-adapter repair.
 Claims of priority would require a further literature review.
 
+### Related work update · 18 December 2026
+
+| Work | Control or mechanism | Relationship to this study |
+|---|---|---|
+| [Coverage, Not Targeting](https://arxiv.org/abs/2609.02417) | Compares progress-turn targeting, matched-concentration shuffled credit and uniform credit with shared rollouts. | Establishes precedent for randomized credit-placement controls. The repair replay permutes token gates within turns, matches the resulting batch gradient norm and measures the marginal AdamW displacement. |
+| [CORD](https://arxiv.org/abs/2610.29965) | Projects conflicting RL and distillation gradients before the optimizer transformation. | Establishes precedent for analyzing their directional interaction at optimizer-batch scale. The repair protocol measures what remains after clipping, AdamW moments and the shared proposer gradient. |
+| [StepOPSD](https://arxiv.org/abs/2605.27140) | Shapes GRPO advantages from hindsight-conditioned token scores under a per-step credit budget. | Prior work on controlling the strength of token credit within interaction steps. The replay uses detached gates in an additive auxiliary gradient and matches its full-batch norm. |
+| [ADRS](https://arxiv.org/abs/2608.03223) | Gates privileged teacher scores by their association with verifier returns before incorporating them into RL credit. | The return-conditioned teacher provides a related treatment of reward sparsity. The archived repair batches let us measure the additive gradient's contribution across reward-saturation strata. |
+
+The contribution concerns the paired optimizer analysis and repair
+evidence. Shuffled credit controls and analyses of gradient conflict
+already appear in prior work.
+
 ## E and F
 
 Start with B seeds 2026 and 2027 at 128 and 384 attempted episodes, one
