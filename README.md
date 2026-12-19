@@ -230,5 +230,6 @@ The same protocol records verified four- and sixteen-batch archive windows
 and a continuation path with a CPU-tested checkpoint restart. The
 [continuation analyzer](scripts/summarize_fixed_replay.py) checks that both
 arms used the same archived behavior sequence before comparing edit
-likelihood and policy-ratio coverage. The model continuations remain
-unevaluated.
+likelihood and policy-ratio coverage. A portable on-policy checkpoint
+archive also carries the checksummed rollout batch required for resume.
+The model continuations remain unevaluated.

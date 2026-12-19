@@ -3,8 +3,8 @@
 set -euo pipefail
 umask 077
 
-if [[ $# != 5 ]]; then
-    echo "usage: $0 CHECKPOINT_DIR MARKER_SHA256 BUCKET RUN_PREFIX RECEIPT" >&2
+if [[ $# != 5 && $# != 6 ]]; then
+    echo "usage: $0 CHECKPOINT_DIR MARKER_SHA256 BUCKET RUN_PREFIX RECEIPT [COMMITTED_BATCH]" >&2
     exit 2
 fi
 checkpoint=$1
@@ -12,6 +12,7 @@ marker_sha=$2
 bucket=$3
 prefix=$4
 receipt=$5
+batch=${6:-}
 [[ $marker_sha =~ ^[a-f0-9]{64}$ && $prefix =~ ^research/diagnostics/[a-zA-Z0-9_-]+$ ]]
 [[ -d $checkpoint && ! -L $checkpoint && ! -e $receipt ]]
 
@@ -40,8 +41,21 @@ done
 
 spool=$(mktemp -d "$(dirname "$receipt")/.checkpoint-upload.XXXXXX")
 trap 'rm -r -- "$spool"' EXIT
-tar --format=ustar -cf "$spool/checkpoint.tar" -C "$checkpoint" \
-    complete.json metadata.json state.pt
+batch_sha=""
+batch_name=""
+members=(complete.json metadata.json state.pt)
+if [[ -n $batch ]]; then
+    batch_name=$(jq -er '.batch.path | select(test("^[0-9]+[.]json$"))' "$checkpoint/metadata.json")
+    batch_sha=$(jq -er '.batch.sha256 | select(test("^[a-f0-9]{64}$"))' "$checkpoint/metadata.json")
+    [[ -f $batch && ! -L $batch && ${batch##*/} == "$batch_name" ]]
+    install -m 0600 "$batch" "$spool/$batch_name"
+    if [[ $(hash "$spool/$batch_name") != "$batch_sha" ]]; then
+        echo "Committed trajectory checksum differs" >&2
+        exit 1
+    fi
+    members+=(-C "$spool" "$batch_name")
+fi
+tar --format=ustar -cf "$spool/checkpoint.tar" -C "$checkpoint" "${members[@]}"
 bytes=$(wc -c < "$spool/checkpoint.tar")
 (( bytes > 0 && bytes <= 5000000000 ))
 checksum=$(openssl dgst -sha256 -binary "$spool/checkpoint.tar" | openssl base64 -A)
@@ -62,6 +76,8 @@ jq -e --arg checksum "$checksum" --argjson bytes "$bytes" \
     '.ChecksumSHA256 == $checksum and .ContentLength == $bytes and .ServerSideEncryption == "AES256" and (.VersionId | length > 0 and . != "null")' \
     "$spool/head.json" > /dev/null
 jq --arg bucket "$bucket" --arg key "$key" --arg marker "$marker_sha" \
-    '{bucket:$bucket,key:$key,version:.VersionId,bytes:.ContentLength,sha256_base64:.ChecksumSHA256,checkpoint_marker_sha256:$marker}' \
+    --arg batch_name "$batch_name" --arg batch_sha "$batch_sha" \
+    '{bucket:$bucket,key:$key,version:.VersionId,bytes:.ContentLength,sha256_base64:.ChecksumSHA256,checkpoint_marker_sha256:$marker}
+     + (if $batch_name == "" then {} else {batch:{path:$batch_name,sha256:$batch_sha}} end)' \
     "$spool/head.json" > "$spool/receipt.json"
 mv "$spool/receipt.json" "$receipt"

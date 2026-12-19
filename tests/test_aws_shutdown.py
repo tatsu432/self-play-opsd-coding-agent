@@ -1,8 +1,11 @@
 """Test cloud cleanup without touching AWS or the host shutdown command."""
 
+import hashlib
 import json
 import os
+import shutil
 import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -94,3 +97,74 @@ printf '{}\\n' > output/diagnostics.json
         0 if failure == "upload" else expected_code,
     )
     assert bool(actual["artifact_upload_failed"]) == (failure == "upload")
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="The AWS archive script uses jq")
+def test_checkpoint_archive_carries_verified_committed_batch(tmp_path):
+    checkpoint = tmp_path / "checkpoint"
+    checkpoint.mkdir()
+    batch = tmp_path / "000004.json"
+    batch.write_text('{"repairs":{}}')
+    state = checkpoint / "state.pt"
+    state.write_bytes(b"synthetic state")
+
+    def sha(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    metadata = checkpoint / "metadata.json"
+    metadata.write_text(json.dumps({"batch": {"path": batch.name, "sha256": sha(batch)}}))
+    marker = checkpoint / "complete.json"
+    marker.write_text(json.dumps({"files": {metadata.name: sha(metadata), state.name: sha(state)}}))
+    receipt = tmp_path / "receipt.json"
+    captured = tmp_path / "uploaded.tar"
+
+    for name, source in {
+        "timeout": 'shift 3\nexec "$@"',
+        "aws": """
+if [[ $2 == put-object ]]; then
+    while [[ $# != 0 ]]; do
+        case "$1" in
+            --body) cp "$2" "$CAPTURED"; shift ;;
+            --checksum-sha256) printf '%s' "$2" > "$CAPTURED.sha"; shift ;;
+        esac
+        shift
+    done
+    printf '{"VersionId":"exact-version"}'
+else
+    printf '{"VersionId":"exact-version","ContentLength":%s,"ChecksumSHA256":"%s","ServerSideEncryption":"AES256"}' \\
+        "$(wc -c < "$CAPTURED")" "$(cat "$CAPTURED.sha")"
+fi
+""",
+    }.items():
+        stub = tmp_path / name
+        stub.write_text("#!/usr/bin/env bash\nset -eu\n" + source)
+        stub.chmod(0o700)
+
+    args = [
+        "bash",
+        str(SUPERVISOR.with_name("archive_replay_checkpoint.sh")),
+        str(checkpoint),
+        sha(marker),
+        "test-bucket",
+        "research/diagnostics/qualification",
+        str(receipt),
+        str(batch),
+    ]
+    env = os.environ | {
+        "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
+        "CAPTURED": str(captured),
+    }
+    subprocess.run(args, env=env, timeout=10, check=True)
+    assert json.loads(receipt.read_text())["batch"] == {"path": batch.name, "sha256": sha(batch)}
+    with tarfile.open(captured) as archive:
+        assert archive.getnames() == [marker.name, metadata.name, state.name, batch.name]
+        with archive.extractfile(batch.name) as entry:
+            assert entry.read() == batch.read_bytes()
+
+    receipt.unlink()
+    captured.unlink()
+    batch.write_text('{"tampered":true}')
+    failed = subprocess.run(args, env=env, timeout=10, capture_output=True, text=True)
+    assert failed.returncode
+    assert "Committed trajectory checksum differs" in failed.stderr
+    assert not captured.exists()

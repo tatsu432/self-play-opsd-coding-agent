@@ -133,7 +133,10 @@ coverage at the measured boundaries.
 marker and payloads before a conditional S3 upload. The run role needs
 object write and version read permissions for its single checkpoint key.
 The receipt pins the version, size, checksum and original checkpoint
-marker. A live test with a synthetic checkpoint verified an exact-version
+marker. For an on-policy checkpoint, pass the committed trajectory file
+as the final argument. Its name and SHA-256 must match the checkpoint
+metadata. When restoring, keep the three checkpoint files together and
+place the trajectory in the restored study's `batches/` directory. A live test with a synthetic checkpoint verified an exact-version
 restore and rejected a modified local payload. It also reconciled a
 second conditional upload against the already verified object.
 [S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)
