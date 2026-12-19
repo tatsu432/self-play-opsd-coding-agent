@@ -17,8 +17,10 @@ the S3 versions and private receipts. Never duplicate these four replays.
 Extended controls completed at B seed 2026 at 128 and 384 episodes and
 seed 2027 at 384. The five shuffles led the gate at 128 and trailed it in
 both later batches. Preserve the verified S3 receipts. The separate seed
-2027 verifier run at 128 timed out, with no complete paired outcome.
-Preserve its failure receipt.
+2027 verifier retry at 128 completed 36 paired attempts. Baseline, GG
+and UG each solved 3/12. Both B seed-2026 four-batch continuations finished
+with verified S3 checkpoints. Preserve all receipts and resume only from
+the verified segment boundary.
 
 Use unattended termination for new AWS runs. Prepare inputs before provisioning, set a staging deadline and work deadline, persist results to S3, and terminate automatically. See the [AWS follow-up procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up).
 

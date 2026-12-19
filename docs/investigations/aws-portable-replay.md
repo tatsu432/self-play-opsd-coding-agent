@@ -201,3 +201,44 @@ before credits. Request closure can lag instance termination. This
 estimate excludes the three brief bootstrap attempts and separate CPU,
 storage and transfer charges. The GPU instances and their temporary
 disks were absent at reconciliation.
+
+## Paired verifier and four-batch continuations
+
+The seed-2027 B checkpoint at 128 episodes completed the 36-attempt
+paired verifier retry. The joint RL-plus-proposer baseline, gated
+OPSD and dynamically matched ungated OPSD each solved **3/12** tasks
+with full public and hidden verification. The gated and joint-baseline
+branches solved the same three tasks. Each distillation branch solved
+one task the other missed. All branches used the same inference seeds.
+
+| One-step branch | Verified | Attempts with invalid calls | Attempts with truncated thinking | Sampled tokens |
+| --- | ---: | ---: | ---: | ---: |
+| Joint RL plus proposer | 3/12 | 9 | 8 | 74,865 |
+| Gated | 3/12 | 6 | 5 | 65,989 |
+| Norm-matched ungated | 3/12 | 7 | 6 | 70,009 |
+
+These are outcomes from one optimizer batch and a small development
+probe. The count tie leaves the effect on verified repair uncertain.
+
+A separate fixed-data comparison used the seed-2026 B checkpoint at
+64 episodes. Both arms made four optimizer updates over the same 96
+archived training attempts. With the original behavior probabilities,
+gated and matched ungated reduced fixed-edit CE by 0.011009 and
+0.010693 nats per token, respectively. Forward KL on the fixed edit
+contexts was 0.000355 and 0.000332. Of 291,106 active student ratios per
+arm, gated had zero support exits or clipped ratios. Matched ungated
+had three support exits and one clipped ratio. The fixed-data run
+measured no additional verifier outcomes. These small support losses
+over four batches justify checking whether the difference persists
+under further fixed-data updates.
+
+The four-batch checkpoints are each 731,863,040 bytes in encrypted,
+versioned S3 storage. Their SHA-256 checksums and exact object versions
+match the durable receipts. The two continuation jobs and the verifier
+retry completed, and their temporary EC2 resources were reconciled.
+Launch through receipt covered 4,425, 8,419 and 15,195 L40S-seconds for
+gated, matched ungated and the verifier retry, respectively. Integrating
+the regional Spot prices over those intervals estimates **$17.33** in
+GPU time before credits. This excludes CPU staging, storage, shutdown
+latency and two aborted continuation launches. Both aborted launches
+were terminated at the cutoff check before model execution.

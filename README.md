@@ -222,9 +222,10 @@ In the [full-control replays](docs/investigations/aws-portable-replay.md#extende
 five norm-matched gate shuffles slightly improved fixed-edit likelihood over
 gating in the seed-2026 batch at 128 episodes. All five trailed gating
 at 384 episodes in each of two seeds. RLSD improved on the joint baseline
-and trailed gated OPSD in all three batches. The separate paired verifier
-replay reached its four-hour limit without a complete outcome. The replay
-controller now saves completed verifier attempts for a checksum-verified
+and trailed gated OPSD in all three batches. The paired verifier retry
+completed on 12 tasks. The joint baseline, gated and matched ungated
+each solved 3/12 tasks. The two distillation branches exchanged one task.
+The replay controller saves completed attempts for checksum-verified
 resume from the same branch adapters. A live AWS CPU
 test verified versioned S3 uploads, instance
 termination and root disk deletion. The
@@ -236,4 +237,8 @@ and a continuation path with a CPU-tested checkpoint restart. The
 arms used the same archived behavior sequence before comparing edit
 likelihood and policy-ratio coverage. A portable on-policy checkpoint
 archive also carries the checksummed rollout batch required for resume.
-The model continuations remain unevaluated.
+After four fixed-data updates on 96 archived attempts, gated improved
+fixed-edit likelihood by 0.000316 nats per token more than matched
+ungated. The model checkpoints were archived in S3. This fixed-data
+comparison measured likelihood on archived contexts.
+[Paired verifier and continuation results](docs/investigations/aws-portable-replay.md#paired-verifier-and-four-batch-continuations)
