@@ -256,3 +256,7 @@ portable 512-episode endpoint against its original seed and study
 protocol before accepting a policy for evaluation. Each multi-update
 training segment can retain every committed behavior batch in a
 separate private S3 archive.
+
+After all four seed pairs complete, [the online plotting command](scripts/plot_portable_online.py)
+uses the verified training and panel summaries to show training
+trajectories and paired independent repair rates.
