@@ -596,3 +596,46 @@ def test_online_panel_requires_exact_paired_endpoint(tmp_path, monkeypatch):
     record["episodes"] = 508
     with pytest.raises(ValueError, match="frozen online study"):
         portable_endpoint(*inputs)
+
+
+def test_online_trace_archive_contains_each_verified_committed_batch(tmp_path, monkeypatch):
+    import tarfile
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from archive_online_traces import archive
+
+    from selfplay_opsd.storage import atomic_json, file_hash
+
+    source = tmp_path / "output"
+    identity = {"study": "paired-online"}
+    metrics = [{"batch_episodes": 20}, {"batch_episodes": 32}]
+    atomic_json(source / "frozen.json", {"study_identity": identity})
+    atomic_json(
+        source / "diagnostics.json", {"start_iteration": 3, "iteration": 5, "updates": metrics}
+    )
+    for iteration, values in enumerate(metrics, start=4):
+        name = f"{iteration:06d}.json"
+        batch = source / "training" / "batches" / name
+        atomic_json(batch, {"policy": str(iteration)})
+        atomic_json(
+            source / "training" / "iterations" / name,
+            {
+                "identity": identity,
+                "iteration": iteration,
+                "metrics": values,
+                "batch": {"path": name, "sha256": file_hash(batch)},
+            },
+        )
+    target = tmp_path / "traces.tar"
+    archive(source, target)
+    with tarfile.open(target) as bundle:
+        assert bundle.getnames() == [
+            "iterations/000004.json",
+            "batches/000004.json",
+            "iterations/000005.json",
+            "batches/000005.json",
+        ]
+    atomic_json(batch, {"policy": "changed"})
+    with pytest.raises(ValueError, match="behavior batch disagree"):
+        archive(source, target)

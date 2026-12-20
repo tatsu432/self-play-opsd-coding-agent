@@ -253,4 +253,6 @@ throughput and durably archive a checkpoint before scheduling more
 work. Independent AWS shutdown deadlines apply to each allocation.
 The [panel evaluator](scripts/evaluate_independent_panel.py) checks the
 portable 512-episode endpoint against its original seed and study
-protocol before accepting a policy for evaluation.
+protocol before accepting a policy for evaluation. Each multi-update
+training segment can retain every committed behavior batch in a
+separate private S3 archive.

@@ -144,7 +144,15 @@ def main() -> None:
                 "attempts": len(rows),
                 "verified": sum(row["success"] for row in rows),
                 "tokens": sum(row["tokens"] for row in rows),
+                "inference_seconds": sum(row["wall_seconds"] for row in rows),
+                "attempts_with_invalid_calls": sum(row["invalid_calls"] > 0 for row in rows),
+                "attempts_with_truncated_thinking": sum(row["truncated_thinking"] for row in rows),
+                "accepted_edits": sum(row["accepted_edits"] for row in rows),
+                "changed_locations_outside_reference": sum(
+                    row["changed_locations_outside_reference"] for row in rows
+                ),
                 "terminations": dict(Counter(row["termination"] for row in rows)),
+                "verifier_status": dict(Counter(row["verifier_status"] for row in rows)),
             }
         )
     print(
