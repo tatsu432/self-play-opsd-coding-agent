@@ -8,7 +8,8 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from replay_batch import runtime_receipt, verified_snapshot
+from replay_batch import restored_path, runtime_receipt, verified_snapshot
+from run_portable_online import ENDPOINT, STUDY
 from task19_experiment import execution_identity
 from task23_experiment import check_canary
 
@@ -18,11 +19,12 @@ from selfplay_opsd.mutations import replace_span
 from selfplay_opsd.pdb_verifier import PdbEnvironment, PdbOracle, verify_pdb
 from selfplay_opsd.refinement_evaluation import changed_locations
 from selfplay_opsd.sandbox import SandboxBackend
-from selfplay_opsd.storage import atomic_json, file_hash
+from selfplay_opsd.storage import CheckpointManager, atomic_json, file_hash
 from selfplay_opsd.task19_policy import SharedPolicy
 from selfplay_opsd.task19_rollout import repair
 from selfplay_opsd.task21 import PdbRepository
 from selfplay_opsd.task24 import episode_limits, evaluation_seed
+from selfplay_opsd.task25 import RUNTIME_KEYS
 
 
 def panel_cases(path: Path, checksum: str) -> list[tuple[TaskSpec, PdbOracle]]:
@@ -97,6 +99,51 @@ def qualify(args, worker, cases):
         raise ValueError("The portable worker did not reproduce every qualification witness")
 
 
+def portable_endpoint(args, manifest, cfg, runtime, historical):
+    if file_hash(args.online_protocol) != args.online_protocol_sha256:
+        raise ValueError("The online evaluation protocol must be pinned")
+    protocol = read_json(args.online_protocol)
+    if (
+        protocol["study"] != STUDY
+        or protocol["endpoint"] != ENDPOINT
+        or protocol["inference_seed"] != args.inference_seed
+        or protocol["evaluation_budget"] != "original"
+        or protocol["evaluation_tasks"] != 200
+        or cfg.seed not in protocol["training_seeds"]
+    ):
+        raise ValueError("The portable endpoint does not use the frozen evaluation protocol")
+    checkpoint = restored_path(args.root, args.online_checkpoint)
+    marker = file_hash(checkpoint / "complete.json")
+    if marker != args.online_checkpoint_sha256:
+        raise ValueError("The portable endpoint checkpoint is not pinned")
+    state, record = CheckpointManager.load(checkpoint)
+    lineage = record["identity"]
+    execution = lineage["execution"]
+    cfg = cfg.model_copy(update={"study": STUDY})
+    if (
+        record["episodes"] != ENDPOINT
+        or lineage["study"] != STUDY
+        or lineage["science"] != cfg.science
+        or lineage["arm"] != "B"
+        or lineage["initial"] != historical["snapshot"]
+        or execution.get("anchor") != manifest["identity_sha256"]
+        or execution.get("online_protocol_sha256") != args.online_protocol_sha256
+        or execution.get("objective") not in protocol["objectives"]
+        or any(execution[key] != runtime[key] for key in RUNTIME_KEYS)
+    ):
+        raise ValueError("Portable endpoint does not match the frozen online study and runtime")
+    return (
+        cfg,
+        state,
+        record,
+        {
+            "method": execution["objective"],
+            "online_protocol_sha256": args.online_protocol_sha256,
+            "checkpoint_sha256": marker,
+        },
+    )
+
+
 def evaluate(args, worker, repository, cases):
     if file_hash(args.qualification) != args.qualification_sha256:
         raise ValueError("The qualification receipt is not pinned")
@@ -111,13 +158,16 @@ def evaluate(args, worker, repository, cases):
     cfg, state, record, _ = verified_snapshot(args.root, manifest)
     if cfg.sandbox != SandboxConfig.model_validate(read_json(args.control)["sandbox"]):
         raise ValueError("Selected worker settings differ from the input checkpoint")
+    runtime = execution_identity()
+    execution = runtime_receipt(args, record["identity"]["execution"], runtime)
+    endpoint = {"method": manifest["method"]}
+    if args.online_checkpoint:
+        cfg, state, record, endpoint = portable_endpoint(args, manifest, cfg, runtime, record)
     if (record["identity"]["worker"], record["identity"]["data"]) != (
         worker.identity(),
         repository.hash,
     ):
         raise ValueError("Checkpoint worker or training data identity changed")
-    runtime = execution_identity()
-    execution = runtime_receipt(args, record["identity"]["execution"], runtime)
     budget, _ = episode_limits(cfg.episode, "original")
     cfg = cfg.model_copy(update={"episode": budget})
     identity = {
@@ -128,7 +178,7 @@ def evaluate(args, worker, repository, cases):
         "execution_scope": execution,
         "budget": budget.model_dump(mode="json"),
         "inference_seed": args.inference_seed,
-        "method": manifest["method"],
+        **endpoint,
         "training_seed": manifest["seed"],
         "checkpoint_episodes": record["episodes"],
         "source_sha256": file_hash(Path(__file__)),
@@ -210,6 +260,10 @@ def main() -> None:
     parser.add_argument("--prior-qualification", type=Path)
     parser.add_argument("--prior-qualification-sha256")
     parser.add_argument("--device-evidence-sha256")
+    parser.add_argument("--online-checkpoint", help="Path under the restore root")
+    parser.add_argument("--online-checkpoint-sha256")
+    parser.add_argument("--online-protocol", type=Path)
+    parser.add_argument("--online-protocol-sha256")
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--count", type=int, default=200)
     parser.add_argument("--inference-seed", type=int, default=36001)
@@ -218,6 +272,14 @@ def main() -> None:
         (args.root, args.manifest, args.qualification, args.qualification_sha256)
     ):
         parser.error("Evaluation requires a snapshot and pinned portable qualification")
+    online = (
+        args.online_checkpoint,
+        args.online_checkpoint_sha256,
+        args.online_protocol,
+        args.online_protocol_sha256,
+    )
+    if any(online) and (args.qualify or not all(online)):
+        parser.error("Online evaluation requires the pinned endpoint and study protocol")
     prior = (
         args.prior_panel,
         args.prior_panel_sha256,

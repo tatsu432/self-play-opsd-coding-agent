@@ -523,3 +523,76 @@ def test_online_segment_keeps_full_batch_and_stops_at_boundaries(monkeypatch):
     advance_segment(study, 5, lambda: False, committed.append)
     assert committed == [1, 32, 1]
     assert study.episodes == 512
+
+
+def test_online_panel_requires_exact_paired_endpoint(tmp_path, monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from evaluate_independent_panel import portable_endpoint
+    from run_portable_online import STUDY
+
+    from selfplay_opsd.storage import CheckpointManager, atomic_json, file_hash
+    from selfplay_opsd.task25 import RUNTIME_KEYS
+
+    protocol = tmp_path / "study.json"
+    atomic_json(
+        protocol,
+        {
+            "study": STUDY,
+            "endpoint": 512,
+            "training_seeds": [2026],
+            "objectives": ["B", "UG"],
+            "inference_seed": 36001,
+            "evaluation_tasks": 200,
+            "evaluation_budget": "original",
+        },
+    )
+    path = tmp_path / "checkpoint"
+    path.mkdir()
+    marker = path / "complete.json"
+    atomic_json(marker, {})
+    args = SimpleNamespace(
+        root=tmp_path,
+        online_checkpoint=path.name,
+        online_checkpoint_sha256=file_hash(marker),
+        online_protocol=protocol,
+        online_protocol_sha256=file_hash(protocol),
+        inference_seed=36001,
+    )
+    cfg = SimpleNamespace(
+        seed=2026, model_copy=lambda update: SimpleNamespace(science=update["study"])
+    )
+    runtime = dict.fromkeys(RUNTIME_KEYS, "portable")
+    record = {
+        "episodes": 512,
+        "identity": {
+            "study": STUDY,
+            "science": STUDY,
+            "arm": "B",
+            "initial": "starting-adapter",
+            "execution": runtime
+            | {
+                "objective": "UG",
+                "anchor": "anchor-manifest",
+                "online_protocol_sha256": args.online_protocol_sha256,
+            },
+        },
+    }
+    monkeypatch.setattr(CheckpointManager, "load", lambda path: ({}, record))
+    inputs = (
+        args,
+        {"identity_sha256": "anchor-manifest"},
+        cfg,
+        runtime,
+        {"snapshot": "starting-adapter"},
+    )
+    assert portable_endpoint(*inputs)[3]["method"] == "UG"
+    args.inference_seed = 36002
+    with pytest.raises(ValueError, match="frozen evaluation protocol"):
+        portable_endpoint(*inputs)
+    args.inference_seed = 36001
+    record["episodes"] = 508
+    with pytest.raises(ValueError, match="frozen online study"):
+        portable_endpoint(*inputs)

@@ -39,6 +39,10 @@ def load_cells(paths: list[Path]) -> dict:
                 "source_sha256",
             )
         }
+        if "online_protocol_sha256" in identity:
+            if identity["checkpoint_episodes"] != 512 or not identity.get("checkpoint_sha256"):
+                raise ValueError("The online evaluation requires a verified 512-episode endpoint")
+            protocol["online_protocol_sha256"] = identity["online_protocol_sha256"]
         if expected_protocol is None:
             expected_protocol = protocol
         elif expected_protocol != protocol:
