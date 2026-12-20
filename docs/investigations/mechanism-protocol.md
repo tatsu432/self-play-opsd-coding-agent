@@ -274,9 +274,19 @@ checksum inputs before provisioning a GPU. Charge the staging time and
 any partial or failed attempts to the same run record.
 
 The supervisor publishes the result and terminal status to S3 and requests
-shutdown on success, failure or interruption. A separate deadline is
-armed before staging, so a lost connection or an upload failure leaves a
-finite host deadline. The shutdown paths passed local tests with mocked
+shutdown on success, failure or interruption. A host deadline is armed
+before installing GPU dependencies. A one-time EventBridge schedule
+independently targets the exact EC2 instance, with its own verified
+termination deadline. The scheduler role can terminate only that
+instance. Tighten the schedule after the host reports its workload
+deadline. The running instance can save evidence and terminate while the
+Mac sleeps or the AWS CLI session expires. The local queue waits for
+valid credentials before making further allocations. Use the job's S3
+receipt, instance state and disk inventory when reconciling after a
+disconnect.
+[AWS instance lifecycle](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-lifecycle.html) ·
+[EventBridge schedules](https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-schedule.html)
+ The shutdown paths passed local tests with mocked
 system and S3 commands. A live CPU test in us-east-1 on December 18
 verified all three versioned S3 objects against their SHA-256 checksums,
 observed automatic EC2 termination, and confirmed that the root volume
@@ -285,7 +295,10 @@ removed after verification.
 
 Stage archived inputs on an encrypted EBS data volume using a small CPU
 instance. Verify the input checksums and the pinned source commit before
-starting the GPU. Attach the staged volume in the same availability zone
+starting the GPU. The online queue has two lanes. Its allocation counts,
+per-instance deadlines and $3/hour Spot price ceiling bound queued GPU
+compute to approximately $2,486 before credits. CPU staging, storage and
+past allocations are accounted for separately. Attach the staged volume in the same availability zone
 and verify that both volumes are set to delete on GPU termination. Use
 the job's S3 status receipt and the EC2 state to verify the terminal
 outcome independently.
