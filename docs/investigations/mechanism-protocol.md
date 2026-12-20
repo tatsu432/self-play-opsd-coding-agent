@@ -276,11 +276,12 @@ checksum inputs before provisioning a GPU. Charge the staging time and
 any partial or failed attempts to the same run record.
 
 The supervisor publishes the result and terminal status to S3 and requests
-shutdown on success, failure or interruption. The first online allocations
-were still visible as running immediately before their independent AWS
-cutoffs despite saving complete results 55 and 39 minutes earlier.
-The new supervisor also calls EC2 termination directly after writing the
-terminal receipt. The run role permits this call only on its own instance.
+shutdown on success, failure or interruption. For both first online
+allocations, the EC2 API reported the instance was already terminated
+when EventBridge invoked the backup cutoff. The newer supervisor also
+calls EC2 termination directly after writing the terminal receipt, so
+CloudTrail can record the request. The run role permits this call only
+on its own instance.
 A host deadline is armed
 before installing GPU dependencies. A one-time EventBridge schedule
 independently targets the exact EC2 instance, with its own verified
@@ -304,7 +305,7 @@ Stage archived inputs on an encrypted EBS data volume using a small CPU
 instance. Verify the input checksums and the pinned source commit before
 starting the GPU. The online queue has two lanes. Its allocation counts,
 per-instance deadlines and $3/hour Spot price ceiling bound queued GPU
-compute to approximately $2,486 before credits. CPU staging, storage and
+compute to approximately $3,078 before credits. CPU staging, storage and
 past allocations are accounted for separately. Attach the staged volume in the same availability zone
 and verify that both volumes are set to delete on GPU termination. Use
 the job's S3 status receipt and the EC2 state to verify the terminal

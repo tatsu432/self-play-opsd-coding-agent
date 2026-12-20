@@ -250,8 +250,8 @@ The [matched online protocol](docs/investigations/mechanism-protocol.md#matched-
 specifies paired B and UG continuations to 512 episodes and the frozen
 200-task evaluation. Its first AWS segments measure normal-batch
 throughput and durably archive a checkpoint before scheduling more
-work. Both first seed-2026 arms reached 88 episodes. The independent AWS
-cutoffs terminated both instances after the uploads. New allocations
+work. Both first seed-2026 arms reached 88 episodes. CloudTrail showed
+both instances had already terminated when the independent cutoffs ran. New allocations
 request EC2 termination directly after publishing the terminal receipt
 and retain an independent AWS shutdown deadline.
 The [panel evaluator](scripts/evaluate_independent_panel.py) checks the
