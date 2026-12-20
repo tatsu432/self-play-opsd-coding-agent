@@ -1,0 +1,12 @@
+{
+  "study": "repair-selfplay-2026-task21-portable-matched-v1",
+  "anchor_exposure": 64,
+  "endpoint": 512,
+  "objectives": ["B", "UG"],
+  "training_seeds": [2026, 2027, 2028, 2029],
+  "maximum_before_credits_usd": 5000,
+  "practical_effect_absolute": 0.05,
+  "inference_seed": 36001,
+  "evaluation_budget": "original",
+  "evaluation_tasks": 200
+}

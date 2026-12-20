@@ -491,3 +491,35 @@ def test_verifier_progress_pins_snapshot_inputs_and_sampling_seed(tmp_path, monk
         load_verifier_progress(path, recorded_hash, frozen, families)
     with pytest.raises(ValueError, match="different task, family, or seed"):
         load_verifier_progress(path, file_hash(path), frozen, families)
+
+
+def test_online_segment_keeps_full_batch_and_stops_at_boundaries(monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from run_portable_online import advance_segment
+
+    committed = []
+    study = SimpleNamespace(
+        episodes=124,
+        iteration=0,
+        empty_batches=0,
+        cfg=SimpleNamespace(milestones=lambda: [64, 128, 256, 384, 512]),
+        student_group_size=4,
+    )
+
+    def update(maximum_tasks, references):
+        assert not references
+        study.episodes += min(maximum_tasks, 8) * study.student_group_size
+        study.iteration += 1
+        return maximum_tasks
+
+    study.update = update
+    advance_segment(study, 5, lambda: len(committed) == 2, committed.append)
+    assert committed == [1, 32]
+    assert study.episodes == 160
+    study.episodes = 508
+    advance_segment(study, 5, lambda: False, committed.append)
+    assert committed == [1, 32, 1]
+    assert study.episodes == 512

@@ -245,3 +245,9 @@ qualification reproduced the next group and optimizer update exactly
 after reloading its checkpoint. The retry also published a verified
 versioned archive with the committed rollout batch.
 [Paired verifier and continuation results](docs/investigations/aws-portable-replay.md#paired-verifier-and-four-batch-continuations)
+
+The [matched online protocol](docs/investigations/mechanism-protocol.md#matched-online-study)
+specifies paired B and UG continuations to 512 episodes and the frozen
+200-task evaluation. Its first AWS segments measure normal-batch
+throughput and durably archive a checkpoint before scheduling more
+work. Independent AWS shutdown deadlines apply to each allocation.

@@ -142,16 +142,41 @@ restore and rejected a modified local payload. It also reconciled a
 second conditional upload against the already verified object.
 [S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)
 
-## Online decision still pending
+## Matched online study
 
-Choose B vs UG first, then RLSD vs B and Control, then shuffle if selectivity
-remains unresolved. Defer adaptive methods. Before spending, lock paired
-seeds, minimum worthwhile change, failures, stopping, inference budget,
-cost and analysis. Target 512 episodes with Original inference, ≥200 newly
-qualified tasks, source audit and disjoint parents/families. The 64/24
-panels remain development-only. Report seed intervals, conditional family
-resampling, crossed sensitivity and efficiency by episodes, tokens, updates
-and GPU-hours. No confirmatory study or workshop result is implied here.
+The [frozen control](../../configs/portable-online-matched-v1.json) pairs
+gated B and dynamically norm-matched UG for seeds 2026–2029. Both arms
+resume the same verified seed-specific 64-episode B checkpoint with its
+AdamW state, proposal cursor and random state. The primary endpoint is
+512 total attempted episodes. The 448 newly generated attempts per arm
+test continuation from a common early gated policy. Report the
+initialization explicitly when interpreting the comparison.
+
+Use the frozen 200-task panel with the Original inference budget and
+paired inference seed 36001. The primary outcome is full public and
+hidden verifier success. Completed invalid, failed or truncated attempts
+remain in the denominator. Reconcile infrastructure interruptions
+under the same slice identity before analyzing outcomes. Analyze paired
+seed differences with a 95% t interval. Conditional family bootstrap
+intervals and crossed seed-family sensitivity accompany the seed
+interval. A five-percentage-point difference is the prespecified
+practical threshold. Report the observed interval and both signs of the
+threshold. The 64/24 panels remain development evidence.
+
+The first allocation per arm uses one normal seed-2026 optimizer batch
+from the shared 64-episode start. Save and verify each result before
+resuming from that checkpoint. Measure full-batch throughput and memory
+before reserving the remaining seed pairs. Use the $5,000 authorized cap.
+RLSD and shuffled online comparisons depend on the results and cost of
+this primary comparison.
+
+`scripts/run_portable_online.py` publishes the last committed batch
+after each optimizer update. Its AWS wrapper preserves the latest
+committed checkpoint and rollout in versioned S3, including after a
+workload timeout if a prior batch completed. Instance shutdown follows
+artifact upload. The independent EC2 cutoff remains active if the
+upload or host fails. Both temporary disks delete on termination.
+These controls do not depend on the local Mac staying awake.
 
 `scripts/qualify_portable_training.py` prepares the training-resume gate
 for L40S. It restores a verified early B checkpoint, collects a new
