@@ -17,6 +17,7 @@ SUPERVISOR = Path(__file__).resolve().parents[1] / "scripts" / "aws_run_and_term
     ("failure", "expected_phase", "expected_code"),
     [
         ("none", "completed", 0),
+        ("termination-api", "completed", 0),
         ("stage", "staging", 17),
         ("timeout", "workload", 124),
         ("verifier-progress", "workload", 124),
@@ -43,6 +44,11 @@ def test_terminates_without_a_connected_client(tmp_path, failure, expected_phase
     stub(
         "aws",
         """
+if [[ $1 == ec2 ]]; then
+    printf '%s\n' "$*" >> "$EVENT_LOG"
+    if [[ "$FAILURE" == termination-api ]]; then exit 43; fi
+    exit 0
+fi
 while [[ $# != 0 ]]; do
     case "$1" in
         --body) body=$2; shift ;;
@@ -84,6 +90,8 @@ printf '{}\\n' > output/diagnostics.json
             "EVENT_LOG": str(event_log),
             "RECEIPT": str(receipt),
             "FAILURE": failure,
+            "AWS_REGION": "us-east-1",
+            "SELFPLAY_TERMINATE_INSTANCE_ID": "i-00000000000000001",
         },
         capture_output=True,
         text=True,
@@ -92,9 +100,13 @@ printf '{}\\n' > output/diagnostics.json
     assert result.returncode == expected_code, result.stderr
     events = event_log.read_text().splitlines()
     assert events[0] == "-P +205"
-    assert events[-2:] == ["research/diagnostics/test/status.json", "-P now"]
+    assert events[-3] == "research/diagnostics/test/status.json"
+    assert events[-2].startswith(
+        "ec2 terminate-instances --region us-east-1 --instance-ids i-00000000000000001"
+    )
+    assert events[-1] == "-P now"
     assert ("research/diagnostics/test/diagnostics.json" in events) == (
-        failure in ("none", "upload")
+        failure in ("none", "upload", "termination-api")
     )
     assert ("research/diagnostics/test/verifier-progress.json" in events) == (
         failure == "verifier-progress"

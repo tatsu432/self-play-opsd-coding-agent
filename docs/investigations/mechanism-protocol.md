@@ -163,10 +163,12 @@ interval. A five-percentage-point difference is the prespecified
 practical threshold. Report the observed interval and both signs of the
 threshold. The 64/24 panels remain development evidence.
 
-The first allocation per arm uses one normal seed-2026 optimizer batch
-from the shared 64-episode start. Save and verify each result before
-resuming from that checkpoint. Measure full-batch throughput and memory
-before reserving the remaining seed pairs. Use the $5,000 authorized cap.
+The first seed-2026 allocation per arm completed one optimizer batch of
+24 attempts, taking both arms from 64 to 88 episodes. The gated update
+took 6,411 seconds and peaked at 32.8 GB of allocated GPU memory. The
+matched ungated update took 7,416 seconds and peaked at 34.0 GB.
+Use these timings for segment bounds. Resume from the checksummed
+checkpoints and keep the $5,000 authorized cap.
 RLSD and shuffled online comparisons depend on the results and cost of
 this primary comparison.
 
@@ -274,7 +276,12 @@ checksum inputs before provisioning a GPU. Charge the staging time and
 any partial or failed attempts to the same run record.
 
 The supervisor publishes the result and terminal status to S3 and requests
-shutdown on success, failure or interruption. A host deadline is armed
+shutdown on success, failure or interruption. The first online allocations
+were still visible as running immediately before their independent AWS
+cutoffs despite saving complete results 55 and 39 minutes earlier.
+The new supervisor also calls EC2 termination directly after writing the
+terminal receipt. The run role permits this call only on its own instance.
+A host deadline is armed
 before installing GPU dependencies. A one-time EventBridge schedule
 independently targets the exact EC2 instance, with its own verified
 termination deadline. The scheduler role can terminate only that

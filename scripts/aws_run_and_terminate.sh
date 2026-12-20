@@ -19,6 +19,10 @@ prefix=$6
 [[ $stage_minutes =~ ^[1-9][0-9]{0,2}$ && $run_minutes =~ ^[1-9][0-9]{0,2}$ ]]
 [[ $prefix =~ ^research/diagnostics/[a-zA-Z0-9_-]+$ ]]
 [[ $workload_user != root ]]
+terminate_instance=${SELFPLAY_TERMINATE_INSTANCE_ID:-}
+if [[ -n $terminate_instance ]]; then
+    [[ $terminate_instance =~ ^i-[a-f0-9]{17}$ && -n ${AWS_REGION:-} ]]
+fi
 
 # Arm the host deadline before touching data or starting a dependency install.
 # Include a few minutes to publish the small results even after a program timeout.
@@ -63,7 +67,14 @@ finish() {
     else
         receipt_result=1
     fi
-    # The host deadline remains active if the immediate shutdown request fails.
+    # The exact-instance role lets the host request termination directly after upload.
+    # Keep the host and scheduler deadlines even if this control-plane call fails.
+    if [[ -n $terminate_instance ]]; then
+        timeout -k 3s 25s aws ec2 terminate-instances \
+            --region "$AWS_REGION" --instance-ids "$terminate_instance" \
+            --query 'TerminatingInstances[0].CurrentState.Name' --output text ||
+            echo "Immediate EC2 termination request failed; using the host shutdown." >&2
+    fi
     shutdown -P now
     if [[ $result == 0 && $receipt_result != 0 ]]; then
         exit 74
