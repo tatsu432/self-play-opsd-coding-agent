@@ -123,7 +123,8 @@ state. A later allocation can use `--resume-fixed` and
 Use the same frozen plan and runtime for each segment and verify the saved
 checkpoint in durable storage before retiring the allocation. A CPU test
 reproduced an uninterrupted continuation after checkpoint restore. The
-fixed-data path has yet to run on a model checkpoint. Use
+model runs finished at 16 batches after restoring their exact
+four-batch S3 checkpoints. Use
 `scripts/summarize_fixed_replay.py --gated RESULT_DIR PLAN --ungated RESULT_DIR PLAN`
 to compare the paired arms. It checks that both used the same archive
 sequence and runtime, and reports edit likelihood, KL, and policy-ratio
@@ -162,7 +163,15 @@ run reproduced a four-attempt group and the ensuing adapter and optimizer
 metrics exactly after reloading the preceding checkpoint. Its archive
 command failed before a durable receipt was created. A regression test
 reproduced the relative path failure in tar and passes with an absolute
-staging path. The durable checkpoint-transfer check remains open.
+staging path. The bounded retry again matched batch semantics, adapter
+fingerprint and joint optimizer metrics. It archived the checkpoint
+and its committed batch in an encrypted, versioned S3 object and
+verified the exact version and checksum. A streaming restore from that
+version also reproduced every member checksum without storing the
+archive on the Mac. Its first update took 1,077
+seconds for four new attempts. The next update took 723 seconds
+uninterrupted and 722 seconds after restore. These are single-group
+qualification timings.
 The optional `--objective UG` uses both auxiliary gradients on the
 same newly sampled optimizer batch. It scales the ungated gradient to
 the gated norm before adding the shared RL and proposer gradients and

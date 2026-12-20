@@ -242,3 +242,40 @@ the regional Spot prices over those intervals estimates **$17.33** in
 GPU time before credits. This excludes CPU staging, storage, shutdown
 latency and two aborted continuation launches. Both aborted launches
 were terminated at the cutoff check before model execution.
+
+### Sixteen-batch endpoint
+
+The two continuations each restored the versioned four-batch
+checkpoint and completed all 16 updates over the same 440 archived
+attempts. Both used the original behavior probabilities and kept the
+four-batch probe scores intact.
+
+| Updates | Gated edit CE decrease | Matched ungated edit CE decrease | Gated minus matched ungated |
+| ---: | ---: | ---: | ---: |
+| 4 | 0.011009 | 0.010693 | +0.000316 |
+| 16 | 0.045679 | 0.044461 | +0.001218 |
+
+Values are nats per edit token on the 32 archived contexts. At 16
+updates, forward edit KL was 0.005999 for gated and 0.005707 for
+matched ungated. Of 1,225,415 active student ratios per arm, gated
+had 10 support exits and 5 clipped ratios. Matched ungated had 71
+support exits and 97 clipped ratios. The positive CE gap persisted
+along this sequence in one seed. Verifier success after the
+continuations was unmeasured.
+
+Both final checkpoints matched their exact encrypted S3 versions and
+SHA-256 receipts. Launch through terminal receipt covered 15,226
+L40S-seconds for gated and 29,297 for matched ungated in the second
+segment. That timing includes setup and checkpoint upload. Both
+instances, disks and cutoff resources were reconciled.
+
+The subsequent on-policy qualification retry reproduced the same batch,
+adapter and joint optimizer metrics after resume. An independent
+streaming read of its exact 733,122,560-byte S3 archive verified all
+four members, including the committed trajectory. Neither this check
+nor the continuation restore retained a large archive on the Mac.
+Launch through terminal receipt was 2,841 L40S-seconds for the retry.
+Using observed Spot prices, the two 16-batch continuation segments
+and both qualification attempts cost an estimated **$30.79 in GPU
+time before credits**. CPU staging, storage, data transfer and
+shutdown latency are separate.

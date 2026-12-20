@@ -18,9 +18,11 @@ Extended controls completed at B seed 2026 at 128 and 384 episodes and
 seed 2027 at 384. The five shuffles led the gate at 128 and trailed it in
 both later batches. Preserve the verified S3 receipts. The separate seed
 2027 verifier retry at 128 completed 36 paired attempts. Baseline, GG
-and UG each solved 3/12. Both B seed-2026 four-batch continuations finished
-with verified S3 checkpoints. Preserve all receipts and resume only from
-the verified segment boundary.
+and UG each solved 3/12. Both B seed-2026 continuations completed 16
+updates on 440 archived attempts. Gated led by 0.001218 nats per edit
+token. The L40S on-policy resume qualification passed and published its
+checkpoint and batch. Preserve all receipts and use new identities for
+the selected 512-episode comparison.
 
 Use unattended termination for new AWS runs. Prepare inputs before provisioning, set a staging deadline and work deadline, persist results to S3, and terminate automatically. See the [AWS follow-up procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up).
 

@@ -237,11 +237,11 @@ and a continuation path with a CPU-tested checkpoint restart. The
 arms used the same archived behavior sequence before comparing edit
 likelihood and policy-ratio coverage. A portable on-policy checkpoint
 archive also carries the checksummed rollout batch required for resume.
-After four fixed-data updates on 96 archived attempts, gated improved
-fixed-edit likelihood by 0.000316 nats per token more than matched
-ungated. The model checkpoints were archived in S3. This fixed-data
-comparison measured likelihood on archived contexts. The first live
-on-policy qualification reproduced the next group and optimizer update
-after reloading its checkpoint. The S3 archive step failed and the
-path fix passed a local regression test. Durable transfer is pending.
+Over the same fixed-data sequence, gated improved fixed-edit likelihood
+by 0.000316 nats per token more than matched ungated at four updates
+and 0.001218 more at 16 updates. Both arms consumed 440 archived
+attempts and published verified S3 checkpoints. The portable on-policy
+qualification reproduced the next group and optimizer update exactly
+after reloading its checkpoint. The retry also published a verified
+versioned archive with the committed rollout batch.
 [Paired verifier and continuation results](docs/investigations/aws-portable-replay.md#paired-verifier-and-four-batch-continuations)

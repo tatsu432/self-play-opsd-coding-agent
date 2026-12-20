@@ -246,10 +246,11 @@ batches. Each set of five shuffles reused a single archived batch.
 The paired verifier retry completed on 12 development tasks. Gated OPSD,
 matched ungated and the joint RL-plus-proposer baseline each solved 3/12.
 The two distillation branches exchanged one successful task. In a
-separate four-update fixed-data continuation using 96 archived attempts,
-gating improved fixed-edit likelihood by 0.000316 nats per token more
-than matched ungated. These tests used a single checkpoint and batch
-sequence per comparison. Sustained effects and generalization remain open.
+separate fixed-data continuation, the gated advantage in fixed-edit
+likelihood was 0.000316 nats per token after four updates and 0.001218
+after 16 updates on 440 archived attempts. These comparisons used one
+checkpoint and archived batch sequence each. Verified repair after
+sustained on-policy training remains open.
 [Paired verifier and continuation results](../investigations/aws-portable-replay.md#paired-verifier-and-four-batch-continuations)
 
 
