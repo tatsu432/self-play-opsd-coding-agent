@@ -281,7 +281,9 @@ allocations, the EC2 API reported the instance was already terminated
 when EventBridge invoked the backup cutoff. The newer supervisor also
 calls EC2 termination directly after writing the terminal receipt, so
 CloudTrail can record the request. The run role permits this call only
-on its own instance.
+on its own instance. A CPU canary verified the S3 receipt and recorded
+the resulting EC2 termination request five seconds after the receipt's
+timestamp, before the backup deadline.
 A host deadline is armed
 before installing GPU dependencies. A one-time EventBridge schedule
 independently targets the exact EC2 instance, with its own verified
