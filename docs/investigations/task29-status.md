@@ -113,19 +113,40 @@ before revisiting Yale job 38645213. AWS CPU staging passed and the
 instance terminated. The L40S Spot instance launched at 05:02 UTC and
 both delete-on-termination disk flags, exact-instance termination
 permission and the independent 06:34:35 UTC cutoff were verified.
+It completed exit 0 with all result checksums verified, zero remaining
+disks and cutoff cleanup complete. The [workshop report](../report/task29-workshop.md)
+records the 1.04× exact match at batch one and 1.54× short-context
+throughput at batch eight with a different sample digest.
 An archived context screen cannot establish full OOM, recovery or
 behavioral parity.
 
-The separate archived-gradient benchmark is staged under
-`t29-grad-b001`. It starts only after the decode allocation settles
-and uses the same 32-attempt archived update. It runs one warm-up and
+The separate archived-gradient benchmark `t29-grad-b001` uses the
+same 32-attempt archived update. A `g6e.2xlarge` request in us-east-1b
+returned insufficient capacity and created no GPU. We reconciled those
+launch resources and restored the verified encrypted staging volume
+in us-east-1d. The GPU launched at 05:47 UTC with verified independent
+cutoff at 14:32:21 UTC. It runs one warm-up and
 three timed comparisons per arm, measures complete replayed updates,
 and records gradients, normalization, optimizer moments, adapter
 displacement, support exits and peak GPU memory. Its 480-minute workload
 limit and independent 525-minute cutoff cap GPU exposure at $26.25.
-A $3 ancillary allowance is reserved. The next panel controller permits
-this exact benchmark instance after checking its independent cutoff.
-The current panel jobs settle through their original controller.
+A $3 ancillary allowance is reserved. A longer generation and compile benchmark `t29-long-b001` launched at
+05:48 UTC on a `g6e.2xlarge` in us-east-1a after its encrypted disk
+copy verified. It compares an eager baseline, buffered generation at
+sizes 1, 2 and 4, and compiled decoding at size one with a 256-token
+cap. It records separate digests for token IDs, probabilities and stops
+and uploads interim receipts. Its 150-minute workload and independently
+verified 09:03:24 UTC cutoff cap GPU exposure at $9.75 with a separate
+$3 ancillary allowance. The exact-instance shutdown and both
+delete-on-termination flags were verified for both allocations.
+Reconcile their original staging volumes and regional snapshots under
+the private `t29/clean-relocated-staging.sh` procedure once the terminal
+receipts and cutoff cleanup are available.
+
+The next panel controller allows these exact benchmark instances after
+checking their independent cutoffs and includes both reservations in
+its headroom check. The current panel jobs settle through their original
+controller.
 
 The next panel wave includes one `g6e.2xlarge` timing slice. It uses
 the same NVIDIA L40S, frozen protocol, container images and endpoint.
@@ -134,6 +155,12 @@ task-seconds by instance type and compare startup, throughput and
 cleanup. Account for different tasks in each slice. The observed
 Spot prices at inspection were $2.0179 and $1.9510 per hour, respectively.
 The established $3/hour ceiling and allocation limits still apply.
+After a comparable smaller-host run with at least ten attempts, the
+controller can schedule up to four disjoint slices within the observed
+Spot vCPU limit. Only generation timing and resource evidence enter the
+host decision. The [continuation planner](../../scripts/plan_portable_continuation.py)
+verifies the six archived starts. At historical timings it projects about
+236 committed GPU-hours, excluding failures, staging and evaluation.
 
 For further qualification, run `scripts/benchmark_portable.py --help`
 inside the pinned trainer. Pass a restored `resume/` plus successor
