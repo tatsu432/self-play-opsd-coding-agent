@@ -245,6 +245,12 @@ summed GPU-window seconds (20.59 hours) over 36,650 elapsed seconds
 hour versus 10.49 per summed GPU-hour, a **2.02×** elapsed gain. This
 includes time between waves and the capacity rejection's scheduling delay.
 
+The first 328 reconciled attempts across 15 allocations used 116,579
+summed GPU-window seconds (32.38 hours) over 46,425 elapsed seconds
+(12.90 hours). The observed gain reached **2.51×**, or 25.43 attempts
+per elapsed hour compared with 10.13 per summed GPU-hour. This is a
+scheduling gain for the frozen evaluation protocol.
+
 No completed pair is available yet. Each comparison requires all 200
 offsets in each arm, including failures. Report both success counts,
 B-only and UG-only counts, their difference divided by 200 and source

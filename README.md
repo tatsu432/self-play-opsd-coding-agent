@@ -31,8 +31,8 @@ through tools and verification **1.43×** faster. Both paths verified zero
 repairs on those cases and produced different trace digests.
 Dispatching the first two frozen slices concurrently finished 40 attempts
 in 1.95 elapsed GPU-window hours, **1.90×** the pace of the same two
-allocations in sequence. Across the first ten allocations, 216 attempts ran
-**2.02×** faster in elapsed time, including the gaps between waves. The
+allocations in sequence. Across the first 15 allocations, 328 attempts ran
+**2.51×** faster in elapsed time, including the gaps between waves. The
 smaller L40S host sustained 16.74 tokens per second across 24 attempts and
 uses half as many regional Spot vCPUs per worker.
 The shared-gradient replay ran a full archived update **1.29×** faster

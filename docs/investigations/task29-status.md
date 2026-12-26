@@ -103,6 +103,8 @@ elapsed seconds and 74,131 summed GPU-window seconds, a 2.02× elapsed
 throughput gain. Later slices began staging before the remaining jobs in
 their preceding wave had settled. Count the failed capacity request as a
 CPU staging retry with zero GPU allocation.
+The first 15 reconciled allocations covered 328 attempts, with 46,425
+elapsed seconds and 116,579 summed GPU-window seconds (2.51×).
 
 The first receipts in each arm matched the frozen manifests, endpoint
 hashes, evaluator, FP32 L40S runtime, Original budget, tasks and seed
