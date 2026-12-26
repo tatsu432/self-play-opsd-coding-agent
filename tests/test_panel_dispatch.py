@@ -352,3 +352,18 @@ def test_model_stage_verifies_hub_bytes_and_weight_index(dispatcher, tmp_path):
         stage_qwen35_cache.check_shards(
             tmp_path, {"model.safetensors-00001-of-00002.safetensors": trusted}
         )
+
+
+def test_probability_drift_ignores_diverged_prefixes(dispatcher):
+    from types import SimpleNamespace
+
+    from benchmark_portable import sample_drift
+
+    old = SimpleNamespace(ids=[1, 2, 3], logps=[-0.5, -0.7, -0.3], stopped=True)
+    new = SimpleNamespace(ids=[1, 8, 3, 4], logps=[-0.51, -0.7, -5, -4], stopped=False)
+    drift = sample_drift([old], [new])
+    assert drift["earliest_token_divergence"] == 1
+    assert drift["matched_prefix_tokens"] == 1
+    assert drift["matching_token_sequences"] == 0
+    assert drift["matching_stop_flags"] == 0
+    assert drift["max_abs_logp_delta"] == pytest.approx(0.01)

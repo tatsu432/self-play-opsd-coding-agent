@@ -10,7 +10,7 @@ import subprocess
 import time
 from dataclasses import asdict
 from pathlib import Path
-from statistics import median
+from statistics import median, quantiles
 
 import torch
 from qualify_portable_training import state_digest
@@ -155,7 +155,40 @@ def event():
     return value
 
 
-def generate(policy, requests, engine, size):
+def sample_drift(reference, candidate):
+    """Compare probabilities only while tokens share the same conditioning prefix."""
+    deltas = []
+    token_matches = 0
+    stop_matches = 0
+    first_divergences = []
+    for old, new in zip(reference, candidate, strict=True):
+        token_matches += old.ids == new.ids
+        stop_matches += old.stopped == new.stopped
+        common = 0
+        for before, after, previous_lp, current_lp in zip(
+            old.ids, new.ids, old.logps, new.logps, strict=False
+        ):
+            if before != after:
+                break
+            deltas.append(abs(previous_lp - current_lp))
+            common += 1
+        if old.ids != new.ids:
+            first_divergences.append(common)
+    return {
+        "requests": len(reference),
+        "matching_token_sequences": token_matches,
+        "matching_stop_flags": stop_matches,
+        "earliest_token_divergence": min(first_divergences, default=None),
+        "matched_prefix_tokens": len(deltas),
+        "median_abs_logp_delta": median(deltas) if deltas else None,
+        "p95_abs_logp_delta": quantiles(deltas, n=20, method="inclusive")[-1]
+        if len(deltas) > 1
+        else max(deltas, default=None),
+        "max_abs_logp_delta": max(deltas, default=None),
+    }
+
+
+def generate(policy, requests, engine, size, reference=None):
     samples = []
     prefill = []
     decode = []
@@ -197,7 +230,14 @@ def generate(policy, requests, engine, size):
         ticks[-1].synchronize()
         prefill.append(ticks[0].elapsed_time(ticks[1]))
         decode.extend(a.elapsed_time(b) for a, b in zip(ticks[1:-1], ticks[2:], strict=True))
+    drift = None
+    if reference is not None:
+        if not reference and engine == "baseline":
+            reference.extend(samples)
+        if reference:
+            drift = sample_drift(reference, samples)
     return dict(
+        drift=drift,
         tokens=sum(len(s.ids) for s in samples),
         ttft_ms=median(prefill),
         decode_ms=sum(decode),
@@ -363,6 +403,7 @@ def run(args):
     sizes = sorted(set([1, *args.batch_sizes])) if args.workload != "update" else [1]
     # Every variant sees the same requests, including the final short batch.
     workload = requests * max(sizes)
+    reference_samples = []
     output = args.output / "benchmark.json"
     atomic_json(output, receipt)
     command = [
@@ -409,7 +450,7 @@ def run(args):
 
                     def work(engine=engine, size=size):
                         if args.workload == "generation":
-                            return generate(policy, workload, engine, size)
+                            return generate(policy, workload, engine, size, reference_samples)
                         if args.workload == "repair":
                             if engine == "baseline":
                                 policy.generate = SharedPolicy.generate.__get__(policy)
