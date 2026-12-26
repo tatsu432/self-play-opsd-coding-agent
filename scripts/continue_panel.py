@@ -96,6 +96,21 @@ def cutoff_instance(cell: Path) -> str | None:
     return instance
 
 
+def staging_instance(cell: Path) -> str | None:
+    pointer = cell / "stage-pending"
+    if not pointer.is_file():
+        return None
+    stage = (cell / pointer.read_text().strip()).resolve()
+    if stage.parent != cell:
+        raise ValueError("Staging receipt outside its reservation")
+    if not (stage / "launch.json").is_file():
+        return None
+    (launch,) = read_json(stage / "launch.json")["Instances"]
+    if launch["InstanceType"] != "t3.small":
+        raise ValueError("Unexpected staging instance")
+    return launch["InstanceId"]
+
+
 def concurrent_training(root: Path) -> tuple[set[str], float]:
     """Allow only the exact, bounded Phase III allocations declared by their launcher."""
     path = root / "panel-concurrent-training.json"
@@ -125,24 +140,41 @@ def concurrent_training(root: Path) -> tuple[set[str], float]:
         cell = (root / name).resolve()
         if cell.parent != root:
             raise ValueError("Training receipt outside the private root")
-        instance = cutoff_instance(cell)
-        if instance is not None:
-            permitted.add(instance)
-        pointer = cell / "stage-pending"
-        if not pointer.is_file():
-            continue
-        stage = (cell / pointer.read_text().strip()).resolve()
-        if stage.parent != cell:
-            raise ValueError("Training staging receipt outside its reservation")
-        if (stage / "launch.json").is_file():
-            (launch,) = read_json(stage / "launch.json")["Instances"]
-            if launch["InstanceType"] != "t3.small":
-                raise ValueError("Unexpected training staging instance")
-            permitted.add(launch["InstanceId"])
+        permitted.update(
+            instance for instance in (cutoff_instance(cell), staging_instance(cell)) if instance
+        )
     return permitted, len(cells) * ceiling
 
 
-def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float:
+def active_panel_instances(root: Path, jobs: list) -> set[str]:
+    permitted = set()
+    for job in jobs:
+        if "result" in job:
+            continue
+        identity = job["expected"]
+        seed, arm = identity["training_seed"], identity["method"]
+        if (
+            seed not in range(2026, 2030)
+            or arm not in ARMS
+            or not 0 <= job["start"] < job["stop"] <= 200
+        ):
+            raise ValueError("Invalid panel reservation scope")
+        cell = (root / f"panel-b{seed}-{arm}-i{job['start']:03d}").resolve()
+        if cell.parent != root or not (cell / "t29-reserved").is_file():
+            continue
+        permitted.update(
+            instance for instance in (cutoff_instance(cell), staging_instance(cell)) if instance
+        )
+    return permitted
+
+
+def headroom(
+    root: Path,
+    jobs: list,
+    benchmarks: tuple[Path, ...] = (),
+    *,
+    permit_active_panel: bool = False,
+) -> float:
     if (
         aws("sts", "get-caller-identity", "--query", "Account", "--output", "text")
         != (root / "archive-auth-account").read_text().strip()
@@ -179,6 +211,8 @@ def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float
             allowed_ids.add(instance)
     training_ids, training_ceiling = concurrent_training(root)
     permitted_ids = allowed_ids | training_ids
+    if permit_active_panel:
+        permitted_ids.update(active_panel_instances(root, jobs))
     if permitted_ids:
         active_ids = set(
             aws(*query, "Reservations[].Instances[].InstanceId", "--output", "text").split()

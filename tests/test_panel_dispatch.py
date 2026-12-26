@@ -204,6 +204,19 @@ def test_follower_precredit_budget_and_live_guard(dispatcher, tmp_path, monkeypa
     monkeypatch.setattr(continue_panel, "aws", live_training)
     assert continue_panel.headroom(tmp_path, []) == pytest.approx(4219.1)
     training_registry.unlink()
+    panel = tmp_path / "panel-b2027-B-i000"
+    panel.mkdir()
+    (panel / "t29-reserved").touch()
+    (panel / "gpu-prepared").write_text("gpu")
+    (panel / "gpu").mkdir()
+    (panel / "gpu" / "instance").write_text("training-instance")
+    (panel / "gpu" / "deadline-verified.json").write_bytes(
+        (run / "deadline-verified.json").read_bytes()
+    )
+    panel_job = dict(expected=dict(training_seed=2027, method="B"), start=0, stop=20, max_usd=20)
+    assert continue_panel.headroom(tmp_path, [panel_job], permit_active_panel=True) == 4230
+    with pytest.raises(ValueError, match="Outstanding"):
+        continue_panel.headroom(tmp_path, [panel_job])
     monkeypatch.setattr(
         continue_panel, "aws", lambda command, *args: "expected" if command == "sts" else "1"
     )
