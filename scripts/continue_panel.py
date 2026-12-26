@@ -146,6 +146,67 @@ def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float
     return available
 
 
+def smaller_host_qualified(jobs: list) -> bool:
+    """Use allocation timing only. Panel verifier outcomes play no role in dispatch."""
+    samples = {host: [0, 0.0, 0] for host in L40S_HOST_TYPES}
+    for job in jobs:
+        host = job.get("instance_type", L40S_HOST_TYPES[0])
+        if host not in samples or "result" not in job:
+            continue
+        rows = proof(Path(job["result"]["path"]), "diagnostics")["rows"]
+        samples[host][0] += sum(row["tokens"] for row in rows)
+        samples[host][1] += sum(row["timings"]["generation"] for row in rows)
+        samples[host][2] += len(rows)
+    historical, smaller = (samples[host] for host in L40S_HOST_TYPES)
+    return (
+        historical[1] > 0
+        and smaller[1] > 0
+        and smaller[2] >= 10
+        and (smaller[0] / smaller[1]) >= 0.9 * (historical[0] / historical[1])
+    )
+
+
+def remaining_spot_vcpus() -> int:
+    types = json.loads(
+        aws(
+            "ec2",
+            "describe-instances",
+            "--filters",
+            "Name=instance-lifecycle,Values=spot",
+            "Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down",
+            "--query",
+            "Reservations[].Instances[].InstanceType",
+            "--output",
+            "json",
+        )
+    )
+    capacity = int(
+        float(
+            aws(
+                "service-quotas",
+                "get-service-quota",
+                "--service-code",
+                "ec2",
+                "--quota-code",
+                "L-3819A6DF",
+                "--query",
+                "Quota.Value",
+                "--output",
+                "text",
+            )
+        )
+    )
+    if not types:
+        return capacity
+    details = json.loads(
+        aws("ec2", "describe-instance-types", "--instance-types", *sorted(set(types)))
+    )
+    by_type = {
+        row["InstanceType"]: row["VCpuInfo"]["DefaultVCpus"] for row in details["InstanceTypes"]
+    }
+    return capacity - sum(by_type[instance] for instance in types)
+
+
 def run(
     root: Path,
     deadline: dt.datetime,
@@ -200,15 +261,26 @@ def run(
         if any(len(c) < 20 for c in coverage.values()):
             raise ValueError("Review interrupted timing slices before scaling")
         remaining = headroom(root, jobs, benchmarks)
-        if remaining < 19.15 * len(arms) or len(jobs) + len(arms) > 80:
-            raise ValueError("Insufficient panel headroom")
-
         trial = try_smaller_host and not any(
             job.get("instance_type") == L40S_HOST_TYPES[1] for job in jobs
         )
         trial_arm = arms[0] if trial else None
+        jobs_to_submit = [
+            (arm, L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0]) for arm in arms
+        ]
+        if try_smaller_host and smaller_host_qualified(jobs):
+            n_slots = min(4, remaining_spot_vcpus() // 8)
+            if n_slots < len(arms):
+                time.sleep(60)
+                continue
+            jobs_to_submit = [
+                (arms[index % len(arms)], L40S_HOST_TYPES[1]) for index in range(n_slots)
+            ]
+        if remaining < 19.15 * len(jobs_to_submit) or len(jobs) + len(jobs_to_submit) > 80:
+            raise ValueError("Insufficient panel headroom")
 
-        def launch(arm, remaining=remaining, trial_arm=trial_arm):
+        def launch(job, remaining=remaining):
+            arm, host = job
             if allowed():
                 subprocess.run(
                     [
@@ -218,7 +290,7 @@ def run(
                         "2026",
                         arm,
                         "--instance-type",
-                        L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0],
+                        host,
                         "--remaining-usd",
                         str(remaining),
                         "--runner",
@@ -227,8 +299,8 @@ def run(
                     check=True,
                 )
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-            list(pool.map(launch, arms))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(jobs_to_submit)) as pool:
+            list(pool.map(launch, jobs_to_submit))
         if len(read_json(ledger)) == len(jobs):
             raise ValueError("No new reservations")
 

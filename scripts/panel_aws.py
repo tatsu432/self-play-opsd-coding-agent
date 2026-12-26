@@ -247,7 +247,7 @@ def run(ticket: Path):
     if account != (root / "archive-auth-account").read_text().strip():
         raise ValueError("Unexpected account")
     if job.get("instance_type") == L40S_HOST_TYPES[1]:
-        configure_smaller_host_zone(cell, "us-east-1d")
+        configure_smaller_host_zone(cell, "us-east-1d" if arm == "B" else "us-east-1a")
     validate_scripts(cell, job)
     archive = read_json(cell / "resume-receipt.json")
     endpoint_path = Path((root / f"online-b{seed}-{arm}-endpoint").read_text().strip())

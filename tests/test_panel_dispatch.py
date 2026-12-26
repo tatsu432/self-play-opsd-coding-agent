@@ -304,3 +304,32 @@ vpc=$(jq -er '.Instances[0].VpcId' "$old")
     for entry in ("stage-aws.sh", "gpu-aws.sh"):
         assert 'jq -er .SubnetId "$p/target-subnet.json"' in (cell / entry).read_text()
     assert '.AvailabilityZone=="us-east-1d"' in (cell / "gpu-aws.sh").read_text()
+
+
+def test_scaling_uses_token_throughput_and_spot_vcpu_headroom(dispatcher, monkeypatch):
+    import continue_panel
+
+    baseline = [{"tokens": 1000, "timings": {"generation": 60}}] * 15
+    trial = [{"tokens": 2000, "timings": {"generation": 123}}] * 10
+    jobs = [
+        {"result": {"path": "baseline"}},
+        {"result": {"path": "trial"}, "instance_type": "g6e.2xlarge"},
+    ]
+    monkeypatch.setattr(
+        continue_panel,
+        "proof",
+        lambda path, stem: {"rows": baseline if path.name == "baseline" else trial},
+    )
+    assert continue_panel.smaller_host_qualified(jobs)
+    trial[0:10] = [{"tokens": 500, "timings": {"generation": 60}}] * 10
+    assert not continue_panel.smaller_host_qualified(jobs)
+
+    def query(command, *args):
+        if command == "service-quotas":
+            return "48.0"
+        if args[0] == "describe-instances":
+            return '["g6e.2xlarge", "g6e.2xlarge"]'
+        return '{"InstanceTypes":[{"InstanceType":"g6e.2xlarge","VCpuInfo":{"DefaultVCpus":8}}]}'
+
+    monkeypatch.setattr(continue_panel, "aws", query)
+    assert continue_panel.remaining_spot_vcpus() == 32
