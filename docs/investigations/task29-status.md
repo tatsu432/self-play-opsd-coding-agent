@@ -36,7 +36,10 @@ point. Before each launch the controller verified the stage and the
 original reservation. Subsequent continuations wait for terminal GPU,
 volume, cutoff and checkpoint reconciliation. All six instances launched
 with independently verified termination schedules by 17:10 UTC. The wave
-uses 48 regional Spot vCPUs. The paired evaluation follower remains active.
+uses 48 regional Spot vCPUs. The paired evaluation follower remains active. Later panels
+can refill up to six of the qualified smaller L40S slots after their
+per-arm timing slices. Dispatch still checks live spare vCPUs, verified
+cutoffs, disjoint offsets and the existing budget and allocation limits.
 
 The continuation renderer accepts the timing and archival wrappers used in
 the first segment. It restores the exact checkpoint marker and applies

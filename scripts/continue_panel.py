@@ -421,7 +421,7 @@ def run(
             and file_hash(root / "aws-compute-paused") == pause_hash
         )
 
-    maximum_slots = first_pair_slots if seed == 2026 else 4
+    maximum_slots = first_pair_slots if seed == 2026 else 6
     with concurrent.futures.ThreadPoolExecutor(max_workers=maximum_slots) as pool:
         workers = []
         while allowed():

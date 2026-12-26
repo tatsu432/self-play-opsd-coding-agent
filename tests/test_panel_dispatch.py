@@ -526,6 +526,7 @@ def test_panel_refill_uses_free_vcpus_and_zones(dispatcher):
     [
         (2026, {("UG", "us-east-1c"), ("B", "us-east-1a")}),
         (2027, {("B", "us-east-1d"), ("UG", "us-east-1c")}),
+        (2028, {("B", "us-east-1d"), ("UG", "us-east-1a")}),
     ],
 )
 def test_panel_controller_refills_with_two_small_host_slots(
@@ -562,12 +563,36 @@ def test_panel_controller_refills_with_two_small_host_slots(
                 availability_zone="us-east-1d",
             )
         )
+    if seed == 2028:
+        records.extend(
+            dict(
+                expected=dict(method=arm, training_seed=seed),
+                start=0,
+                stop=20,
+                result={"seconds": [1] * 20},
+            )
+            for arm in ("B", "UG")
+        )
+        records.extend(
+            dict(
+                expected=dict(method=arm, training_seed=seed),
+                start=start,
+                stop=start + 20,
+                availability_zone=zone,
+            )
+            for arm, start, zone in (
+                ("B", 20, "us-east-1c"),
+                ("UG", 20, "us-east-1c"),
+                ("B", 40, "us-east-1a"),
+                ("UG", 40, "us-east-1d"),
+            )
+        )
     (tmp_path / "panel-dispatch.json").write_text(json.dumps(records))
     monkeypatch.setattr(
         continue_panel,
         "verify_history",
         lambda root, jobs, seed: {
-            arm: set(range(20 if seed == 2026 else 0)) for arm in ("B", "UG")
+            arm: set(range(20 if seed in (2026, 2028) else 0)) for arm in ("B", "UG")
         },
     )
     monkeypatch.setattr(continue_panel, "cutoff_instance", lambda cell: "existing-b")
