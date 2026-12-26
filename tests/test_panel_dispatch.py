@@ -166,6 +166,15 @@ def test_follower_precredit_budget_and_live_guard(dispatcher, tmp_path, monkeypa
 
     monkeypatch.setattr(continue_panel, "aws", query)
     assert continue_panel.headroom(tmp_path, [{"max_usd": 20}]) == 4230
+    registry = tmp_path / "panel-concurrent-benchmarks.json"
+    benchmark = tmp_path / "development-benchmark"
+    benchmark.mkdir()
+    (benchmark / "reservation.json").write_text('{"gpu_max_usd": 11.25}')
+    registry.write_text(json.dumps([benchmark.name]))
+    assert continue_panel.headroom(tmp_path, [{"max_usd": 20}]) == 4215.75
+    with pytest.raises(ValueError, match="duplicate"):
+        continue_panel.headroom(tmp_path, [], (benchmark,))
+    registry.unlink()
     monkeypatch.setattr(
         continue_panel, "aws", lambda command, *args: "expected" if command == "sts" else "1"
     )

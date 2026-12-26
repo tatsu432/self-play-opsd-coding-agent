@@ -82,9 +82,21 @@ def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float
     query = ["ec2", "describe-instances", "--filters", *project_filters, "--query"]
     benchmark_ceiling = 0.0
     allowed_ids: set[str] = set()
-    if len(benchmarks) > 3 or len(set(benchmarks)) != len(benchmarks):
+    # Allow a new development benchmark to register its ceiling before submitting,
+    # including while this controller is waiting for an existing wave to settle.
+    registry = root / "panel-concurrent-benchmarks.json"
+    if registry.is_file():
+        registered = read_json(registry)
+        if not isinstance(registered, list) or any(
+            not isinstance(name, str) or Path(name).name != name for name in registered
+        ):
+            raise ValueError("Invalid benchmark reservation registry")
+        benchmarks += tuple((root / name).resolve() for name in registered)
+    if len(benchmarks) > 5 or len(set(benchmarks)) != len(benchmarks):
         raise ValueError("Too many or duplicate benchmark reservations")
     for benchmark in benchmarks:
+        if benchmark.parent != root:
+            raise ValueError("Benchmark reservation outside the private root")
         ceiling = float(read_json(benchmark / "reservation.json")["gpu_max_usd"]) + 3
         if not 0 < ceiling <= 30:
             raise ValueError("Invalid benchmark ceiling")
