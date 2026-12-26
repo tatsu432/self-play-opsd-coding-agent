@@ -386,7 +386,10 @@ def run(args):
                         policy, requests[0], engine
                     )
                 per_token = 0
-                for size in [1] if engine == "baseline" else sizes:
+                engine_sizes = [1] if engine == "baseline" else sizes
+                if engine == "compile" and args.compile_batch_size is not None:
+                    engine_sizes = [args.compile_batch_size]
+                for size in engine_sizes:
                     row = dict(engine=engine, batch_size=size, timed=[])
                     receipt["rows"].append(row)
                     if args.workload == "repair" and size > min(len(cases), args.bytes_per_token):
@@ -483,12 +486,22 @@ if __name__ == "__main__":
         "--batch-sizes", nargs="+", type=int, choices=[1, 2, 4, 8], default=[1, 2, 4, 8]
     )
     cli.add_argument("--profile", action="store_true")
+    cli.add_argument(
+        "--compile-batch-size",
+        type=int,
+        choices=[1, 2, 4, 8],
+        help="Limit the compile comparison to one batch size",
+    )
     cli.add_argument("--verify-inputs", action="store_true")
     args = cli.parse_args()
     if ("compile" in args.engines and args.workload == "update") or (
         "recompute" in args.engines and args.workload != "update"
     ):
         cli.error("Compile applies to decoding and recompute applies to updates")
+    if args.compile_batch_size is not None and (
+        "compile" not in args.engines or args.compile_batch_size not in {1, *args.batch_sizes}
+    ):
+        cli.error("Choose a compile batch size that is present in the workload")
     if not 1 <= args.tokens <= 4096 or (args.workload == "repair" and not args.data):
         cli.error("Use 1–4096 tokens and supply --data for repairs")
     run(args)
