@@ -38,6 +38,13 @@ volume, cutoff and checkpoint reconciliation. All six instances launched
 with independently verified termination schedules by 17:10 UTC. The wave
 uses 48 regional Spot vCPUs. The paired evaluation follower remains active.
 
+The continuation renderer accepts the timing and archival wrappers used in
+the first segment. It restores the exact checkpoint marker and applies
+the bounded continuation settings. All six next-segment commands passed
+local offline rendering and shell validation. A read-only recovery check
+verified the historical interrupted UG/2026 segment at 256 episodes by
+checking the terminal result and both exact archive versions.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.

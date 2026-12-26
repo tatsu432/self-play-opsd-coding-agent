@@ -211,8 +211,12 @@ over 4,923 readings across the allocation.
 This benchmark holds trajectories fixed and measures the optimizer-side
 work. Applying its speedup to all 12.11 non-generation hours of the
 historical UG run projects **1.067×** whole-training throughput. The
-projection falls below the 10% promotion threshold. The remaining primary
-training uses the historical trainer once the first panel pair is verified.
+projection falls below the 10% promotion threshold. Applying the longer
+buffered-decoding speedup (1.078×) to all 31.12 hours of student generation
+as well gives an optimistic **1.13×** combined throughput projection.
+The two changes were timed separately. Their combination still requires
+end-to-end timing, trajectory and checkpoint recovery tests. The remaining
+primary runs use the historical trainer.
 
 ## Independent outcomes and uncertainty
 
