@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from dispatch_panel import ARMS, L40S_HOST_TYPES, ROOT, expected_identity, proof, validate_rows
-from panel_accounting import accounting
+from panel_accounting import accounting, schedule_measurement
 from panel_aws import aws, fetch_telemetry
 
 from selfplay_opsd.core import read_json
@@ -257,6 +257,7 @@ def run(
             )
             summary = json.loads(comparison)
             summary["accounting"] = [accounting(root, seed, arm) for arm in ARMS]
+            summary["schedule"] = schedule_measurement(seed_jobs)
             atomic_json(root / f"panel-{seed}-summary.json", summary)
             return
         if any(len(c) < 20 for c in coverage.values()):

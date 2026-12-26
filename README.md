@@ -23,7 +23,10 @@ B and UG spent 5.01 and 10.07 hours on student backward work. The
 [benchmark](scripts/benchmark_portable.py) tests buffered decoding and
 a shared scoring pass for the two auxiliary gradients. On a short AWS L40S test,
 buffered decoding was **1.04× faster** with the same sample digest at batch
-size one. Batch size eight reached **1.54×** with a different digest.
+size one. A longer repeat measured **1.08×** with matching samples.
+Dispatching the first two frozen slices concurrently finished 40 attempts
+in 1.95 elapsed GPU-window hours, **1.90×** the pace of the same two
+allocations in sequence.
 Longer and full-update qualification is underway. See the
 [execution record](docs/investigations/task29-status.md) for the pinned
 evaluation, allocation limits and recovery instructions.

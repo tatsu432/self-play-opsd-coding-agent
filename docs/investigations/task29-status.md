@@ -185,6 +185,12 @@ Spot vCPU limit. Only generation timing and resource evidence enter the
 host decision. The [continuation planner](../../scripts/plan_portable_continuation.py)
 verifies the six archived starts. At historical timings it projects about
 236 committed GPU-hours, excluding failures, staging and evaluation.
+Seed-2026 observed p90 update times were 204 minutes for B and 221 minutes
+for UG. In a 510-minute workload with 15 minutes reserved for setup and
+archival, two updates fit at both measured p90 values. The longest
+observed UG update took 253 minutes, so a segment approaching its
+cutoff can finish with fewer updates. Resume only after verifying its
+committed checkpoint and reconciling the previous allocation.
 
 For further qualification, run `scripts/benchmark_portable.py --help`
 inside the pinned trainer. Pass a restored `resume/` plus successor

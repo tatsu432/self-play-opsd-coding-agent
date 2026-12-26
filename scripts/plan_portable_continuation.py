@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from math import ceil
 from pathlib import Path
 
 from dispatch_panel import ARMS, PROTOCOL, proof
@@ -61,11 +62,25 @@ def prepared_lineage(root: Path, seed: int, arm: str) -> tuple[dict, int, Path]:
     return manifest, episodes, cell
 
 
-def plan(root: Path) -> dict:
+def plan(root: Path, workload_minutes: int = 510, overhead_minutes: int = 15) -> dict:
+    if not 0 < overhead_minutes < workload_minutes <= 545:
+        raise ValueError("Invalid timing window for the existing training worker")
     histories = {arm: summarize(root, 2026, arm)["learning_curve"] for arm in ARMS}
     reference_seconds = {
         arm: sum(row["seconds"] for row in curve) / 448 for arm, curve in histories.items()
     }
+    usable_seconds = (workload_minutes - overhead_minutes) * 60
+    segment_timing = {}
+    for arm, curve in histories.items():
+        seconds = sorted(row["seconds"] for row in curve)
+        p90 = seconds[ceil(len(seconds) * 0.9) - 1]
+        segment_timing[arm] = dict(
+            measured_updates=len(seconds),
+            p90_update_minutes=p90 / 60,
+            maximum_update_minutes=seconds[-1] / 60,
+            updates_at_p90=int(usable_seconds // p90),
+            updates_at_observed_maximum=int(usable_seconds // seconds[-1]),
+        )
     cases = []
     for seed in range(2027, 2030):
         anchors = set()
@@ -89,6 +104,9 @@ def plan(root: Path) -> dict:
     return dict(
         endpoint=512,
         cases=cases,
+        segment_timing=segment_timing,
+        workload_minutes=workload_minutes,
+        setup_and_archive_allowance_minutes=overhead_minutes,
         projected_committed_gpu_hours=sum(row["projected_committed_gpu_hours"] for row in cases),
         panel_report_available=(root / "panel-2026-summary.json").exists(),
         dispatch_performed=False,
@@ -98,5 +116,11 @@ def plan(root: Path) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
+    parser.add_argument("--workload-minutes", type=int, default=510)
+    parser.add_argument("--overhead-minutes", type=int, default=15)
     args = parser.parse_args()
-    print(json.dumps(plan(args.root), indent=2, allow_nan=False))
+    print(
+        json.dumps(
+            plan(args.root, args.workload_minutes, args.overhead_minutes), indent=2, allow_nan=False
+        )
+    )

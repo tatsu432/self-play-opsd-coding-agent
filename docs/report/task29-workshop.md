@@ -100,6 +100,16 @@ workloads. The frozen panel uses the historical decoder.
 
 ## Independent outcomes and uncertainty
 
+In the first paired timing wave, two independent workers completed 40 frozen
+attempts. The window from first GPU launch to last verified receipt was
+7,034 seconds. The two allocation windows totaled 13,376 seconds. This
+is a 1.90× elapsed throughput gain versus running those same windows
+in sequence, from 10.77 to 20.47 attempts per hour. The sum of GPU time
+was 3.72 hours. At the observed $1.951/hour Spot rate it corresponds to
+an estimated $7.25, plus CPU staging, storage and transfer. The estimate
+uses verified launch and terminal receipt times and excludes later
+termination overhead.
+
 No completed pair is available yet. Each comparison requires all 200
 offsets in each arm, including failures. Report both success counts,
 B-only and UG-only counts, their difference divided by 200 and source

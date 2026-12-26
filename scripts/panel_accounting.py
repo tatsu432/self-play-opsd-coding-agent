@@ -12,6 +12,38 @@ from dispatch_panel import proof, validate_rows
 from selfplay_opsd.core import read_json
 
 
+def launch_and_receipt(path: Path) -> tuple[datetime, datetime]:
+    run = path.parent
+    launch = read_json(run / "launch.json")["Instances"][0]["LaunchTime"]
+    start = datetime.fromisoformat(launch)
+    end = datetime.fromisoformat(proof(path, "status")["ended_at"])
+    if end <= start or not (run / "cutoff-cleaned").is_file():
+        raise ValueError("Invalid allocation")
+    return start, end
+
+
+def schedule_measurement(jobs: list) -> dict:
+    """Measure realized overlap against executing these same allocations serially."""
+    if not jobs or any("result" not in job for job in jobs):
+        raise ValueError("Panel timing requires settled allocations")
+    receipts = [Path(job["result"]["path"]) for job in jobs]
+    if len(set(receipts)) != len(receipts):
+        raise ValueError("Duplicate panel receipt")
+    intervals = [launch_and_receipt(path) for path in receipts]
+    serial = sum((end - start).total_seconds() for start, end in intervals)
+    span = (max(end for _, end in intervals) - min(start for start, _ in intervals)).total_seconds()
+    attempts = sum(len(job["result"]["seconds"]) for job in jobs)
+    return dict(
+        attempts=attempts,
+        allocations=len(jobs),
+        first_launch_to_last_receipt_seconds=span,
+        summed_launch_to_receipt_seconds=serial,
+        concurrency_speedup=serial / span,
+        attempts_per_elapsed_hour=attempts * 3600 / span,
+        attempts_per_summed_gpu_hour=attempts * 3600 / serial,
+    )
+
+
 def accounting(root: Path, seed: int, arm: str) -> dict:
     panel = read_json(root / "independent-panel-frozen-v2/panel.json")["records"]
     jobs = [
@@ -34,14 +66,9 @@ def accounting(root: Path, seed: int, arm: str) -> dict:
         if observed & offsets:
             raise ValueError("Duplicate results")
         observed |= offsets
-        status = proof(path, "status")
         run = path.parent
-        launch = read_json(run / "launch.json")["Instances"][0]["LaunchTime"]
-        elapsed = (
-            datetime.fromisoformat(status["ended_at"]) - datetime.fromisoformat(launch)
-        ).total_seconds()
-        if elapsed <= 0 or not (run / "cutoff-cleaned").is_file():
-            raise ValueError("Invalid allocation")
+        start, end = launch_and_receipt(path)
+        elapsed = (end - start).total_seconds()
         times.append(elapsed)
         by_host[job.get("instance_type", "g6e.4xlarge")].append(
             {
