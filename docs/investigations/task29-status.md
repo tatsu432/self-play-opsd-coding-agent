@@ -189,6 +189,13 @@ and checked the resulting archive layout. GPU transport and recovery
 remain to be observed. No continued training is released during the
 frozen panel or the outstanding CUDA comparisons.
 
+For subsequent multi-update AWS segments, the wrapper also prepares a
+versioned per-commit checkpoint and trace in the background. It verifies
+both objects before publishing the recovery receipt. The IAM policy
+scopes these writes to the allocated segment. Local tests verified the
+archive, receipt order and readback checks, and a dry render verified the
+policy. The already staged first wave retains its original transport.
+
 ## CUDA development qualification
 
 Yale CPU job **38645134** completed in 22 seconds with zero GPUs. It

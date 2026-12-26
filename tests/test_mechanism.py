@@ -646,13 +646,13 @@ def test_retained_checkpoints_outlive_trainer_pruning(tmp_path, monkeypatch):
     from pathlib import Path
 
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
-    from retain_portable_checkpoints import retain_commits, stage_archive
+    from retain_portable_checkpoints import publish_commit, retain_commits, stage_archive
 
     from selfplay_opsd.storage import atomic_json, file_hash
 
     source = tmp_path / "diagnostics"
     identity = {"study": "paired-online"}
-    atomic_json(source / "frozen.json", {"study_identity": identity})
+    atomic_json(source / "frozen.json", {"study_identity": identity, "endpoint": 512})
     updates = []
     for iteration, exposure in [(4, 96), (5, 128)]:
         name = f"{iteration:06d}"
@@ -663,6 +663,7 @@ def test_retained_checkpoints_outlive_trainer_pruning(tmp_path, monkeypatch):
         record = dict(
             identity=identity,
             episodes=exposure,
+            snapshot=f"snapshot-{iteration}",
             metrics=update,
             batch={"path": batch.name, "sha256": file_hash(batch)},
         )
@@ -681,7 +682,7 @@ def test_retained_checkpoints_outlive_trainer_pruning(tmp_path, monkeypatch):
                 updates=updates,
             ),
         )
-        retain_commits(tmp_path)
+        retain_commits(tmp_path, write_progress=True)
         if iteration == 4:
             (checkpoint / "state.pt").unlink()
     target = tmp_path / "retained-checkpoints.tar"
@@ -690,6 +691,42 @@ def test_retained_checkpoints_outlive_trainer_pruning(tmp_path, monkeypatch):
         assert bundle.extractfile("000004/state.pt").read() == b"000004"
         assert bundle.extractfile("000005/trace.json").read()
         assert "000005/state.pt" not in bundle.getnames()
+
+    import base64
+    import hashlib
+    import json
+
+    import archive_online_traces
+    import retain_portable_checkpoints
+
+    def archive_checkpoint(command, **kwargs):
+        assert command[-3] == "research/diagnostics/segment-commit-000004"
+        atomic_json(Path(command[-2]), {"checkpoint_marker_sha256": command[3]})
+
+    objects = {}
+
+    def s3(operation, *args, **kwargs):
+        key = args[args.index("--key") + 1]
+        if operation == "put-object":
+            content = Path(args[args.index("--body") + 1]).read_bytes()
+            objects[key] = (content, args[args.index("--checksum-sha256") + 1])
+            return {"VersionId": "verified-version"}
+        content, checksum = objects[key]
+        assert base64.b64decode(checksum).hex() == hashlib.sha256(content).hexdigest()
+        return {
+            "VersionId": "verified-version",
+            "ChecksumSHA256": checksum,
+            "ContentLength": len(content),
+            "ServerSideEncryption": "AES256",
+        }
+
+    monkeypatch.setattr(retain_portable_checkpoints.subprocess, "run", archive_checkpoint)
+    monkeypatch.setattr(archive_online_traces, "s3", s3)
+    publish_commit(tmp_path / "retained/000004", "archive", "research/diagnostics/segment")
+    backup = json.loads(objects["research/diagnostics/segment-commit-000004/commit.json"][0])
+    assert backup["diagnostics"]["episodes"] == 96
+    assert len(backup["diagnostics"]["updates"]) == 1
+    assert backup["trace"]["version"] == "verified-version"
     (tmp_path / "retained/000004/state.pt").write_text("changed")
     with pytest.raises(ValueError, match="earlier checkpoint payload differs"):
         stage_archive(tmp_path, tmp_path / "corrupt.tar")

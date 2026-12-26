@@ -1,12 +1,16 @@
 """Preserve committed historical checkpoints and traces independently of trainer pruning."""
 
 import argparse
+import base64
+import concurrent.futures
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tarfile
+import tempfile
 from pathlib import Path
 
 
@@ -19,17 +23,18 @@ def read(path: Path) -> dict:
     return json.loads(path.read_text())
 
 
-def retain_commits(out: Path) -> None:
+def retain_commits(out: Path, *, write_progress: bool = False) -> None:
     diagnostics = out / "diagnostics"
     progress = diagnostics / "diagnostics.json"
     if not progress.is_file():
         return
     report = read(progress)
-    identity = read(diagnostics / "frozen.json")["study_identity"]
+    frozen = read(diagnostics / "frozen.json")
+    identity = frozen["study_identity"]
     training = diagnostics / "training"
     retained = out / "retained"
     retained.mkdir(exist_ok=True, mode=0o700)
-    for update in report["updates"]:
+    for index, update in enumerate(report["updates"]):
         name = f"{update['iteration']:06d}"
         target = retained / name
         if target.is_dir():
@@ -57,18 +62,137 @@ def retain_commits(out: Path) -> None:
         ):
             os.link(source, pending / source.name)
         os.link(trace, pending / "trace.json")
+        if write_progress:
+            receipt = {
+                "frozen": frozen,
+                "diagnostics": report
+                | {
+                    "episodes": metadata["episodes"],
+                    "iteration": update["iteration"],
+                    "snapshot": metadata["snapshot"],
+                    "complete": metadata["episodes"] == frozen["endpoint"],
+                    "marker_sha256": sha(checkpoint / "complete.json"),
+                    "updates": report["updates"][: index + 1],
+                },
+            }
+            (pending / "commit.json").write_text(json.dumps(receipt, allow_nan=False))
         pending.rename(target)
 
 
+def publish_commit(checkpoint: Path, bucket: str, prefix: str) -> None:
+    """Write a finalized backup of one commit while the next update runs."""
+    from archive_online_traces import s3
+
+    if not re.fullmatch(r"research/diagnostics/[A-Za-z0-9_-]+", prefix):
+        raise ValueError("Unexpected commit backup prefix")
+    prefix = f"{prefix}-commit-{checkpoint.name}"
+    with tempfile.TemporaryDirectory(dir=checkpoint.parent) as spool:
+        state = Path(spool)
+        source = read(checkpoint / "commit.json")
+        diagnostics = source["diagnostics"]
+        batch = checkpoint / f"{checkpoint.name}.json"
+        output = state / "checkpoint-receipt.json"
+        subprocess.run(
+            [
+                "bash",
+                "scripts/archive_replay_checkpoint.sh",
+                str(checkpoint),
+                diagnostics["marker_sha256"],
+                bucket,
+                prefix,
+                str(output),
+                str(batch),
+            ],
+            check=True,
+            timeout=300,
+        )
+        diagnostics["durable_checkpoint"] = read(output)
+        for name in ("trace.json", "commit.json"):
+            file = checkpoint / name
+            if name == "commit.json":
+                file = state / name
+                file.write_text(json.dumps(source, allow_nan=False))
+            checksum = base64.b64encode(bytes.fromhex(sha(file))).decode()
+            args = ("--bucket", bucket, "--key", f"{prefix}/{name}")
+            put = s3(
+                "put-object",
+                *args,
+                "--body",
+                str(file),
+                "--if-none-match",
+                "*",
+                "--server-side-encryption",
+                "AES256",
+                "--checksum-sha256",
+                checksum,
+                timeout=45,
+            )
+            head = s3(
+                "head-object",
+                *args,
+                "--version-id",
+                put["VersionId"],
+                "--checksum-mode",
+                "ENABLED",
+                timeout=35,
+            )
+            if (
+                put["VersionId"] in (None, "", "null")
+                or head["VersionId"] != put["VersionId"]
+                or head["ChecksumSHA256"] != checksum
+                or head["ContentLength"] != file.stat().st_size
+                or head["ServerSideEncryption"] != "AES256"
+            ):
+                raise ValueError("Committed archive receipt verification failed")
+            if name == "trace.json":
+                source["trace"] = {
+                    "bucket": bucket,
+                    "key": f"{prefix}/{name}",
+                    "version": head["VersionId"],
+                    "sha256_base64": checksum,
+                    "bytes": head["ContentLength"],
+                }
+
+
 def capture(command: list[str], out: Path, env: dict | None = None) -> int:
-    with subprocess.Popen(command, env=env) as trainer:
-        while trainer.poll() is None:
-            retain_commits(out)
+    settings = os.environ if env is None else env
+    publish = settings.get("SELFPLAY_STAGE_COMMIT_ARCHIVES") == "1"
+    uploads = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+
+        def preserve() -> None:
+            retain_commits(out, write_progress=publish)
+            if publish:
+                for path in sorted((out / "retained").glob("[0-9]*")):
+                    if path not in uploads:
+                        uploads[path] = pool.submit(
+                            publish_commit,
+                            path,
+                            settings["REPLAY_RESULTS_BUCKET"],
+                            settings["REPLAY_RESULTS_PREFIX"],
+                        )
+
+        with subprocess.Popen(command, env=env) as trainer:
+            while trainer.poll() is None:
+                preserve()
+                try:
+                    trainer.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    continue
+            preserve()
+        for path, upload in uploads.items():
             try:
-                trainer.wait(timeout=15)
-            except subprocess.TimeoutExpired:
-                continue
-        retain_commits(out)
+                upload.result()
+            except (
+                subprocess.CalledProcessError,
+                subprocess.TimeoutExpired,
+                OSError,
+                ValueError,
+            ) as error:
+                print(
+                    f"Progress backup for commit {path.name} failed ({type(error).__name__})",
+                    file=sys.stderr,
+                )
         return trainer.returncode
 
 
