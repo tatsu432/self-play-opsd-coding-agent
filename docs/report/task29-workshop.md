@@ -164,6 +164,16 @@ used 28,838 summed GPU-window seconds over an 18,809-second elapsed span.
 Including the gap between waves, observed throughput was 16.46 attempts
 per elapsed hour versus 10.74 per summed GPU-hour, a 1.53× elapsed gain.
 
+After three waves, 130 verified attempts used 45,468 summed GPU-window
+seconds (12.63 hours) over 28,053 elapsed seconds. Throughput was 16.68
+attempts per elapsed hour versus 10.29 per summed GPU-hour, a 1.62× elapsed
+gain. The smaller L40S host decoded 16.74 tokens per second across its 24
+B attempts, compared with 16.70 across 46 B attempts on the original host.
+It passed the throughput screen and uses eight regional Spot vCPUs per
+allocation, allowing more parallel workers under the same service quota.
+CPU model prefetch saved less GPU loading time than it added to staging.
+Subsequent slices use the ordinary loading path.
+
 No completed pair is available yet. Each comparison requires all 200
 offsets in each arm, including failures. Report both success counts,
 B-only and UG-only counts, their difference divided by 200 and source

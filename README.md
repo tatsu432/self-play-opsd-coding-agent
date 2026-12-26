@@ -28,8 +28,11 @@ A CUDA graph screen reached **1.46×** with matching sampled tokens and
 stopping but different behavior probabilities.
 Dispatching the first two frozen slices concurrently finished 40 attempts
 in 1.95 elapsed GPU-window hours, **1.90×** the pace of the same two
-allocations in sequence.
-Longer and full-update qualification is underway. See the
+allocations in sequence. Across the first three waves, 130 attempts ran
+**1.62×** faster in elapsed time, including the gaps between waves. The
+smaller L40S host sustained 16.74 tokens per second across 24 attempts and
+uses half as many regional Spot vCPUs per worker.
+Full-update qualification is underway. See the
 [execution record](docs/investigations/task29-status.md) for the pinned
 evaluation, allocation limits and recovery instructions.
 

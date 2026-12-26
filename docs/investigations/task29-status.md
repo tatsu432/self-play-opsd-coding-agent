@@ -69,6 +69,12 @@ follow-up slices have settled, bringing verified coverage to 86 attempts.
 The handoff reserved [46, 70) for B on the smaller L40S host and [40, 60)
 for UG with CPU model prefetch on the ordinary host. The evaluator and
 policy configuration remain locked to their original identities.
+Both slices settled with verified receipts and temporary resource cleanup,
+bringing coverage to 130 attempts. The smaller host cleared the timing
+gate at 16.74 tokens per second, compared with 16.70 for historical B
+slices. CPU prefetch did not recover its staging time. The controller
+reserved four nonoverlapping slices across four availability zones, with
+B offsets [70, 93) and [93, 116) and UG offsets [60, 80) and [80, 100).
 
 The first receipts in each arm matched the frozen manifests, endpoint
 hashes, evaluator, FP32 L40S runtime, Original budget, tasks and seed
