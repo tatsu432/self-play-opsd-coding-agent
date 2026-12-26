@@ -24,6 +24,14 @@ worker isolation canary passed. Yale job **38384058** remains held at
 an obsolete 444 episodes. Never release it or execute dependency **38384068**.
 An initial Slurm test estimated December 27 or later for a suitable L40S.
 A later scavenge GPU test estimated December 29.
+On December 26, a fresh dry test of `scavenge` estimated December 27
+Eastern for a 12-hour L40S slot. The dedicated `scavenge_gpu` estimate
+remained December 29. These are scheduler estimates. The CPU-only Yale
+job 38687966 completed in 40 seconds. It verified the staged seed-2029
+B anchor at 64 attempts, frozen training data, and the trainer and
+worker image hashes for a potential later UG continuation. No Yale GPU
+training job was submitted. The stage uses scratch and reuses the
+existing data, model cache and images.
 
 The AWS identity matched the archive. There were zero active instances,
 project volumes or existing panel object versions before dispatch. Two
@@ -104,6 +112,28 @@ cutoffs and available Spot capacity before starting another wave.
 without `--runner`. The wrapper requires the existing private transport
 and IAM setup. Keep each allocation's actual EC2 and storage charges in
 the private ledger.
+
+## Remaining training preparation
+
+The original seed-2027 B launch draft staged its 96-attempt checkpoint
+but omitted the resume flags. The corrected transport pins the exact
+resume marker and fails if the staged checkpoint differs. A disposable
+CPU render verified the resume command and bounded worker times. The
+236 pending committed GPU-hours are a timing projection. A 510-minute
+workload with 15 minutes reserved for setup and archival projects 44
+additional allocations from seed-2026 timings. At least two of the
+projected UG segments would need a compatible Yale allocation or higher
+actual throughput to stay within the existing AWS per-arm limit of 32.
+
+The [checkpoint retention wrapper](../../scripts/retain_portable_checkpoints.py)
+keeps committed state, trajectories and iteration traces available if
+the historical trainer prunes an older checkpoint. The AWS transport
+retains the latest checkpoint under its existing key and publishes
+earlier checkpoint state and iteration traces to one additional scoped,
+checksummed S3 object. A CPU fixture verified retention through pruning
+and checked the resulting archive layout. GPU transport and recovery
+remain to be observed. No continued training is released during the
+frozen panel or the outstanding CUDA comparisons.
 
 ## CUDA development qualification
 

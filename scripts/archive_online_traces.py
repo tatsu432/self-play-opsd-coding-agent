@@ -54,17 +54,25 @@ def s3(*args: str, timeout: int) -> dict:
     return json.loads(output.stdout)
 
 
-def publish(segment: Path, bucket: str, prefix: str, receipt: Path) -> None:
+def publish(
+    segment: Path, bucket: str, prefix: str, receipt: Path, *, retained: bool = False
+) -> None:
     if not re.fullmatch(r"research/diagnostics/[a-zA-Z0-9_-]+", prefix) or receipt.exists():
         raise ValueError("Use a new receipt and a single allocated results prefix")
     with tempfile.TemporaryDirectory(dir=receipt.parent) as directory:
         path = Path(directory) / "traces.tar"
-        archive(segment, path)
+        if retained:
+            from retain_portable_checkpoints import stage_archive
+
+            stage_archive(segment.parent, path)
+        else:
+            archive(segment, path)
         size = path.stat().st_size
         if not 0 < size <= 5_000_000_000:
             raise ValueError("Segment trace archive exceeds the single-object transfer limit")
         checksum = base64.b64encode(bytes.fromhex(sha(path))).decode()
-        key = f"{prefix}/training-traces.tar"
+        filename = "retained-checkpoints.tar" if retained else "training-traces.tar"
+        key = f"{prefix}/{filename}"
         address = ("--bucket", bucket, "--key", key)
         put = s3(
             "put-object",
@@ -116,8 +124,11 @@ def main() -> None:
     parser.add_argument("bucket")
     parser.add_argument("prefix")
     parser.add_argument("receipt", type=Path)
+    parser.add_argument("--retained-checkpoints", action="store_true")
     args = parser.parse_args()
-    publish(args.segment, args.bucket, args.prefix, args.receipt)
+    publish(
+        args.segment, args.bucket, args.prefix, args.receipt, retained=args.retained_checkpoints
+    )
 
 
 if __name__ == "__main__":

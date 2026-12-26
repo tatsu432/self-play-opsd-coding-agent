@@ -639,3 +639,57 @@ def test_online_trace_archive_contains_each_verified_committed_batch(tmp_path, m
     atomic_json(batch, {"policy": "changed"})
     with pytest.raises(ValueError, match="behavior batch disagree"):
         archive(source, target)
+
+
+def test_retained_checkpoints_outlive_trainer_pruning(tmp_path, monkeypatch):
+    import tarfile
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from retain_portable_checkpoints import retain_commits, stage_archive
+
+    from selfplay_opsd.storage import atomic_json, file_hash
+
+    source = tmp_path / "diagnostics"
+    identity = {"study": "paired-online"}
+    atomic_json(source / "frozen.json", {"study_identity": identity})
+    updates = []
+    for iteration, exposure in [(4, 96), (5, 128)]:
+        name = f"{iteration:06d}"
+        update = {"iteration": iteration, "attempted_episodes": exposure}
+        updates.append(update)
+        batch = source / "training" / "batches" / f"{name}.json"
+        atomic_json(batch, {"policy": name})
+        record = dict(
+            identity=identity,
+            episodes=exposure,
+            metrics=update,
+            batch={"path": batch.name, "sha256": file_hash(batch)},
+        )
+        checkpoint = source / "training" / "checkpoints" / name
+        atomic_json(checkpoint / "metadata.json", record)
+        atomic_json(source / "training" / "iterations" / batch.name, record)
+        (checkpoint / "state.pt").write_text(name)
+        marker = checkpoint / "complete.json"
+        atomic_json(marker, {"files": {p.name: file_hash(p) for p in checkpoint.iterdir()}})
+        atomic_json(
+            source / "diagnostics.json",
+            dict(
+                start_iteration=3,
+                iteration=iteration,
+                marker_sha256=file_hash(marker),
+                updates=updates,
+            ),
+        )
+        retain_commits(tmp_path)
+        if iteration == 4:
+            (checkpoint / "state.pt").unlink()
+    target = tmp_path / "retained-checkpoints.tar"
+    stage_archive(tmp_path, target)
+    with tarfile.open(target) as bundle:
+        assert bundle.extractfile("000004/state.pt").read() == b"000004"
+        assert bundle.extractfile("000005/trace.json").read()
+        assert "000005/state.pt" not in bundle.getnames()
+    (tmp_path / "retained/000004/state.pt").write_text("changed")
+    with pytest.raises(ValueError, match="earlier checkpoint payload differs"):
+        stage_archive(tmp_path, tmp_path / "corrupt.tar")
