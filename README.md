@@ -35,7 +35,10 @@ allocations in sequence. Across the first ten allocations, 216 attempts ran
 **2.02×** faster in elapsed time, including the gaps between waves. The
 smaller L40S host sustained 16.74 tokens per second across 24 attempts and
 uses half as many regional Spot vCPUs per worker.
-Full-update qualification is underway. See the
+The shared-gradient replay ran a full archived update **1.29×** faster
+with exact optimizer evidence in all three repeats. Applying the gain to
+historical UG non-generation time projects **1.067×** whole-training
+throughput, below the 10% threshold for adopting it. See the
 [execution record](docs/investigations/task29-status.md) for the pinned
 evaluation, allocation limits and recovery instructions.
 

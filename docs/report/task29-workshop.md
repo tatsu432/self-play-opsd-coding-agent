@@ -67,7 +67,7 @@ paired repair accuracy. Neither trace recorded joint clipping or active
 student support exits. The dynamic coefficient ranged from 0.03885 to
 0.06551. Student generation accounted for 76% of combined committed time.
 The historical UG path computes the RL gradient twice. Sharing the forward
-graph removes this redundancy in local tests. Full-update savings remain under measurement.
+graph removes this redundancy.
 The totals exclude startup, checkpoint handling outside updates and failed
 work. An earlier memory failure motivates the full-update regression.
 
@@ -154,9 +154,8 @@ in behavior probabilities. This requires a separate experimental runtime.
 
 Cold loading took 80.47 seconds with the CPU-staged model cache. Launch
 through terminal receipt took 632 seconds, about $0.35 at $1.9864/hour
-before CPU staging, storage and final billing. The full archived-update
-comparison continues separately. The frozen panel uses the historical
-decoder.
+before CPU staging, storage and final billing. The frozen panel uses the
+historical decoder.
 
 ### Development attempts with tools and verification
 
@@ -182,6 +181,38 @@ Mean sampled utilization was 74.2% for the mixed allocation and 98.0%
 for the graph-only continuation. The speedup applies to attempted work on
 these development cases. The trace difference fails the primary study's
 exact behavior gate.
+
+## Shared gradient benchmark
+
+The full archived update replay used 32 attempted episodes and 190 turns,
+including a context of 8,616 tokens from the earlier memory-pressure case.
+The shared path scores each sampled turn once and computes the RL gradient
+once while retaining separate gated and ungated auxiliary gradients. A
+warm-up and three timed repeats restored the same state for each path.
+
+| Archived optimizer update | Historical | Shared |
+|---|---:|---:|
+| Median total seconds | 3,465.09 | 2,687.29 |
+| Median scoring seconds | 597.27 | 308.29 |
+| Median backward seconds | 2,847.44 | 2,366.86 |
+| Peak allocated GiB | 41.43 | 41.56 |
+
+![Archived optimizer update time and allocated memory](../figures/task29/archived-update.png)
+
+The shared update delivered **1.29×** throughput and a **22.4%** reduction
+in timed GPU seconds. All three repeats reproduced the historical gradient
+components, norm coefficient, support and clipping evidence, optimizer
+state and adapter displacement. Both paths fit the archived memory case.
+Cold loading took 88.65 seconds. The verified GPU window was 25,328 seconds
+(7.04 hours), equivalent to about $13.12 at the observed Spot rates before
+staging, storage and final billing. Sampled GPU utilization averaged 91.3%
+over 4,923 readings across the allocation.
+
+This benchmark holds trajectories fixed and measures the optimizer-side
+work. Applying its speedup to all 12.11 non-generation hours of the
+historical UG run projects **1.067×** whole-training throughput. The
+projection falls below the 10% promotion threshold. The remaining primary
+training uses the historical trainer once the first panel pair is verified.
 
 ## Independent outcomes and uncertainty
 

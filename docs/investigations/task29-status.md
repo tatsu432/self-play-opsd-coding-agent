@@ -197,12 +197,26 @@ same 32-attempt archived update. A `g6e.2xlarge` request in us-east-1b
 returned insufficient capacity and created no GPU. We reconciled those
 launch resources and restored the verified encrypted staging volume
 in us-east-1d. The GPU launched at 05:47 UTC with verified independent
-cutoff at 14:32:21 UTC. It runs one warm-up and
+cutoff at 14:32:21 UTC. It ran one warm-up and
 three timed comparisons per arm, measures complete replayed updates,
 and records gradients, normalization, optimizer moments, adapter
 displacement, support exits and peak GPU memory. Its 480-minute workload
-limit and independent 525-minute cutoff cap GPU exposure at $26.25.
-A $3 ancillary allowance is reserved. A longer generation and compile benchmark `t29-long-b001` launched at
+limit and independent 525-minute cutoff capped GPU exposure at $26.25.
+The GPU completed exit 0 with zero upload errors. Its two disks, exact
+cutoff, original staging volume and relocation snapshot were reconciled.
+Median times were 3,465.09 and 2,687.29 seconds for historical and shared
+gradients (1.29×). All three shared repetitions matched the historical
+optimizer evidence. Peak allocated memory was 41.43 and 41.56 GiB.
+Launch through verified receipt took 25,328 GPU-seconds and an estimated
+$13.12 at the observed Spot rates, before staging, storage and final
+billing. The private measurement and projection records are
+`t29/grad-completion-summary.json` and `t29/archived-update-decision.json`.
+Applying the update gain to all historical UG non-generation time projects
+1.067× whole-training throughput. The historical gradient path and decoder
+are selected for the workshop comparison. The seed-2026 panel must settle
+before the scoped training release is written.
+
+A longer generation and compile benchmark `t29-long-b001` launched at
 05:48 UTC on a `g6e.2xlarge` in us-east-1a after its encrypted disk
 copy verified. It compares an eager baseline, buffered generation at
 sizes 1, 2 and 4, and compiled decoding at size one with a 256-token

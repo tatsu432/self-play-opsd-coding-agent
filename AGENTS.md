@@ -10,10 +10,10 @@ and the other anchors. Never release Yale 38384058 or run dependency
 the global AWS pause and reconcile the scoped benchmark receipts and panel
 ledger before any retry. The first 216 frozen attempts measured a 2.02×
 elapsed gain across ten reconciled allocations, including dispatch gaps.
-The smaller L40S passed the timing screen. CUDA acceleration is still being
-qualified. Defer additional training until the seed-2026 pair and the CUDA
-decision are complete. Keep candidate runtimes separate and do not tune on
-the panel.
+The smaller L40S passed the timing screen. CUDA benchmarking is complete.
+Use the historical trainer for the remaining arms after the first frozen
+pair is verified. Candidate runs retain their research identities. Keep
+training decisions independent of panel outcomes.
 
 ## Research follow-up
 

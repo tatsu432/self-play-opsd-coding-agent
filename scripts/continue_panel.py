@@ -490,7 +490,6 @@ def run(
                 and not later_timing_slices
             ):
                 raise ValueError("Review interrupted timing slices before scaling")
-            remaining = headroom(root, jobs, benchmarks, permit_active_panel=bool(pending))
             trial = try_smaller_host and not any(
                 job.get("instance_type") == L40S_HOST_TYPES[1] for job in jobs
             )
@@ -527,6 +526,7 @@ def run(
             if not jobs_to_submit or required_vcpus > spare_vcpus:
                 time.sleep(60)
                 continue
+            remaining = headroom(root, jobs, benchmarks, permit_active_panel=bool(pending))
             if remaining < 19.15 * len(jobs_to_submit) or len(jobs) + len(jobs_to_submit) > 80:
                 raise ValueError("Insufficient panel headroom")
             use_prefetch = prefetch_model and model_prefetch_helps(jobs)
