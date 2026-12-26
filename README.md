@@ -26,6 +26,9 @@ buffered decoding was **1.04× faster** with the same sample digest at batch
 size one. A longer repeat measured **1.08×** with matching samples.
 A CUDA graph screen reached **1.46×** with matching sampled tokens and
 stopping but different behavior probabilities.
+Across three timed repeats, graphs also ran three development attempts
+through tools and verification **1.43×** faster. Both paths verified zero
+repairs on those cases and produced different trace digests.
 Dispatching the first two frozen slices concurrently finished 40 attempts
 in 1.95 elapsed GPU-window hours, **1.90×** the pace of the same two
 allocations in sequence. Across the first three waves, 130 attempts ran

@@ -149,8 +149,6 @@ seconds across three timed repeats, a 1.46× throughput gain from 16.35
 to 23.85 tokens per second. Peak allocation fell from 21.2 to 19.1 GiB.
 All three repeats matched sampled IDs and stopping. All three differed
 in behavior probabilities. This requires a separate experimental runtime.
-A development-repair comparison is prepared to measure throughput across
-tool calls and verification.
 
 ![Static-cache CUDA graph throughput and allocated memory](../figures/task29/decode-512-graph.png)
 
@@ -159,6 +157,31 @@ through terminal receipt took 632 seconds, about $0.35 at $1.9864/hour
 before CPU staging, storage and final billing. The full archived-update
 comparison continues separately. The frozen panel uses the historical
 decoder.
+
+### Development attempts with tools and verification
+
+Three development tasks spanning short, median and long starting programs
+were replayed in each timed sample. Across three repeats per path, median
+time fell from 1,674.80 to 1,172.97 seconds with CUDA graphs. This is a
+**1.43×** gain in attempted repairs per GPU-hour, from 6.45 to 9.21, and
+a 30.0% reduction in timed GPU seconds for the same three cases. Peak
+allocated memory fell from 19.76 to 19.15 GiB. Both paths verified zero
+repairs in every repeat. All graph repeats generated 27,260 tokens and
+reproduced the graph trace digest across the two allocations. That digest
+differed from the historical path's digest.
+
+![Development attempt time and allocated memory](../figures/task29/repair.png)
+
+The first allocation completed all historical repeats and one timed graph
+repeat before reaching its workload limit. The continuation measured the
+two missing graph repeats. Both allocations were reconciled. Cold loading
+took 80.48 and 80.54 seconds. Their GPU launch-to-receipt windows totaled
+14,284 seconds, or 3.97 hours, with an estimated $7.89 in Spot charges at
+the observed rates. CPU staging, storage and final billing are separate.
+Mean sampled utilization was 74.2% for the mixed allocation and 98.0%
+for the graph-only continuation. The speedup applies to attempted work on
+these development cases. The trace difference fails the primary study's
+exact behavior gate.
 
 ## Independent outcomes and uncertainty
 

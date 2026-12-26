@@ -254,10 +254,22 @@ requires an explicit memory estimate for concurrent repairs and returns
 an error when every cell has been skipped. The repaired benchmark
 `t29-repair-b002` launched with the same development scope and retained
 the original accounting. Its exact-instance cutoff is **11:35:00 UTC**
-on December 26.
+on December 26. The workload timed out after three historical timed
+samples and one completed graph timed sample. Verified terminal uploads
+had exit 124 and zero artifact failures. The GPU and disks were removed.
+`t29-repair-b003` ran just two additional graph samples after its warm-up,
+with an 85-minute workload and **13:19:19 UTC** independent cutoff. It
+completed exit 0 and its GPU, disks and cutoff were reconciled. Median
+historical and graph sample times were 1,674.80 and 1,172.97 seconds
+(1.43×). Graph traces matched across the two allocations and differed
+from the historical trace. Both paths verified zero repairs in all timed
+samples. Combined launch-to-receipt windows were 14,284 GPU-seconds and
+an estimated $7.89 in GPU Spot charges. The private aggregate is
+`t29/repair-completion-summary.json`.
 
-The next panel controller accepts up to three live instances from the
-declared benchmark reservations after checking their independent cutoffs.
+The panel controller accepts up to three live GPUs from the declared
+benchmark reservations after checking their independent cutoffs. It also
+recognizes the exact CPU staging instances of those reservations.
 All declared ceilings enter the budget check, and every wave checks the
 live regional Spot vCPU limit before dispatch. The current panel jobs
 settle through their original controller.
@@ -312,8 +324,8 @@ The controller repeats prefetch only if measured loading savings cover
 the extra CPU staging time. This decision uses host and loading telemetry.
 [Hugging Face cache documentation](https://huggingface.co/docs/huggingface_hub/guides/manage-cache)
 After a comparable smaller-host run with at least ten attempts, the
-controller can schedule up to four disjoint slices within the observed
-Spot vCPU limit. It can refill a free slot while other slices run,
+controller can schedule disjoint slices within the observed Spot vCPU
+limit. It can refill a free slot while other slices run,
 after verifying their independent cutoffs and reserving disjoint task
 offsets. The reservations use distinct availability zones to spread
 demand. The launch record verifies the requested zone. Only generation
