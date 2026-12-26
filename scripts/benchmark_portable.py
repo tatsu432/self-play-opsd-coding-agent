@@ -13,6 +13,7 @@ from pathlib import Path
 from statistics import median
 
 import torch
+from qualify_portable_training import state_digest
 from replay_batch import complete_groups
 from task19_experiment import execution_identity
 from task23_experiment import check_canary
@@ -93,6 +94,7 @@ def replay_update(policy, cfg, proposals, groups, engine):
     study.recompute_auxiliary = engine == "recompute"
     totals = [study.zeros() for _ in range(3)]
     exits = clipped = 0
+    matched_groups = []
     component_events = {"forward": [], "backward": []}
 
     def instrument(fn, key):
@@ -114,7 +116,10 @@ def replay_update(policy, cfg, proposals, groups, engine):
                 add_gradient(target, source, 1 / len(groups))
             exits += metrics["ratio"].count(0.0)
             clipped += metrics["clipped"]
-            del rl, g, u
+            # Online UG retains the RL and ungated components until the
+            # complete batch coefficient is known.
+            matched_groups.append((rl, u))
+            del g
         rl, g, u = totals
         gn, un = norm(g), norm(u)
         coefficient = cfg.sd_scale * (gn / un if un > FLOOR else 0.0)
@@ -135,6 +140,7 @@ def replay_update(policy, cfg, proposals, groups, engine):
         evidence=dict(
             components=[tensor_digest(t) for t in (*totals, proposer)],
             adapter=policy.version(),
+            optimizer=state_digest(policy.optimizer.state_dict()),
             step=step,
             coefficient=coefficient,
             support_exits=exits,
@@ -198,6 +204,11 @@ def generate(policy, requests, engine, size):
         prefill_ms=sum(prefill),
         inter_token_ms=median(decode) if decode else None,
         evidence=digest([asdict(s) for s in samples]),
+        sample_digests={
+            "ids": digest([s.ids for s in samples]),
+            "behavior": digest([s.logps for s in samples]),
+            "stopping": digest([s.stopped for s in samples]),
+        },
     )
 
 
@@ -220,7 +231,7 @@ def dev_repairs(policy, cfg, cases, worker, size, memory):
             record_turn=events.append,
         )
         data = result.model_dump(exclude={"timings"})
-        return (data, [(e["call"], e["result"]) for e in events])
+        return data, [(e["call"], e["result"]) for e in events], result.timings
 
     try:
         if scheduler:
@@ -233,8 +244,12 @@ def dev_repairs(policy, cfg, cases, worker, size, memory):
             scheduler.close()
     return dict(
         episodes=len(outputs),
-        verified=sum(row["success"] for row, _ in outputs),
-        evidence=digest(outputs),
+        verified=sum(row["success"] for row, _, _ in outputs),
+        tokens=sum(len(turn["ids"]) for row, _, _ in outputs for turn in row["turns"]),
+        timings={
+            key: sum(t[key] for _, _, t in outputs) for key in ("generation", "tool", "verifier")
+        },
+        evidence=digest([(row, events) for row, events, _ in outputs]),
     )
 
 
@@ -311,6 +326,12 @@ def run(args):
             for p in (Path(__file__), packages / "accelerated.py", packages / "portable_study.py")
         },
         prompts=[len(r.prompt) for r in requests],
+        longest_archived_context=max(
+            len(turn.prompt) + len(turn.ids)
+            for group in groups
+            for episode in group
+            for turn in episode.turns
+        ),
         rows=[],
         promoted=False,
     )
@@ -359,6 +380,7 @@ def run(args):
                     policy.compile_decode()
                 else:
                     policy.compiled_step = None
+                print(f"Benchmarking {args.workload} with {engine}", flush=True)
                 if args.profile and args.workload == "generation":
                     receipt.setdefault("profiles", {})[engine] = profile(
                         policy, requests[0], engine
@@ -411,11 +433,16 @@ def run(args):
                             else:
                                 row["timed"].append(observation)
                             atomic_json(output, receipt)
+                            print(
+                                f"{engine} batch {size} trial {trial}: {observation['seconds']:.2f} seconds",
+                                flush=True,
+                            )
                     except torch.cuda.OutOfMemoryError:
                         row["oom"] = True
                         atomic_json(output, receipt)
                         break
                     row["median_seconds"] = median(r["seconds"] for r in row["timed"])
+                    row["median_peak_allocated"] = median(r["peak_allocated"] for r in row["timed"])
                     baseline = receipt["rows"][0]
                     if baseline["engine"] == "baseline" and "median_seconds" in baseline:
                         row["speedup"] = baseline["median_seconds"] / row["median_seconds"]
