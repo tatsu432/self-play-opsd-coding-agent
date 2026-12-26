@@ -116,9 +116,21 @@ versus 49.07 for eager, so the short workload needs about five comparable
 steady repetitions to recover that warm-up overhead. Launch through
 receipt took 1,529 seconds, about $0.86 at $2.0179/hour before staging,
 storage and billing reconciliation. The allocation and temporary
-relocation copies are reconciled. A final archived screen checks whether
-stricter arithmetic settings preserve the eager probabilities.
-[PyTorch Inductor configuration for the pinned version](https://github.com/pytorch/pytorch/blob/v2.10.0/torch/_inductor/config.py)
+relocation copies are reconciled.
+
+The final arithmetic screen tested eager division rounding, IEEE FP32
+dot inputs, and disabling default floating-point fusion, online softmax
+and split reductions together. Median decode time was 33.05 versus 48.04
+seconds, or 1.45× throughput. All three repeats again matched token
+sequences and stopping. The maximum behavior log-probability difference
+was 0.0000178 nats across 789 common-prefix token positions per repeat.
+The eager references matched the previous compile run exactly. A quota
+rejection created no GPU. The reconciled allocation took 1,477 seconds
+from launch to receipt, about $0.83 at the observed $2.0179/hour Spot
+rate before storage and final billing. The faster graph and compiled
+decoders remain separate research results. The historical decoder is
+selected for the primary training comparison based on the exact behavior
+gate. [Pinned PyTorch configuration](https://github.com/pytorch/pytorch/blob/v2.10.0/torch/_inductor/config.py)
 
 A separate static-cache CUDA graph screen used the same three archived
 contexts and up to 512 new tokens. The median fell from 48.24 to 33.08

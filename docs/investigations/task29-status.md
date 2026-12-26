@@ -230,9 +230,15 @@ were removed. Compiled decoding reached 1.46× steady throughput with
 matching tokens and stopping and maximum log-probability difference
 0.0000151 nats. One final numerics screen, `t29-compile-b003`, uses a
 verified clone of the same encrypted snapshot, the same compiler overlay
-and five explicit arithmetic settings. It waits for b002's cutoff
-reconciliation and has a new bounded reservation of $5.45 GPU plus $3
-ancillary. It uses archived development contexts only.
+and five explicit arithmetic settings. The first attempt was rejected
+by Spot quota and created no GPU. Its launch resources were reconciled
+before the same staged volume was reused. The allocation used archived
+development contexts with cutoff **10:44:40 UTC** on December 26 and a
+reservation of $5.45 GPU plus $3 ancillary. It completed exit 0. The
+verified speedup was 1.45× with different behavior probabilities. The
+instance, both disks and the cutoff are reconciled. Retain the historical
+decoder for the primary comparison and use the update replay to assess
+shared-gradient acceleration independently.
 
 The next panel wave includes one `g6e.2xlarge` timing slice. It uses
 the same NVIDIA L40S, frozen protocol, container images and endpoint.
