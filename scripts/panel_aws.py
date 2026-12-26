@@ -176,6 +176,36 @@ def fetch_telemetry(run_dir: Path):
         raise ValueError("Progress diverged from terminal evidence")
 
 
+def configure_staging_receipt_acknowledgment(cell: Path) -> None:
+    """Keep the CPU instance available until its staged receipt is read."""
+    boot = cell / "stage-template-boot.sh"
+    transfer = cell / "stage-template-transfer.sh"
+    boot_text = boot.read_text()
+    transfer_text = transfer.read_text()
+    final_sleep = "sleep 15\n"
+    read_receipt = "'cat /mnt/selfplay/staged.ok'"
+    if boot_text.count(final_sleep) != 1 or transfer_text.count(read_receipt) != 1:
+        raise ValueError("Unknown staging receipt transport")
+    boot.write_text(
+        boot_text.replace(
+            final_sleep,
+            """for attempt in $(seq 1 35); do
+    if test -f /mnt/selfplay/.staging-received; then break; fi
+    sleep 2
+done
+""",
+        )
+    )
+    transfer.write_text(
+        transfer_text.replace(
+            read_receipt,
+            "'test -s /mnt/selfplay/staged.ok && cat /mnt/selfplay/staged.ok && touch /mnt/selfplay/.staging-received'",
+        )
+    )
+    for script in (boot, transfer):
+        subprocess.run(["bash", "-n", str(script)], check=True)
+
+
 def prepare_followup(cell: Path, job: dict) -> None:
     """Reuse the verified first package, changing only the requested offsets and transport names."""
     initial = cell.with_name(cell.name[:-3] + "000")
@@ -198,6 +228,7 @@ def prepare_followup(cell: Path, job: dict) -> None:
     for pattern in ("stage-template-*", "gpu-template-*"):
         for source in initial.glob(pattern):
             shutil.copyfile(source, cell / source.name)
+    configure_staging_receipt_acknowledgment(cell)
     stage = cell / "stage-aws.sh"
     stage.write_text(stage.read_text().replace(initial.name, cell.name))
     payload = cell / "transfer-payload"
