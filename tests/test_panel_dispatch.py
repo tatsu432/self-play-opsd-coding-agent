@@ -411,3 +411,30 @@ def test_repair_batch_one_needs_no_concurrency_memory_estimate(dispatcher):
     assert not repair_batch_ready(size=2, cases=3, bytes_per_token=0)
     assert not repair_batch_ready(size=4, cases=3, bytes_per_token=2_000_000)
     assert repair_batch_ready(size=2, cases=3, bytes_per_token=2_000_000)
+
+
+def test_cpu_prefetch_must_recover_its_staging_time(dispatcher, tmp_path, monkeypatch):
+    import continue_panel
+
+    timings = {}
+    jobs = []
+    for name, prefetched, load in (("download", False, 81), ("prefetch", True, 74)):
+        run = tmp_path / name
+        progress = run / "progress"
+        progress.mkdir(parents=True)
+        (progress / "001.json").touch()
+        job = dict(
+            expected=dict(method="UG"),
+            instance_type="g6e.4xlarge",
+            prefetch_model=prefetched,
+            result=dict(path=str(run / "results"), seconds=[300]),
+        )
+        jobs.append(job)
+        timings[progress] = dict(
+            estimated_load_seconds=load, cpu_model_stage=dict(seconds=205) if prefetched else None
+        )
+    monkeypatch.setattr(continue_panel, "proof", lambda folder, name: timings[folder])
+    assert continue_panel.model_prefetch_helps(jobs[:1])
+    assert not continue_panel.model_prefetch_helps(jobs)
+    timings[tmp_path / "prefetch/progress"]["cpu_model_stage"]["seconds"] = 4
+    assert continue_panel.model_prefetch_helps(jobs)

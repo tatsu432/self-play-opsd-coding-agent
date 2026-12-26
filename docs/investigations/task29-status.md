@@ -233,7 +233,12 @@ cache visible. It uses the standard Hugging Face snapshot layout.
 A seven-minute prefetch limit bounds staging time. If prefetch fails,
 the evaluator fetches the same pinned revision as before. The smaller
 host timing slice keeps its usual model download so the two changes
-can be tracked separately. [Hugging Face cache documentation](https://huggingface.co/docs/huggingface_hub/guides/manage-cache)
+can be tracked separately. The first UG prefetch receipt recorded 205.31
+CPU seconds and 73.55 estimated GPU loading seconds. Earlier UG slices
+on the ordinary host recorded 80.16–82.46 estimated GPU loading seconds.
+The controller repeats prefetch only if measured loading savings cover
+the extra CPU staging time. This decision uses host and loading telemetry.
+[Hugging Face cache documentation](https://huggingface.co/docs/huggingface_hub/guides/manage-cache)
 After a comparable smaller-host run with at least ten attempts, the
 controller can schedule up to four disjoint slices within the observed
 Spot vCPU limit. Only generation timing and resource evidence enter the

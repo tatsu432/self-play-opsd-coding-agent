@@ -244,6 +244,32 @@ def smaller_host_qualified(jobs: list) -> bool:
     )
 
 
+def model_prefetch_helps(jobs: list) -> bool:
+    """Repeat CPU prefetch only when GPU load time saved covers that extra stage."""
+    if not any(job.get("prefetch_model") for job in jobs):
+        return True
+    previous = {}
+    experiments = []
+    for job in jobs:
+        if "result" not in job:
+            continue
+        result = job["result"]
+        run = Path(result["path"]).parent
+        stem = f"{len(result['seconds']):03d}"
+        folder = run / "progress"
+        if not (folder / f"{stem}.json").is_file():
+            continue
+        timing = proof(folder, stem)
+        key = job["expected"]["method"], job.get("instance_type", L40S_HOST_TYPES[0])
+        load = timing["estimated_load_seconds"]
+        if job.get("prefetch_model"):
+            if timing.get("cpu_model_stage"):
+                experiments.append((key, load, timing["cpu_model_stage"]["seconds"]))
+        else:
+            previous[key] = max(previous.get(key, 0), load)
+    return any(previous.get(key, 0) - load >= staging for key, load, staging in experiments)
+
+
 def remaining_spot_vcpus() -> int:
     types = json.loads(
         aws(
@@ -362,8 +388,9 @@ def run(
             continue
         if remaining < 19.15 * len(jobs_to_submit) or len(jobs) + len(jobs_to_submit) > 80:
             raise ValueError("Insufficient panel headroom")
+        use_prefetch = prefetch_model and model_prefetch_helps(jobs)
 
-        def launch(job, remaining=remaining, trial_arm=trial_arm):
+        def launch(job, remaining=remaining, trial_arm=trial_arm, use_prefetch=use_prefetch):
             arm, host = job
             if allowed():
                 subprocess.run(
@@ -375,7 +402,7 @@ def run(
                         arm,
                         "--instance-type",
                         host,
-                        *(["--prefetch-model"] if prefetch_model and arm != trial_arm else []),
+                        *(["--prefetch-model"] if use_prefetch and arm != trial_arm else []),
                         "--remaining-usd",
                         str(remaining),
                         "--runner",
