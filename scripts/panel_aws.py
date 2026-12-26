@@ -49,6 +49,45 @@ def configure_instance_type(cell: Path, instance_type: str) -> None:
         path.write_text(original.replace(old, new))
 
 
+def configure_smaller_host_zone(cell: Path, zone: str) -> None:
+    """Place both staging and compute in a verified subnet of the selected zone."""
+    root = cell.parent
+    reference = read_json(root / "spot-g6e.4xlarge-subnet-061877a867d0e0b6e.json")["Instances"][0]
+    vpc = reference["VpcId"]
+    result = json.loads(
+        aws(
+            "ec2",
+            "describe-subnets",
+            "--filters",
+            f"Name=vpc-id,Values={vpc}",
+            f"Name=availability-zone,Values={zone}",
+            "Name=state,Values=available",
+            "--query",
+            "Subnets[*].{SubnetId:SubnetId,VpcId:VpcId,Zone:AvailabilityZone}",
+        )
+    )
+    (subnet,) = result
+    if subnet["VpcId"] != vpc or subnet["Zone"] != zone:
+        raise ValueError("Unexpected alternate subnet")
+    path = cell / "target-subnet.json"
+    path.write_text(json.dumps(subnet))
+    for filename in ("stage-aws.sh", "gpu-aws.sh"):
+        script = cell / filename
+        text = script.read_text()
+        for var, key in (("subnet", "SubnetId"), ("vpc", "VpcId")):
+            original = f"""{var}=$(jq -er '.Instances[0].{key}' "$old")"""
+            if text.count(original) != 1:
+                raise ValueError("Unexpected private subnet recipe")
+            text = text.replace(original, f'{var}=$(jq -er .{key} "$p/target-subnet.json")')
+        if filename == "gpu-aws.sh":
+            before = '.AvailabilityZone=="us-east-1b"'
+            if text.count(before) != 1:
+                raise ValueError("Unexpected private volume check")
+            text = text.replace(before, f'.AvailabilityZone=="{zone}"')
+        script.write_text(text)
+        subprocess.run(["bash", "-n", str(script)], check=True)
+
+
 def validate_scripts(cell: Path, job: dict) -> None:
     payload = cell / "transfer-payload"
     script = (payload / "run.sh").read_text()
@@ -207,6 +246,8 @@ def run(ticket: Path):
     account = aws("sts", "get-caller-identity", "--query", "Account", "--output", "text")
     if account != (root / "archive-auth-account").read_text().strip():
         raise ValueError("Unexpected account")
+    if job.get("instance_type") == L40S_HOST_TYPES[1]:
+        configure_smaller_host_zone(cell, "us-east-1d")
     validate_scripts(cell, job)
     archive = read_json(cell / "resume-receipt.json")
     endpoint_path = Path((root / f"online-b{seed}-{arm}-endpoint").read_text().strip())

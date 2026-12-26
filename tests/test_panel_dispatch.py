@@ -277,3 +277,30 @@ def test_only_the_verified_benchmark_may_run_alongside_the_panel(dispatcher, tmp
     live = "i-one i-unexpected"
     with pytest.raises(ValueError, match="Outstanding"):
         continue_panel.headroom(tmp_path, [], (bench,))
+
+
+def test_smaller_host_places_staged_disk_in_the_same_zone(dispatcher, tmp_path, monkeypatch):
+    import panel_aws
+
+    (tmp_path / "spot-g6e.4xlarge-subnet-061877a867d0e0b6e.json").write_text(
+        json.dumps({"Instances": [{"VpcId": "vpc-test"}]})
+    )
+    cell = tmp_path / "cell"
+    cell.mkdir()
+    transport = """#!/bin/bash
+subnet=$(jq -er '.Instances[0].SubnetId' "$old")
+vpc=$(jq -er '.Instances[0].VpcId' "$old")
+"""
+    (cell / "stage-aws.sh").write_text(transport)
+    (cell / "gpu-aws.sh").write_text(transport + """jq -e '.AvailabilityZone=="us-east-1b"'\n""")
+    monkeypatch.setattr(
+        panel_aws,
+        "aws",
+        lambda *args: json.dumps(
+            [{"VpcId": "vpc-test", "SubnetId": "subnet-test", "Zone": "us-east-1d"}]
+        ),
+    )
+    panel_aws.configure_smaller_host_zone(cell, "us-east-1d")
+    for entry in ("stage-aws.sh", "gpu-aws.sh"):
+        assert 'jq -er .SubnetId "$p/target-subnet.json"' in (cell / entry).read_text()
+    assert '.AvailabilityZone=="us-east-1d"' in (cell / "gpu-aws.sh").read_text()
