@@ -85,6 +85,11 @@ The local coordinator restarted while the three original slice workers kept
 running. The refill scheduler skips a verified capacity rejection for four
 hours. Later endpoint pairs can start their timings on the qualified small
 hosts, using up to 16 available Spot vCPUs for two arms.
+The four panel workers and two benchmark workers ran concurrently on six
+small L40S hosts. Live EC2 accounting confirmed two each in `us-east-1a`,
+`us-east-1c` and `us-east-1d`. The seed-2026 controller can reuse those
+slots as the benchmarks settle, up to the 48-vCPU Spot quota and the
+existing allocation and funding limits.
 
 The first receipts in each arm matched the frozen manifests, endpoint
 hashes, evaluator, FP32 L40S runtime, Original budget, tasks and seed

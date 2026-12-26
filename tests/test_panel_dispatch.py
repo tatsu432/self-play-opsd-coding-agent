@@ -474,6 +474,13 @@ def test_panel_refill_uses_free_vcpus_and_zones(dispatcher):
     assert not recent_capacity_rejections(
         [dict(capacity_retry=failed)], now + dt.timedelta(hours=5)
     )
+    four_running = [
+        dict(availability_zone=zone)
+        for zone in ("us-east-1c", "us-east-1c", "us-east-1a", "us-east-1d")
+    ]
+    assert refill_panel_slots(
+        ["B", "UG"], four_running, 16, frozenset({"us-east-1b"}), maximum=6
+    ) == [("B", "g6e.2xlarge", "us-east-1d"), ("UG", "g6e.2xlarge", "us-east-1a")]
 
 
 @pytest.mark.parametrize(

@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 from dispatch_panel import (
@@ -358,10 +359,16 @@ def refill_panel_slots(
     pending: list[dict],
     spare_vcpus: int,
     unavailable: frozenset[str] = frozenset(),
+    *,
+    maximum: int = 4,
 ) -> list[tuple[str, str, str]]:
-    occupied = {job.get("availability_zone") for job in pending}
-    available = [zone for zone in SMALL_L40S_ZONES if zone not in occupied | unavailable]
-    slots = max(0, min(4 - len(pending), spare_vcpus // 8))
+    occupied = Counter(job.get("availability_zone") for job in pending)
+    zones = [zone for zone in SMALL_L40S_ZONES if zone not in unavailable]
+    available = [zone for zone in zones if not occupied[zone]]
+    if maximum > 4:
+        # The three eligible zones each sustained two verified L40S allocations concurrently.
+        available.extend(zone for zone in zones if zone != "us-east-1b" and occupied[zone] < 2)
+    slots = max(0, min(maximum - len(pending), spare_vcpus // 8))
     return [
         (arms[index % len(arms)], L40S_HOST_TYPES[1], zone)
         for index, zone in enumerate(available[:slots])
@@ -406,7 +413,8 @@ def run(
             and file_hash(root / "aws-compute-paused") == pause_hash
         )
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    maximum_slots = 6 if seed == 2026 else 4
+    with concurrent.futures.ThreadPoolExecutor(max_workers=maximum_slots) as pool:
         workers = []
         while allowed():
             for worker in workers[:]:
@@ -497,6 +505,7 @@ def run(
                         pending,
                         spare_vcpus,
                         recent_capacity_rejections(jobs, dt.datetime.now(dt.UTC)),
+                        maximum=maximum_slots,
                     )
                     if eligible
                     else []

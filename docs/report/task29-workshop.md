@@ -12,6 +12,17 @@ repairs when the auxiliary magnitude is held fixed before joint clipping.
 A common proposer still shares the adapter, so the two policies can induce
 different curricula.
 
+OPSD supplies the privileged teacher context on student-sampled trajectories.
+SDAR uses a detached sigmoid gate for multi-turn agents. The dynamic norm
+control here tests whether token selection contributes beyond the size of
+the auxiliary gradient. [Self-Distilled Reasoner](https://arxiv.org/abs/2601.18734) ·
+[Self-Distilled Agentic Reinforcement Learning](https://arxiv.org/abs/2605.15155)
+
+The executable proposer–solver loop draws on self-play with verified
+tasks. The repair benchmark adapts PDB's construction of faulty programs
+from verified edits. [Absolute Zero](https://arxiv.org/abs/2505.03335) ·
+[Precise Debugging Benchmark](https://arxiv.org/abs/2604.17338)
+
 ## Evidence before this comparison
 
 The [historical study](tasks25-28-workshop-draft.md) used a **fixed**

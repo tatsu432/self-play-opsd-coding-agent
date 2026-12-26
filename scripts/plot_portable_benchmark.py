@@ -25,7 +25,7 @@ def plot(summary: Path, output: Path, tokens: int | None) -> None:
         overall_title = "L40S FP32 archived update benchmark"
     elif workload == "repair":
         timing_key, units, scale = "median_seconds", "Minutes per timed sample", 60
-        timing_title = "Three development repairs"
+        timing_title = "Three development attempts"
         overall_title = "L40S FP32 development repair benchmark"
     else:
         raise ValueError("Expected a generation, update or repair workload")
