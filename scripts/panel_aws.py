@@ -12,7 +12,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-from dispatch_panel import L40S_HOST_TYPES, ROOT, expected_identity, validate_limits
+from dispatch_panel import ARMS, L40S_HOST_TYPES, ROOT, expected_identity, validate_limits
 
 from selfplay_opsd.core import read_json
 from selfplay_opsd.storage import file_hash
@@ -206,39 +206,75 @@ done
         subprocess.run(["bash", "-n", str(script)], check=True)
 
 
+def prepare_initial(cell: Path, job: dict) -> None:
+    """Render the first slice only for a verified endpoint pair."""
+    seed = job["expected"]["training_seed"]
+    arm = job["expected"]["method"]
+    if seed == 2026:
+        raise ValueError("Restore the independently prepared seed-2026 recipe")
+    if (job["start"], job["stop"]) != (0, 20):
+        raise ValueError("The first timing reservation must cover 20 attempts")
+    for method in ARMS:
+        expected_identity(cell.parent, seed, method)
+    subprocess.run(
+        [
+            sys.executable,
+            str(cell.parent / "prepare-online-panel-slice.py"),
+            str(seed),
+            arm,
+            "0",
+            "--prepare-first-pair",
+        ],
+        check=True,
+    )
+    shutil.copyfile(cell / "stage-volume.sh", cell / "stage-volume-original.sh")
+    prepare_transport(cell, job)
+
+
 def prepare_followup(cell: Path, job: dict) -> None:
-    """Reuse the verified first package, changing only the requested offsets and transport names."""
+    """Reuse verified first-slice inputs and render fresh, independent transport."""
     initial = cell.with_name(cell.name[:-3] + "000")
     if job["start"] == 0 or not (initial / "gpu-prepared").exists():
         raise ValueError("An independently prepared first package is required")
     cell.mkdir(mode=0o700)
     for name in ("audited.json.gz", "data.tgz"):
         (cell / name).symlink_to((initial / name).resolve(strict=True))
-    for name in (
-        "manifest.json",
-        "source-commit",
-        "stage-volume.sh",
-        "presign.py",
-        "resume-receipt.json",
-        "stage-aws.sh",
-        "gpu-aws.sh",
-        "arm-fixed-cutoff.sh",
-    ):
+    for name in ("manifest.json", "source-commit", "presign.py", "resume-receipt.json"):
         shutil.copyfile(initial / name, cell / name)
+    clean_stage = initial / "stage-volume-original.sh"
+    if not clean_stage.is_file():
+        clean_stage = initial / "stage-volume.sh"
+    shutil.copyfile(clean_stage, cell / "stage-volume.sh")
+    shutil.copytree(initial / "transfer-payload", cell / "transfer-payload")
+    prepare_transport(cell, job)
+
+
+def prepare_transport(cell: Path, job: dict) -> None:
+    # Always render from the qualified unmodified host recipe, even if a later
+    # seed's initial slice used a smaller host or a prefetched model.
+    template = cell.parent / f"panel-b2026-{job['expected']['method']}-i000"
+    for name in ("stage-aws.sh", "gpu-aws.sh", "arm-fixed-cutoff.sh"):
+        shutil.copyfile(template / name, cell / name)
     for pattern in ("stage-template-*", "gpu-template-*"):
-        for source in initial.glob(pattern):
+        for source in template.glob(pattern):
             shutil.copyfile(source, cell / source.name)
     configure_staging_receipt_acknowledgment(cell)
     stage = cell / "stage-aws.sh"
-    stage.write_text(stage.read_text().replace(initial.name, cell.name))
+    stage.write_text(stage.read_text().replace(template.name, cell.name))
     payload = cell / "transfer-payload"
-    shutil.copytree(initial / "transfer-payload", payload)
+    shutil.copyfile(
+        template / "transfer-payload" / "panel_progress.py", payload / "panel_progress.py"
+    )
     run = payload / "run.sh"
-    original = run.read_text()
-    if original.count("--start 0 --count 20 ") != 1:
-        raise ValueError("First recipe changed")
+    original = (template / "transfer-payload" / "run.sh").read_text()
+    marker = job["expected"]["checkpoint_sha256"]
+    if original.count("--start 0 --count 20 ") != 1 or not re.fullmatch(r"[a-f0-9]{64}", marker):
+        raise ValueError("First recipe or checkpoint marker changed")
+    script, count = re.subn(r"(?<=--online-checkpoint-sha256 )[a-f0-9]{64}", marker, original)
+    if count != 1:
+        raise ValueError("Expected one checkpoint anchor in the evaluator recipe")
     run.write_text(
-        original.replace(
+        script.replace(
             "--start 0 --count 20 ", f"--start {job['start']} --count {job['stop'] - job['start']} "
         )
     )
@@ -316,7 +352,10 @@ def run(ticket: Path):
     if not (root / "aws-compute-paused").is_file():
         raise ValueError("Expected the launch pause to remain in force")
     if not cell.exists():
-        prepare_followup(cell, job)
+        if job["start"] == 0:
+            prepare_initial(cell, job)
+        else:
+            prepare_followup(cell, job)
     if not (cell / "t29-reserved").is_file():
         raise ValueError("Need the global pause and the scoped prepared package")
     if (cell / "stage-pending").exists() or (cell / "gpu-prepared").exists():

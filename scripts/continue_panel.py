@@ -235,9 +235,9 @@ def run(
         return [job for job in records if job["expected"]["training_seed"] == seed]
 
     initial = for_seed(read_json(ledger))
-    if {r["expected"]["method"] for r in initial if r["start"] == 0 and r["stop"] == 20} != set(
-        ARMS
-    ):
+    if (initial or seed == 2026) and {
+        row["expected"]["method"] for row in initial if row["start"] == 0 and row["stop"] == 20
+    } != set(ARMS):
         raise ValueError("Both timing reservations are required")
 
     def allowed():
@@ -272,7 +272,7 @@ def run(
             summary["schedule"] = schedule_measurement(seed_jobs)
             atomic_json(root / f"panel-{seed}-summary.json", summary)
             return
-        if any(len(c) < 20 for c in coverage.values()):
+        if seed_jobs and any(len(c) < 20 for c in coverage.values()):
             raise ValueError("Review interrupted timing slices before scaling")
         remaining = headroom(root, jobs, benchmarks)
         trial = try_smaller_host and not any(

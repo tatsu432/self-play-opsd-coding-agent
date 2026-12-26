@@ -92,7 +92,11 @@ steps have already executed. Missing terminal evidence, upload failure
 or a Spot interruption requires reconciliation against the last versioned
 progress snapshot. Never infer a zero offset from a missing final file.
 A verified timeout prefix retains every completed attempt. Only the
-remaining offsets may be reserved. `scripts/dispatch_panel.py` previews
+remaining offsets may be reserved. For seeds 2027–2029 the same controller
+accepts a seed with no reservations once it verifies that seed's two
+512-episode endpoints. It renders their first slices with the immutable
+seed-2026 transport and the new endpoint markers, then retains each
+seed's independent receipts. `scripts/dispatch_panel.py` previews
 without `--runner`. The wrapper requires the existing private transport
 and IAM setup. Keep each allocation's actual EC2 and storage charges in
 the private ledger.
