@@ -8,8 +8,8 @@ Evaluation uses frozen pairs as they become ready. Preserve B/2027 at 96
 and the other anchors. Never release Yale 38384058 or run dependency
 38384068. Yale benchmark 38645213 is held while AWS benchmarks run. Keep
 the global AWS pause and reconcile the scoped benchmark receipts and panel
-ledger before any retry. The first 130 frozen attempts measured a 1.62×
-elapsed gain from concurrent dispatch across three waves, including gaps.
+ledger before any retry. The first 216 frozen attempts measured a 2.02×
+elapsed gain across ten reconciled allocations, including dispatch gaps.
 The smaller L40S passed the timing screen. CUDA acceleration is still being
 qualified. Defer additional training until the seed-2026 pair and the CUDA
 decision are complete. Keep candidate runtimes separate and do not tune on

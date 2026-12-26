@@ -208,6 +208,12 @@ allocation, allowing more parallel workers under the same service quota.
 CPU model prefetch saved less GPU loading time than it added to staging.
 Subsequent slices use the ordinary loading path.
 
+Across the first ten reconciled allocations, 216 attempts used 74,131
+summed GPU-window seconds (20.59 hours) over 36,650 elapsed seconds
+(10.18 hours). The measured throughput rose to 21.22 attempts per elapsed
+hour versus 10.49 per summed GPU-hour, a **2.02×** elapsed gain. This
+includes time between waves and the capacity rejection's scheduling delay.
+
 No completed pair is available yet. Each comparison requires all 200
 offsets in each arm, including failures. Report both success counts,
 B-only and UG-only counts, their difference divided by 200 and source

@@ -90,6 +90,11 @@ small L40S hosts. Live EC2 accounting confirmed two each in `us-east-1a`,
 `us-east-1c` and `us-east-1d`. The seed-2026 controller can reuse those
 slots as the benchmarks settle, up to the 48-vCPU Spot quota and the
 existing allocation and funding limits.
+The first ten reconciled allocations covered 216 attempts over 36,650
+elapsed seconds and 74,131 summed GPU-window seconds, a 2.02× elapsed
+throughput gain. Later slices began staging before the remaining jobs in
+their preceding wave had settled. Count the failed capacity request as a
+CPU staging retry with zero GPU allocation.
 
 The first receipts in each arm matched the frozen manifests, endpoint
 hashes, evaluator, FP32 L40S runtime, Original budget, tasks and seed
