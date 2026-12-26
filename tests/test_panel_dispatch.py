@@ -463,3 +463,64 @@ def test_panel_refill_uses_free_vcpus_and_zones(dispatcher):
     assert refill_panel_slots(["B"], pending, 8) == [("B", "g6e.2xlarge", "us-east-1c")]
     assert refill_panel_slots(["B"], pending, 0) == []
     assert refill_panel_slots(["B"], [*pending, {}, {}], 24) == []
+
+
+def test_panel_controller_refills_without_waiting_for_other_slice(
+    dispatcher, tmp_path, monkeypatch
+):
+    import datetime as dt
+    from threading import Lock
+
+    import continue_panel
+
+    from selfplay_opsd.storage import file_hash
+
+    pause = tmp_path / "aws-compute-paused"
+    pause.touch()
+    records = [
+        dict(
+            expected=dict(method=arm, training_seed=2026),
+            start=0,
+            stop=20,
+            result={"seconds": [1] * 20},
+        )
+        for arm in ("B", "UG")
+    ]
+    records.append(
+        dict(
+            expected=dict(method="B", training_seed=2026),
+            start=20,
+            stop=40,
+            availability_zone="us-east-1d",
+        )
+    )
+    (tmp_path / "panel-dispatch.json").write_text(json.dumps(records))
+    monkeypatch.setattr(
+        continue_panel,
+        "verify_history",
+        lambda root, jobs, seed: {arm: set(range(20)) for arm in ("B", "UG")},
+    )
+    monkeypatch.setattr(continue_panel, "cutoff_instance", lambda cell: "existing-b")
+    monkeypatch.setattr(continue_panel, "smaller_host_qualified", lambda jobs: True)
+    monkeypatch.setattr(continue_panel, "remaining_spot_vcpus", lambda: 16)
+    monkeypatch.setattr(continue_panel, "headroom", lambda *args, **kwargs: 1500)
+    sleep = continue_panel.time.sleep
+    monkeypatch.setattr(continue_panel.time, "sleep", lambda seconds: sleep(0.001))
+    submitted = []
+    lock = Lock()
+
+    def launch(command, *, check):
+        assert check
+        with lock:
+            submitted.append((command[4], command[command.index("--availability-zone") + 1]))
+            if len(submitted) == 2:
+                (tmp_path / "stop-panel").touch()
+
+    monkeypatch.setattr(continue_panel.subprocess, "run", launch)
+    continue_panel.run(
+        tmp_path,
+        dt.datetime.now(dt.UTC) + dt.timedelta(seconds=3),
+        file_hash(pause),
+        try_smaller_host=True,
+    )
+    assert set(submitted) == {("UG", "us-east-1c"), ("B", "us-east-1a")}
