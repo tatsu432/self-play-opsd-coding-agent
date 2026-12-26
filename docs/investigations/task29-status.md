@@ -28,8 +28,8 @@ A later scavenge GPU test estimated December 29.
 The AWS identity matched the archive. There were zero active instances,
 project volumes or existing panel object versions before dispatch. Two
 empty December 19 lane locks had no live owner and were preserved in
-`t29/`. The general pause remains in effect. AWS fallback covers the frozen behavioral evaluation and the single
-bounded generation benchmark recorded below. Paid online training still
+`t29/`. The general pause remains in effect. AWS fallback covers the frozen behavioral evaluation
+and the bounded development benchmarks recorded below. Paid online training still
 requires the study prerequisites.
 
 Cost Explorer reported an estimated **$277.34 before credits** for November
@@ -74,6 +74,10 @@ starting new work at **2026-12-27 05:00 UTC** to reassess Yale availability.
 This is a dispatch window, not a forecast of completion. The first
 controller process and the local follower need a running Mac, connectivity
 and valid AWS credentials. AWS shutdown and S3 uploads run independently.
+A handoff after the current wave moves the dispatch window to
+**2026-12-28 05:00 UTC** and enables the smaller-host timing slice and CPU
+model staging. It uses the original ledger lock, settles existing allocations
+first and retains the pause file.
 
 Before any action inspect `panel-dispatch.json`, `t29/follower.pid`,
 `t29/follower.log`, both live EC2 and S3 records and each package's
@@ -143,9 +147,21 @@ Reconcile their original staging volumes and regional snapshots under
 the private `t29/clean-relocated-staging.sh` procedure once the terminal
 receipts and cutoff cleanup are available.
 
-The next panel controller allows these exact benchmark instances after
-checking their independent cutoffs and includes both reservations in
-its headroom check. The current panel jobs settle through their original
+The static-cache CUDA graph screen `t29-graph-b001` is staged in
+us-east-1a for a 512-token generation comparison. The original receipt
+polling window missed successful staging. A read-only mount of the exact
+encrypted volume recovered the original receipt and verified the pinned
+model cache. CPU staging loaded and checked 11 files totaling 9.34 GB
+in 222 seconds. The inspection host and temporary staging resources were
+reconciled. Future panel staging waits briefly for a receipt acknowledgment
+before ending the CPU allocation. The graph GPU can launch after the
+long generation instance and its cutoff are reconciled. Its 42-minute
+workload and 92-minute maximum allocation correspond to a $4.60 GPU
+reservation and $3 ancillary allowance.
+
+The next panel controller allows up to two live instances from the
+three follow-up benchmark reservations after checking their independent
+cutoffs. It includes all three reservations in its headroom check. The current panel jobs settle through their original
 controller.
 
 The next panel wave includes one `g6e.2xlarge` timing slice. It uses

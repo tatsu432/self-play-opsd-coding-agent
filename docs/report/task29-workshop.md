@@ -89,9 +89,14 @@ Cold loading took 86.53 seconds. Launch through terminal receipt took 1,552
 seconds, or about $0.84 at the observed Spot rate before staging, storage
 and final billing reconciliation.
 
-Longer generation, compiled decoding and the full archived-update comparison
-are separate qualification workloads. The frozen panel uses the historical
-decoder.
+A longer 256-token-cap screen recorded three matching sample digests at
+batch one (median 123.12 s versus 132.75 s for historical decoding, 1.08×).
+Batches two and four reached 1.42× and 1.95×. Sampled IDs and stopping
+matched in all three comparisons at both sizes. Behavior probability
+digests differed in all three comparisons. These are checksum-verified
+interim timings from an active allocation. The compiled decoder, static
+CUDA graph and full archived-update comparisons are separate qualification
+workloads. The frozen panel uses the historical decoder.
 
 ## Independent outcomes and uncertainty
 

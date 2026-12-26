@@ -30,12 +30,28 @@ def summarize(run: Path, hourly: float | None = None) -> dict:
     ).total_seconds()
     if elapsed <= 0:
         raise ValueError("Nonpositive allocation duration")
+    reference_trials = next(
+        (row["timed"] for row in report["rows"] if row["engine"] == "baseline"),
+        [],
+    )
+    reference_digests = reference_trials[0].get("sample_digests", {}) if reference_trials else {}
     metrics = []
     for row in report["rows"]:
         trials = row["timed"]
         evidence = row.get("matches")
         times = [sample["seconds"] for sample in trials]
         peak = [sample["peak_allocated"] for sample in trials]
+        sample_matches = (
+            {
+                field: all(
+                    trial.get("sample_digests", {}).get(field) == expected
+                    for trial in reference_trials + trials
+                )
+                for field, expected in reference_digests.items()
+            }
+            if trials
+            else {}
+        )
         metrics.append(
             {
                 "engine": row["engine"],
@@ -51,6 +67,12 @@ def summarize(run: Path, hourly: float | None = None) -> dict:
                 )
                 if trials and "episodes_per_hour" in trials[0]
                 else None,
+                "median_repairs_per_gpu_hour": median(
+                    sample["verified_per_hour"] for sample in trials
+                )
+                if trials and "verified_per_hour" in trials[0]
+                else None,
+                "sample_matches": sample_matches,
                 "peak_mib": max(peak) / 2**20 if peak else None,
                 "speedup": row.get("speedup"),
                 "exact_match": evidence,
