@@ -252,6 +252,10 @@ def generate(policy, requests, engine, size, reference=None):
     )
 
 
+def repair_batch_ready(size: int, cases: int, bytes_per_token: int) -> bool:
+    return size == 1 or (size <= cases and bytes_per_token > 0)
+
+
 def dev_repairs(policy, cfg, cases, worker, size, memory):
     from concurrent.futures import ThreadPoolExecutor
 
@@ -434,7 +438,9 @@ def run(args):
                 for size in engine_sizes:
                     row = dict(engine=engine, batch_size=size, timed=[])
                     receipt["rows"].append(row)
-                    if args.workload == "repair" and size > min(len(cases), args.bytes_per_token):
+                    if args.workload == "repair" and not repair_batch_ready(
+                        size, len(cases), args.bytes_per_token
+                    ):
                         row["skipped"] = "requires measured memory and enough distinct repairs"
                         continue
                     if size > 1 and args.workload == "generation":
@@ -509,6 +515,8 @@ def run(args):
             observer.terminate()
             observer.wait(timeout=10)
             atomic_json(output, receipt)
+    if not any(row["timed"] for row in receipt["rows"]):
+        raise ValueError("No benchmark variant produced a timed observation")
 
 
 if __name__ == "__main__":

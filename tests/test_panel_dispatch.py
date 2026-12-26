@@ -376,3 +376,12 @@ def test_probability_drift_ignores_diverged_prefixes(dispatcher):
     assert drift["matching_token_sequences"] == 0
     assert drift["matching_stop_flags"] == 0
     assert drift["max_abs_logp_delta"] == pytest.approx(0.01)
+
+
+def test_repair_batch_one_needs_no_concurrency_memory_estimate(dispatcher):
+    from benchmark_portable import repair_batch_ready
+
+    assert repair_batch_ready(size=1, cases=3, bytes_per_token=0)
+    assert not repair_batch_ready(size=2, cases=3, bytes_per_token=0)
+    assert not repair_batch_ready(size=4, cases=3, bytes_per_token=2_000_000)
+    assert repair_batch_ready(size=2, cases=3, bytes_per_token=2_000_000)

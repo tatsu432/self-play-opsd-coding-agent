@@ -182,7 +182,14 @@ distinct implementation and verifies the isolated development worker.
 It excludes frozen panel cases. Its 170-minute workload is bounded by
 a 225-minute independent cutoff. The maximum new allocation is $11.25
 GPU and $3 ancillary. The private concurrent benchmark registry makes
-this reservation visible to the panel controller before submission.
+this reservation visible to the panel controller before submission. The
+first allocation verified the worker and staged runtime, then skipped
+both single-request cells because the benchmark incorrectly applied a
+concurrency memory requirement to batch one. It delivered zero repair
+timings. Its instance, disks and cutoff were reconciled. The fixed CLI
+requires an explicit memory estimate for concurrent repairs and returns
+an error when every cell has been skipped. The retry has a new allocation
+identity and retains the original accounting.
 
 The next panel controller accepts up to three live instances from the
 declared benchmark reservations after checking their independent cutoffs.

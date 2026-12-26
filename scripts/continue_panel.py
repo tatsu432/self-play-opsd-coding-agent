@@ -92,7 +92,7 @@ def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float
         ):
             raise ValueError("Invalid benchmark reservation registry")
         benchmarks += tuple((root / name).resolve() for name in registered)
-    if len(benchmarks) > 5 or len(set(benchmarks)) != len(benchmarks):
+    if len(benchmarks) > 6 or len(set(benchmarks)) != len(benchmarks):
         raise ValueError("Too many or duplicate benchmark reservations")
     for benchmark in benchmarks:
         if benchmark.parent != root:
