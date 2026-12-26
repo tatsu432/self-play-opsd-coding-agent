@@ -18,7 +18,13 @@ from replay_batch import complete_groups
 from task19_experiment import execution_identity
 from task23_experiment import check_canary
 
-from selfplay_opsd.accelerated import BufferedPolicy, Request, TurnScheduler, capacity
+from selfplay_opsd.accelerated import (
+    BufferedPolicy,
+    Request,
+    TurnScheduler,
+    capacity,
+    compiler_arithmetic_environment,
+)
 from selfplay_opsd.core import digest, keyed_seed, read_json
 from selfplay_opsd.mechanism import FLOOR, plus
 from selfplay_opsd.pdb_verifier import PdbEnvironment
@@ -354,6 +360,9 @@ def run(args):
         runtime=runtime,
         device=str(torch.cuda.get_device_properties(0)),
         cuda=torch.version.cuda,
+        compiler_arithmetic=compiler_arithmetic_environment()
+        if "compile" in args.engines
+        else None,
         workload=args.workload,
         marker=args.marker,
         batch=args.batch_sha256,

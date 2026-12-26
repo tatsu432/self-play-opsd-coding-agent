@@ -15,7 +15,7 @@ from replay_batch import runtime_receipt, verified_snapshot
 from task19_experiment import execution_identity
 from task23_experiment import check_canary
 
-from selfplay_opsd.accelerated import BufferedPolicy
+from selfplay_opsd.accelerated import BufferedPolicy, compiler_arithmetic_environment
 from selfplay_opsd.core import digest, read_json
 from selfplay_opsd.portable_study import MatchedUngatedStudy, SharedGradientStudy
 from selfplay_opsd.sandbox import SandboxBackend
@@ -143,6 +143,8 @@ def run(args) -> None:
             Path(__file__).resolve().parents[1] / "src/selfplay_opsd/portable_study.py"
         ),
     }
+    if decoder == "compile":
+        execution["compiler_arithmetic"] = compiler_arithmetic_environment()
     args.output.mkdir(mode=0o700, parents=True, exist_ok=False)
     frozen = {
         "purpose": "portable-on-policy-training-resume-qualification",
@@ -167,6 +169,7 @@ def run(args) -> None:
         if decoder != "historical":
             policy.generate = SharedPolicy.generate.__get__(policy)
         reference_execution = execution | {"decoder": "historical", "gradient": "historical"}
+        reference_execution.pop("compiler_arithmetic", None)
         reference = configure_study(
             baseline_class,
             cfg,

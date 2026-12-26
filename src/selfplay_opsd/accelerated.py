@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -15,6 +16,19 @@ from selfplay_opsd.task19_policy import (
     sampling_distribution,
     visibility,
 )
+
+
+def compiler_arithmetic_environment() -> dict[str, str | None]:
+    """Record the arithmetic overrides that can change compiled sample probabilities."""
+    names = (
+        "TRITON_DEFAULT_FP_FUSION",
+        "TRITON_F32_DEFAULT",
+        "TORCHINDUCTOR_EMULATE_DIVISION_ROUNDING",
+        "TORCHINDUCTOR_ONLINE_SOFTMAX",
+        "TORCHINDUCTOR_SPLIT_REDUCTIONS",
+        "TORCHINDUCTOR_USE_FAST_MATH",
+    )
+    return {name: os.environ.get(name) for name in names}
 
 
 @dataclass(frozen=True)
