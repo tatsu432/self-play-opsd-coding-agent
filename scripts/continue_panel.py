@@ -372,6 +372,7 @@ def refill_panel_slots(
     if maximum > 4:
         # The three eligible zones each sustained two verified L40S allocations concurrently.
         available.extend(zone for zone in zones if zone != "us-east-1b" and occupied[zone] < 2)
+        available.sort(key=lambda zone: zone == "us-east-1b")
     slots = max(0, min(maximum - len(pending), spare_vcpus // 8))
     return [
         (arms[index % len(arms)], L40S_HOST_TYPES[1], zone)

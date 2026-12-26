@@ -516,6 +516,9 @@ def test_panel_refill_uses_free_vcpus_and_zones(dispatcher):
     assert refill_panel_slots(
         ["B", "UG"], four_running, 16, frozenset({"us-east-1b"}), maximum=6
     ) == [("B", "g6e.2xlarge", "us-east-1d"), ("UG", "g6e.2xlarge", "us-east-1a")]
+    assert refill_panel_slots(["B"], four_running, 8, maximum=5) == [
+        ("B", "g6e.2xlarge", "us-east-1d")
+    ]
 
 
 @pytest.mark.parametrize(
