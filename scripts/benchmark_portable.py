@@ -479,7 +479,7 @@ def run(args):
                         return replay_update(policy, cfg, proposals, groups, engine)
 
                     try:
-                        for trial in range(4):
+                        for trial in range(1 + args.timed_repeats):
                             if args.workload == "update":
                                 reset()
                             observation = measured(work)
@@ -518,7 +518,9 @@ def run(args):
                             r["evidence"] == baseline["timed"][0]["evidence"]
                             for r in baseline["timed"] + row["timed"]
                         )
-                        row["passes_workload"] = row["matches"] and row["speedup"] >= 1.1
+                        row["passes_workload"] = (
+                            args.timed_repeats == 3 and row["matches"] and row["speedup"] >= 1.1
+                        )
                     atomic_json(output, receipt)
         finally:
             observer.terminate()
@@ -543,6 +545,13 @@ if __name__ == "__main__":
         default=["baseline", "buffered"],
     )
     cli.add_argument("--tokens", type=int, default=64)
+    cli.add_argument(
+        "--timed-repeats",
+        type=int,
+        choices=[1, 2, 3],
+        default=3,
+        help="Collect missing timed observations in a reconciled benchmark continuation",
+    )
     cli.add_argument(
         "--bytes-per-token",
         type=int,
