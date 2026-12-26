@@ -45,6 +45,12 @@ local offline rendering and shell validation. A read-only recovery check
 verified the historical interrupted UG/2026 segment at 256 episodes by
 checking the terminal result and both exact archive versions.
 
+Before this wave, the 18 settled AWS training launches accounted for
+86.75 GPU launch-to-receipt hours, including interrupted segments.
+Observed Spot prices imply $185.68 over those windows. The tracked
+record excludes CPU staging, storage and final billing. The cost snapshot
+is private at `t29/workshop-training-spot-estimate.json`.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.
