@@ -56,7 +56,11 @@ were verified. The first cutoff times are 07:33:41 and 07:33:46 UTC.
 Both original slices completed with **40 verified attempt receipts**.
 Both GPU instances terminated and their disks and cutoff resources were
 reconciled. B and UG accumulated 6,026 and 6,711 task-seconds respectively.
-This yielded follow-up ranges [20, 46) for B and [20, 40) for UG.
+This yielded follow-up ranges [20, 46) for B and [20, 40) for UG. Both
+follow-up slices have settled, bringing verified coverage to 86 attempts.
+The handoff reserved [46, 70) for B on the smaller L40S host and [40, 60)
+for UG with CPU model prefetch on the ordinary host. The evaluator and
+policy configuration remain locked to their original identities.
 
 The first receipts in each arm matched the frozen manifests, endpoint
 hashes, evaluator, FP32 L40S runtime, Original budget, tasks and seed

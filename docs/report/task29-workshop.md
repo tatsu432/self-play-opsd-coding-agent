@@ -135,7 +135,10 @@ in sequence, from 10.77 to 20.47 attempts per hour. The sum of GPU time
 was 3.72 hours. At the observed $1.951/hour Spot rate it corresponds to
 an estimated $7.25, plus CPU staging, storage and transfer. The estimate
 uses verified launch and terminal receipt times and excludes later
-termination overhead.
+termination overhead. Across the first two waves, 86 verified attempts
+used 28,838 summed GPU-window seconds over an 18,809-second elapsed span.
+Including the gap between waves, observed throughput was 16.46 attempts
+per elapsed hour versus 10.74 per summed GPU-hour, a 1.53× elapsed gain.
 
 No completed pair is available yet. Each comparison requires all 200
 offsets in each arm, including failures. Report both success counts,
