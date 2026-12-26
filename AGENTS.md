@@ -6,12 +6,13 @@ Read the [execution record](docs/investigations/task29-status.md) and private
 panel ledger before any dispatch. Both seed-2026 endpoints are verified.
 Evaluation uses frozen pairs as they become ready. Preserve B/2027 at 96
 and the other anchors. Never release Yale 38384058 or run dependency
-38384068. Reconcile benchmark 38645213 and both panel lanes before any
-retry. Keep the global AWS pause. The user authorized a bounded AWS generation
-benchmark while Yale waits. Reconcile `t29-decode-b001` before considering
-the held Yale duplicate.
-No additional training until the pair and CUDA qualification are complete.
-Keep candidate runtimes separate and do not tune on the panel.
+38384068. Yale benchmark 38645213 is held while AWS benchmarks run. Keep
+the global AWS pause and reconcile the scoped benchmark receipts and panel
+ledger before any retry. The first 40 frozen attempts measured a 1.90×
+elapsed gain from concurrent dispatch. CUDA acceleration is still being
+qualified. Defer additional training until the seed-2026 pair and the CUDA
+decision are complete. Keep candidate runtimes separate and do not tune on
+the panel.
 
 ## Research follow-up
 
