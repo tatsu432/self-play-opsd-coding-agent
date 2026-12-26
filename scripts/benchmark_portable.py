@@ -486,6 +486,14 @@ def run(args):
                         row["oom"] = True
                         atomic_json(output, receipt)
                         break
+                    except Exception as error:
+                        # Preserve the failure in the private receipt before the host terminates.
+                        row["failure"] = {
+                            "type": type(error).__name__,
+                            "message": str(error)[:1000],
+                        }
+                        atomic_json(output, receipt)
+                        raise
                     row["median_seconds"] = median(r["seconds"] for r in row["timed"])
                     row["median_peak_allocated"] = median(r["peak_allocated"] for r in row["timed"])
                     baseline = receipt["rows"][0]

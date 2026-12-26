@@ -145,7 +145,12 @@ $3 ancillary allowance. The exact-instance shutdown and both
 delete-on-termination flags were verified for both allocations.
 Reconcile their original staging volumes and regional snapshots under
 the private `t29/clean-relocated-staging.sh` procedure once the terminal
-receipts and cutoff cleanup are available.
+receipts and cutoff cleanup are available. The long-generation run delivered all
+three repeats in the eager and buffered cells. Compilation failed before
+the warm-up completed. Its workload exit was 1 with zero upload errors.
+The GPU and attached volumes were removed and the cutoff was settled.
+See the [workshop report](../report/task29-workshop.md) for the verified
+timing and exact sample-field comparisons.
 
 The static-cache CUDA graph screen `t29-graph-b001` is staged in
 us-east-1a for a 512-token generation comparison. The original receipt

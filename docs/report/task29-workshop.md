@@ -93,10 +93,19 @@ A longer 256-token-cap screen recorded three matching sample digests at
 batch one (median 123.12 s versus 132.75 s for historical decoding, 1.08×).
 Batches two and four reached 1.42× and 1.95×. Sampled IDs and stopping
 matched in all three comparisons at both sizes. Behavior probability
-digests differed in all three comparisons. These are checksum-verified
-interim timings from an active allocation. The compiled decoder, static
-CUDA graph and full archived-update comparisons are separate qualification
-workloads. The frozen panel uses the historical decoder.
+digests differed in all three comparisons.
+
+![Long-context buffered throughput and allocated memory](../figures/task29/decode-256.png)
+
+The compiled decoder exited before completing its warm-up. The allocation
+terminated, the completed comparisons passed receipt verification and
+all attached disks and cutoff resources were reconciled. This allocation
+recorded mean sampled utilization of 76.0% across 351 device samples.
+Cold loading took 224.67 seconds on the restored volume. Launch through
+terminal receipt took 2,524 seconds, about $1.39 at $1.9864/hour before
+CPU staging, storage and final billing. The static CUDA graph and full
+archived-update runs are separate qualification workloads. The frozen
+panel uses the historical decoder.
 
 ## Independent outcomes and uncertainty
 

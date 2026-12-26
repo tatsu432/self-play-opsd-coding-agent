@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from datetime import datetime
 from pathlib import Path
-from statistics import median
+from statistics import mean, median
 
 from dispatch_panel import proof
 
@@ -78,14 +79,27 @@ def summarize(run: Path, hourly: float | None = None) -> dict:
                 "exact_match": evidence,
                 "oom": row.get("oom", False),
                 "skipped": row.get("skipped"),
+                "failure_type": row.get("failure", {}).get("type"),
             }
         )
+    gpu_samples = [
+        (float(utilization), float(memory))
+        for _, utilization, memory in csv.reader(report.get("gpu_samples", []))
+        if utilization.strip().isdigit() and memory.strip().isdigit()
+    ]
     return {
         "workload": report["workload"],
         "fp_precision": report["precision"],
         "cold_seconds": report["cold_seconds"],
         "launch_to_receipt_seconds": elapsed,
         "status": status["exit_code"],
+        "gpu_telemetry_samples": len(gpu_samples),
+        "mean_sampled_gpu_utilization_pct": mean(value for value, _ in gpu_samples)
+        if gpu_samples
+        else None,
+        "peak_sampled_gpu_memory_mib": max(value for _, value in gpu_samples)
+        if gpu_samples
+        else None,
         "spot_hourly_assumption_usd": hourly,
         "launch_to_receipt_cost_estimate_usd": elapsed / 3600 * hourly
         if hourly is not None
