@@ -103,9 +103,27 @@ all attached disks and cutoff resources were reconciled. This allocation
 recorded mean sampled utilization of 76.0% across 351 device samples.
 Cold loading took 224.67 seconds on the restored volume. Launch through
 terminal receipt took 2,524 seconds, about $1.39 at $1.9864/hour before
-CPU staging, storage and final billing. The static CUDA graph and full
-archived-update runs are separate qualification workloads. The frozen
-panel uses the historical decoder.
+CPU staging, storage and final billing. A CPU probe of the same pinned
+trainer image confirmed that no usable C++ compiler was installed.
+The read-only Debian GCC overlay and a separate writable compiler cache
+passed a PyTorch Inductor CPU probe. CUDA validation remains pending.
+
+A separate static-cache CUDA graph screen used the same three archived
+contexts and up to 512 new tokens. The median fell from 48.24 to 33.08
+seconds across three timed repeats, a 1.46× throughput gain from 16.35
+to 23.85 tokens per second. Peak allocation fell from 21.2 to 19.1 GiB.
+All three repeats matched sampled IDs and stopping. All three differed
+in behavior probabilities. This requires a separate experimental runtime.
+A development-repair comparison is prepared to measure throughput across
+tool calls and verification.
+
+![Static-cache CUDA graph throughput and allocated memory](../figures/task29/decode-512-graph.png)
+
+Cold loading took 80.47 seconds with the CPU-staged model cache. Launch
+through terminal receipt took 632 seconds, about $0.35 at $1.9864/hour
+before CPU staging, storage and final billing. The full archived-update
+comparison continues separately. The frozen panel uses the historical
+decoder.
 
 ## Independent outcomes and uncertainty
 

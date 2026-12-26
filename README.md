@@ -24,6 +24,8 @@ B and UG spent 5.01 and 10.07 hours on student backward work. The
 a shared scoring pass for the two auxiliary gradients. On a short AWS L40S test,
 buffered decoding was **1.04× faster** with the same sample digest at batch
 size one. A longer repeat measured **1.08×** with matching samples.
+A CUDA graph screen reached **1.46×** with matching sampled tokens and
+stopping but different behavior probabilities.
 Dispatching the first two frozen slices concurrently finished 40 attempts
 in 1.95 elapsed GPU-window hours, **1.90×** the pace of the same two
 allocations in sequence.

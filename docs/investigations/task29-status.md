@@ -159,10 +159,30 @@ encrypted volume recovered the original receipt and verified the pinned
 model cache. CPU staging loaded and checked 11 files totaling 9.34 GB
 in 222 seconds. The inspection host and temporary staging resources were
 reconciled. Future panel staging waits briefly for a receipt acknowledgment
-before ending the CPU allocation. The graph GPU can launch after the
-long generation instance and its cutoff are reconciled. Its 42-minute
-workload and 92-minute maximum allocation correspond to a $4.60 GPU
-reservation and $3 ancillary allowance.
+before ending the CPU allocation. The graph GPU launched after the long generation instance and its cutoff
+were reconciled. Its 42-minute workload and 92-minute maximum allocation
+corresponded to a $4.60 GPU reservation and $3 ancillary allowance. The
+instance completed exit 0 and the receipts, disks and cutoff were
+reconciled. The graph workload reached 1.46× throughput with different
+behavior probabilities. Report it under a distinct execution identity.
+
+Yale CPU probe **38675398** failed after 33 seconds because the pinned
+trainer lacked a working C++ compiler. Overlay build and validation
+job **38675843** installed Debian GCC 12.2.0 but the first CPU compile
+filled the container's temporary filesystem. Job **38676427** reused the
+same overlay and a scratch-backed cache. It completed in 51 seconds and
+confirmed CPU Inductor output on the original PyTorch 2.10.0 CUDA 12.8
+build. All three allocations used zero GPUs. Any GPU compile retry must
+use that verified overlay read-only and a separately bounded writable
+cache. The historical trainer image is unchanged.
+[Apptainer overlay documentation](https://apptainer.org/docs/user/main/persistent_overlays.html)
+
+The development-repair benchmark `t29-repair-b001` uses the graph as a
+distinct implementation and verifies the isolated development worker.
+It excludes frozen panel cases. Its 170-minute workload is bounded by
+a 225-minute independent cutoff. The maximum new allocation is $11.25
+GPU and $3 ancillary. The private concurrent benchmark registry makes
+this reservation visible to the panel controller before submission.
 
 The next panel controller allows up to two live instances from the
 three follow-up benchmark reservations after checking their independent
