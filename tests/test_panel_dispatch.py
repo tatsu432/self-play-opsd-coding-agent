@@ -476,8 +476,19 @@ def test_panel_refill_uses_free_vcpus_and_zones(dispatcher):
     )
 
 
-def test_panel_controller_refills_without_waiting_for_other_slice(
-    dispatcher, tmp_path, monkeypatch
+@pytest.mark.parametrize(
+    ("seed", "expected"),
+    [
+        (2026, {("UG", "us-east-1c"), ("B", "us-east-1a")}),
+        (2027, {("B", "us-east-1d"), ("UG", "us-east-1c")}),
+    ],
+)
+def test_panel_controller_refills_with_two_small_host_slots(
+    dispatcher,
+    tmp_path,
+    monkeypatch,
+    seed,
+    expected,
 ):
     import datetime as dt
     from threading import Lock
@@ -497,19 +508,22 @@ def test_panel_controller_refills_without_waiting_for_other_slice(
         )
         for arm in ("B", "UG")
     ]
-    records.append(
-        dict(
-            expected=dict(method="B", training_seed=2026),
-            start=20,
-            stop=40,
-            availability_zone="us-east-1d",
+    if seed == 2026:
+        records.append(
+            dict(
+                expected=dict(method="B", training_seed=2026),
+                start=20,
+                stop=40,
+                availability_zone="us-east-1d",
+            )
         )
-    )
     (tmp_path / "panel-dispatch.json").write_text(json.dumps(records))
     monkeypatch.setattr(
         continue_panel,
         "verify_history",
-        lambda root, jobs, seed: {arm: set(range(20)) for arm in ("B", "UG")},
+        lambda root, jobs, seed: {
+            arm: set(range(20 if seed == 2026 else 0)) for arm in ("B", "UG")
+        },
     )
     monkeypatch.setattr(continue_panel, "cutoff_instance", lambda cell: "existing-b")
     monkeypatch.setattr(continue_panel, "smaller_host_qualified", lambda jobs: True)
@@ -533,5 +547,6 @@ def test_panel_controller_refills_without_waiting_for_other_slice(
         dt.datetime.now(dt.UTC) + dt.timedelta(seconds=3),
         file_hash(pause),
         try_smaller_host=True,
+        seed=seed,
     )
-    assert set(submitted) == {("UG", "us-east-1c"), ("B", "us-east-1a")}
+    assert set(submitted) == expected

@@ -394,7 +394,7 @@ def run(
         return [job for job in records if job["expected"]["training_seed"] == seed]
 
     initial = for_seed(read_json(ledger))
-    if (initial or seed == 2026) and {
+    if seed == 2026 and {
         row["expected"]["method"] for row in initial if row["start"] == 0 and row["stop"] == 20
     } != set(ARMS):
         raise ValueError("Both timing reservations are required")
@@ -430,9 +430,11 @@ def run(
                 >= 20
                 for arm in ARMS
             )
-            refill = try_smaller_host and timing_ready and smaller_host_qualified(jobs)
+            smaller_ready = try_smaller_host and smaller_host_qualified(jobs)
+            refill = smaller_ready and timing_ready
+            later_timing_slices = seed != 2026 and smaller_ready and not timing_ready
             if pending and (
-                not refill
+                not (refill or later_timing_slices)
                 or any(
                     cutoff_instance(
                         root / f"panel-b{seed}-{job['expected']['method']}-i{job['start']:03d}"
@@ -470,7 +472,11 @@ def run(
                 summary["schedule"] = schedule_measurement(seed_jobs)
                 atomic_json(root / f"panel-{seed}-summary.json", summary)
                 return
-            if seed_jobs and any(len(c) < 20 for c in coverage.values()):
+            if (
+                seed_jobs
+                and any(len(c) < 20 for c in coverage.values())
+                and not later_timing_slices
+            ):
                 raise ValueError("Review interrupted timing slices before scaling")
             remaining = headroom(root, jobs, benchmarks, permit_active_panel=bool(pending))
             trial = try_smaller_host and not any(
@@ -478,13 +484,25 @@ def run(
             )
             trial_arm = arms[0] if trial else None
             spare_vcpus = remaining_spot_vcpus()
-            if refill:
-                jobs_to_submit = refill_panel_slots(
-                    arms,
-                    pending,
-                    spare_vcpus,
-                    recent_capacity_rejections(jobs, dt.datetime.now(dt.UTC)),
+            if refill or later_timing_slices:
+                eligible = arms
+                if later_timing_slices:
+                    waiting = {job["expected"]["method"] for job in pending}
+                    eligible = [
+                        arm for arm in arms if len(coverage[arm]) < 20 and arm not in waiting
+                    ]
+                jobs_to_submit = (
+                    refill_panel_slots(
+                        eligible,
+                        pending,
+                        spare_vcpus,
+                        recent_capacity_rejections(jobs, dt.datetime.now(dt.UTC)),
+                    )
+                    if eligible
+                    else []
                 )
+                if later_timing_slices:
+                    jobs_to_submit = jobs_to_submit[: len(eligible)]
             else:
                 jobs_to_submit = [
                     (arm, L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0], None)

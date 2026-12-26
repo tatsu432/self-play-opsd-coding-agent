@@ -79,8 +79,12 @@ AWS rejected B [70, 93) for Spot capacity in `us-east-1b`. The exact
 client token returned zero instances and the result prefix had zero
 object versions. The failed role and security group were removed. The
 existing reservation moved to `us-east-1c` with the same task range and
-inputs. The three other GPUs have verified cutoff and role receipts.
-The refill scheduler skips a verified capacity rejection for four hours.
+inputs. All four GPUs have verified cutoff and role receipts. The unused
+35 GiB staging volume was deleted after the replacement passed verification.
+The local coordinator restarted while the three original slice workers kept
+running. The refill scheduler skips a verified capacity rejection for four
+hours. Later endpoint pairs can start their timings on the qualified small
+hosts, using up to 16 available Spot vCPUs for two arms.
 
 The first receipts in each arm matched the frozen manifests, endpoint
 hashes, evaluator, FP32 L40S runtime, Original budget, tasks and seed

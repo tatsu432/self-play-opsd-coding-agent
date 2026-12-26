@@ -60,6 +60,12 @@ def summarize(run: Path, hourly: float | None = None) -> dict:
                 "trials": len(trials),
                 "seconds": times,
                 "median_seconds": median(times) if times else None,
+                "median_component_seconds": {
+                    key: median(sample["component_ms"][key] for sample in trials) / 1000
+                    for key in trials[0].get("component_ms", {})
+                }
+                if trials
+                else {},
                 "median_tokens_per_second": median(sample["tokens_per_second"] for sample in trials)
                 if trials and "tokens_per_second" in trials[0]
                 else None,
