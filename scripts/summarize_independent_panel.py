@@ -148,14 +148,42 @@ def compare(cells: dict, left: str, right: str) -> dict:
     }
 
 
+def verified_ledger_paths(root: Path, seeds: list[int]) -> list[Path]:
+    from continue_panel import verify_history
+
+    if len(set(seeds)) != len(seeds):
+        raise ValueError("Duplicate training seed")
+    jobs = read_json(root / "panel-dispatch.json")
+    paths = []
+    for seed in seeds:
+        records = [job for job in jobs if job["expected"]["training_seed"] == seed]
+        coverage = verify_history(root, records, seed)
+        if len(coverage) != 2 or any(offsets != set(range(200)) for offsets in coverage.values()):
+            raise ValueError(f"Both 200-attempt panel arms are required for seed {seed}")
+        paths.extend(Path(job["result"]["path"]) for job in records)
+    return paths
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--slice", type=Path, action="append", required=True)
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--slice", type=Path, action="append")
+    inputs.add_argument("--ledger-root", type=Path)
+    parser.add_argument("--training-seeds", nargs="+", type=int, choices=range(2026, 2030))
     parser.add_argument(
         "--compare", nargs=2, action="append", required=True, metavar=("LEFT", "RIGHT")
     )
     args = parser.parse_args()
-    cells = load_cells(args.slice)
+    if args.training_seeds and not args.ledger_root:
+        parser.error("--training-seeds requires --ledger-root")
+    paths = (
+        verified_ledger_paths(
+            args.ledger_root.resolve(), args.training_seeds or list(range(2026, 2030))
+        )
+        if args.ledger_root
+        else args.slice
+    )
+    cells = load_cells(paths)
     scores = []
     for (method, seed), rows in sorted(cells.items()):
         scores.append(

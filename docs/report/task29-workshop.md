@@ -164,7 +164,10 @@ uv run python scripts/plot_portable_online.py "$p/t29/curves.json" docs/figures/
 After coverage verification the follower writes `panel-2026-summary.json`
 under the private root using `scripts/summarize_independent_panel.py --compare B UG`
 and one `--slice` per verified results directory. Pass the summary between
-the training file and output path to plot both panels. Report sampled
+the training file and output path to plot both panels. To analyze all four
+seeds once complete, run the same command with `--ledger-root "$p"` in
+place of the slice arguments. It verifies both complete arms for every
+seed. Use `--training-seeds 2026` for the completed first pair alone. Report sampled
 GPU utilization, wall time, actual billed costs and throughput separately
 from reservations. Additional training depends on qualification and
 authorized capacity. The missing six endpoints and four-seed uncertainty
