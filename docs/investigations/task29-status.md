@@ -28,8 +28,9 @@ A later scavenge GPU test estimated December 29.
 The AWS identity matched the archive. There were zero active instances,
 project volumes or existing panel object versions before dispatch. Two
 empty December 19 lane locks had no live owner and were preserved in
-`t29/`. The general pause remains in effect. AWS fallback is scoped to
-the frozen behavioral evaluation. No paid training or optimization runs.
+`t29/`. The general pause remains in effect. AWS fallback covers the frozen behavioral evaluation and the single
+bounded generation benchmark recorded below. Paid online training still
+requires the study prerequisites.
 
 Cost Explorer reported an estimated **$277.34 before credits** for November
 through the inspection on December 25 Eastern, with billing lag possible.
@@ -51,6 +52,11 @@ isolated worker. Workload, worker, partition, supervisor and external
 cutoff are 275, 290, 300, 295 and 323 minutes. Both exact-instance IAM
 permissions, delete-on-termination disk flags and independent schedules
 were verified. The first cutoff times are 07:33:41 and 07:33:46 UTC.
+
+Both original slices completed with **40 verified attempt receipts**.
+Both GPU instances terminated and their disks and cutoff resources were
+reconciled. B and UG accumulated 6,026 and 6,711 task-seconds respectively.
+This yielded follow-up ranges [20, 46) for B and [20, 40) for UG.
 
 The first receipts in each arm matched the frozen manifests, endpoint
 hashes, evaluator, FP32 L40S runtime, Original budget, tasks and seed
@@ -92,14 +98,21 @@ The eight groups contain 32 attempts and 190 turns. Selected short,
 median and long contexts have prompts of 935, 2,338 and 4,520 tokens.
 The longest archived prompt plus completion spans 8,616 tokens.
 
-Job **38645213** is the sole queued L40S generation diagnostic, with
-35 minutes, no requeue and no training. Check Slurm and the private
-`t29-bench/code-1` snapshot and job directory on scratch before doing
-anything else. This first screen uses 32-token caps, a profiler sample,
-warm-up and three timed repetitions at sizes 1, 2, 4 and 8 subject to
-memory. Its baseline first event marks logits availability, so compare
-end-to-end timings and treat first-token timing as approximate. The
-tracked CLI records sampling completion in subsequent comparisons.
+Yale job **38645213** remained pending without a start estimate on
+December 26 UTC. The user authorized AWS when Yale would delay startup.
+We held the Yale diagnostic and staged one AWS L40S generation benchmark
+under `t29-decode-b001`, using source `dd56a9d`, the same archived input
+checksums, 32-token caps, profiling, warm-up and three timed repetitions
+at sizes 1, 2, 4 and 8 as memory allows. The workload limit is 47 minutes,
+with an independent 92-minute termination deadline. The $3/hour Spot bid
+caps GPU exposure at $4.60. CPU staging, storage and transfer carry a
+$3 allowance. Cost Explorer estimated $278.16 in account usage before
+credits when the benchmark scope was checked. Check the private
+reservation, staging and GPU pointers and settle the original allocation
+before revisiting Yale job 38645213. AWS CPU staging passed and the
+instance terminated. The L40S Spot instance launched at 05:02 UTC and
+both delete-on-termination disk flags, exact-instance termination
+permission and the independent 06:34:35 UTC cutoff were verified.
 An archived context screen cannot establish full OOM, recovery or
 behavioral parity.
 

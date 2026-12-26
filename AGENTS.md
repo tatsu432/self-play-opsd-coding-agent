@@ -7,7 +7,9 @@ panel ledger before any dispatch. Both seed-2026 endpoints are verified.
 Evaluation uses frozen pairs as they become ready. Preserve B/2027 at 96
 and the other anchors. Never release Yale 38384058 or run dependency
 38384068. Reconcile benchmark 38645213 and both panel lanes before any
-retry. Keep the global AWS pause and the scoped evaluation fallback.
+retry. Keep the global AWS pause. The user authorized a bounded AWS generation
+benchmark while Yale waits. Reconcile `t29-decode-b001` before considering
+the held Yale duplicate.
 No additional training until the pair and CUDA qualification are complete.
 Keep candidate runtimes separate and do not tune on the panel.
 
