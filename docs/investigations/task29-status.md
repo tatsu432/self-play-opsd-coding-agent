@@ -295,7 +295,12 @@ read verified the archived checkpoint marker and metadata. The separate
 trace matched the metadata's study identity, batch checksum and metrics.
 The update was durably available while the allocation continued.
 UG/2029 subsequently published its own versioned backup at episode 100,
-following a 24-attempt update that took 7,457.02 seconds.
+following a 24-attempt update that took 7,457.02 seconds. It completed its
+second update at episode 128. The retained archive's earlier checkpoint
+marker and trace matched the episode-100 backup byte for byte. The
+terminal checkpoint marker and batch checksum matched the episode-128
+backup, verifying the live and terminal archive paths on real training
+state.
 
 ## CUDA development qualification
 
