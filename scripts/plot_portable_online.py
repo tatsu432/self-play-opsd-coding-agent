@@ -108,13 +108,67 @@ def plot(training: Path, evaluation: Path | None, output: Path) -> None:
     plt.close(figure)
 
 
+def plot_effects(evaluation: Path, output: Path) -> None:
+    """Show how the paired intervals relate to the prespecified practical range."""
+    result = json.loads(evaluation.read_text())
+    (comparison,) = [
+        row for row in result["comparisons"] if (row["left"], row["right"]) == ("B", "UG")
+    ]
+    seeds = sorted(comparison["by_seed"], key=int)
+    intervals = [
+        (
+            f"Seed {seed} · families",
+            comparison["by_seed"][seed]["difference_pp"],
+            comparison["by_seed"][seed]["conditional_family_interval"],
+            COLORS["B"],
+        )
+        for seed in seeds
+    ]
+    for name, key in (
+        ("Across seeds · Student t", "seed_t_interval"),
+        ("Crossed seed–family bootstrap", "crossed_bootstrap_sensitivity"),
+    ):
+        if comparison[key] is not None:
+            intervals.append((name, comparison["difference_pp"], comparison[key], "#574779"))
+    if not intervals:
+        raise ValueError("No verified endpoint contrasts")
+    threshold = comparison["practical_threshold_pp"]
+    figure, axis = plt.subplots(
+        figsize=(8.8, max(2.8, 0.48 * len(intervals) + 1.6)), layout="constrained"
+    )
+    axis.axvspan(-threshold, threshold, color="#e7edf2", zorder=0)
+    axis.axvline(0, color="#7d8992", lw=1, linestyle="--", zorder=1)
+    for y, (_, mean, (low, high), color) in enumerate(intervals):
+        axis.hlines(y, 100 * low, 100 * high, color=color, lw=2)
+        axis.scatter(mean, y, color=color, s=28, zorder=3)
+    axis.set_yticks(range(len(intervals)), [row[0] for row in intervals])
+    axis.invert_yaxis()
+    lo = min(-threshold, min(100 * row[2][0] for row in intervals))
+    hi = max(threshold, max(100 * row[2][1] for row in intervals))
+    padding = max(1, (hi - lo) * 0.1)
+    axis.set(
+        xlim=(lo - padding, hi + padding),
+        xlabel="B minus UG verified repair rate (percentage points)",
+        title=f"Paired effects with 95% intervals and a ±{threshold:g}-point practical range",
+    )
+    axis.spines[["top", "right", "left"]].set_visible(False)
+    axis.tick_params(axis="y", length=0)
+    figure.savefig(output, dpi=180)
+    plt.close(figure)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("training", type=Path)
     parser.add_argument("evaluation", type=Path, nargs="?")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--effects-output", type=Path)
     args = parser.parse_args()
+    if args.effects_output and not args.evaluation:
+        parser.error("Paired intervals require verified panel results")
     plot(args.training, args.evaluation, args.output)
+    if args.effects_output:
+        plot_effects(args.evaluation, args.effects_output)
 
 
 if __name__ == "__main__":
