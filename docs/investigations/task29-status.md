@@ -18,6 +18,26 @@ The remaining seed lanes are released to run through their seed-specific
 reservations, including the 64-allocation overall and 32-allocation per-arm
 limits. The controller verifies endpoint pairs before their frozen panels.
 
+## Workshop training startup on December 26, 2026
+
+Six scoped reservations use the qualified 8-vCPU L40S host. B/2027
+resumes the verified 96-episode checkpoint. The other five arms start
+from their seed-specific 64-episode anchors. The first anchor segments
+are bounded to one update. Later segments retain the original trainer
+and back up committed checkpoints and traces through versioned encrypted
+archive objects while training continues.
+
+AWS login expired during the first CPU staging wave. The two seed-2027
+staging receipts had reached the controller. The two seed-2029 transfers
+resumed on their original CPU instances. The two seed-2028 CPU instances
+had terminated without verified receipts, so their inputs were restaged
+under the existing reservations. No training GPU had launched at that
+point. Before each launch the controller verified the stage and the
+original reservation. Subsequent continuations wait for terminal GPU,
+volume, cutoff and checkpoint reconciliation. All six instances launched
+with independently verified termination schedules by 17:10 UTC. The wave
+uses 48 regional Spot vCPUs. The paired evaluation follower remains active.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.

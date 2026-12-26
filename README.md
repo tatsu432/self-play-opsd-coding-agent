@@ -34,9 +34,9 @@ Dispatching the first two frozen slices concurrently finished 40 attempts
 in 1.95 elapsed GPU-window hours, **1.90×** the pace of the same two
 allocations in sequence. The full 400-attempt panel took **14.47 elapsed
 hours** versus **38.54 summed GPU-window hours**, a **2.66×** scheduling
-gain. The
-smaller L40S host sustained 16.74 tokens per second across 24 attempts and
-uses half as many regional Spot vCPUs per worker.
+gain. The smaller L40S host sustained 16.74 tokens per second across 24
+attempts and uses half as many regional Spot vCPUs per worker. The six
+remaining training arms use that host with independent shutdown deadlines.
 The shared-gradient replay ran a full archived update **1.29×** faster
 with exact optimizer evidence in all three repeats. Applying the gain to
 historical UG non-generation time projects **1.067×** whole-training

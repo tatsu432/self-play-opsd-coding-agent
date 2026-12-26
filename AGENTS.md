@@ -6,7 +6,7 @@ Read the [execution record](docs/investigations/task29-status.md) and private
 panel ledger before any dispatch. Both seed-2026 endpoints are verified.
 Evaluation uses frozen pairs as they become ready. Preserve B/2027 at 96
 and the other anchors. Never release Yale 38384058 or run dependency
-38384068. Yale benchmark 38645213 is held while AWS benchmarks run. Keep
+38384068 or the obsolete Yale diagnostic 38645213. Keep
 the global AWS pause and reconcile the scoped benchmark receipts and panel
 ledger before any retry. Seed 2026 completed all 400 frozen attempts with
 65/200 verified repairs in each arm. The conditional paired interval is
