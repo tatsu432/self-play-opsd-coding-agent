@@ -200,8 +200,10 @@ both single-request cells because the benchmark incorrectly applied a
 concurrency memory requirement to batch one. It delivered zero repair
 timings. Its instance, disks and cutoff were reconciled. The fixed CLI
 requires an explicit memory estimate for concurrent repairs and returns
-an error when every cell has been skipped. The retry has a new allocation
-identity and retains the original accounting.
+an error when every cell has been skipped. The repaired benchmark
+`t29-repair-b002` launched with the same development scope and retained
+the original accounting. Its exact-instance cutoff is **11:35:00 UTC**
+on December 26.
 
 The next panel controller accepts up to three live instances from the
 declared benchmark reservations after checking their independent cutoffs.
@@ -217,7 +219,13 @@ panel wave have verified cutoffs and starts subject to available Spot
 capacity. The retry binds the overlay read-only and compiles on the
 allocation's writable disk, with a 62-minute workload and 109-minute
 independent cutoff. The paired historical decoder uses that same
-allocation and overlay.
+allocation and overlay. The first zone lacked Spot capacity and created
+no GPU. We reconciled its launch resources, finished the same encrypted
+snapshot after the default waiter expired, and restored a verified copy
+in us-east-1c. The compiler retry launched there with independent cutoff
+at **10:01:36 UTC** on December 26. The cleanup watcher releases the original
+staging disk and relocation snapshot only after the result and cutoff
+are reconciled.
 
 The next panel wave includes one `g6e.2xlarge` timing slice. It uses
 the same NVIDIA L40S, frozen protocol, container images and endpoint.
@@ -258,7 +266,11 @@ segments would need compatible Yale capacity or an improvement in segment
 throughput. This is a one-seed planning estimate with two overall
 allocations of headroom, so record live usage and stop before either
 limit. Resume only after verifying the committed checkpoint and
-reconciling the previous allocation.
+reconciling the previous allocation. The private historical runner
+`t29/submit-historical-segment.sh` uses these limits, the original trainer,
+a scoped allocation reservation and the retained pause file. It passed
+an offline render check. Its release requires verification of the first
+complete pair and the archived CUDA decision.
 
 For further qualification, run `scripts/benchmark_portable.py --help`
 inside the pinned trainer. Pass a restored `resume/` plus successor
