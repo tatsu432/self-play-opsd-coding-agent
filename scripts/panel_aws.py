@@ -364,7 +364,9 @@ def run(ticket: Path):
     if account != (root / "archive-auth-account").read_text().strip():
         raise ValueError("Unexpected account")
     if job.get("instance_type") == L40S_HOST_TYPES[1]:
-        configure_smaller_host_zone(cell, "us-east-1d" if arm == "B" else "us-east-1a")
+        configure_smaller_host_zone(
+            cell, job.get("availability_zone", "us-east-1d" if arm == "B" else "us-east-1a")
+        )
     validate_scripts(cell, job)
     archive = read_json(cell / "resume-receipt.json")
     endpoint_path = Path((root / f"online-b{seed}-{arm}-endpoint").read_text().strip())
@@ -421,6 +423,10 @@ def run(ticket: Path):
         observed = read_json(run_dir / "attached-instance.json").get("Type")
         if observed != job.get("instance_type", L40S_HOST_TYPES[0]):
             raise ValueError("The observed host differs from the reserved L40S type")
+        if job.get("availability_zone"):
+            (instance,) = read_json(run_dir / "launch.json")["Instances"]
+            if instance["Placement"]["AvailabilityZone"] != job["availability_zone"]:
+                raise ValueError("The observed zone differs from the reservation")
         fetch_telemetry(run_dir)
         subprocess.run(
             [

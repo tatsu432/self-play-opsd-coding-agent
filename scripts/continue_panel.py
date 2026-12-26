@@ -14,7 +14,15 @@ import sys
 import time
 from pathlib import Path
 
-from dispatch_panel import ARMS, L40S_HOST_TYPES, ROOT, expected_identity, proof, validate_rows
+from dispatch_panel import (
+    ARMS,
+    L40S_HOST_TYPES,
+    ROOT,
+    SMALL_L40S_ZONES,
+    expected_identity,
+    proof,
+    validate_rows,
+)
 from panel_accounting import accounting, schedule_measurement
 from panel_aws import aws, fetch_telemetry
 
@@ -371,7 +379,8 @@ def run(
         )
         trial_arm = arms[0] if trial else None
         jobs_to_submit = [
-            (arm, L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0]) for arm in arms
+            (arm, L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0], None)
+            for arm in arms
         ]
         spare_vcpus = remaining_spot_vcpus()
         if try_smaller_host and smaller_host_qualified(jobs):
@@ -380,9 +389,12 @@ def run(
                 time.sleep(60)
                 continue
             jobs_to_submit = [
-                (arms[index % len(arms)], L40S_HOST_TYPES[1]) for index in range(n_slots)
+                (arms[index % len(arms)], L40S_HOST_TYPES[1], SMALL_L40S_ZONES[index])
+                for index in range(n_slots)
             ]
-        required_vcpus = sum(8 if host == L40S_HOST_TYPES[1] else 16 for _, host in jobs_to_submit)
+        required_vcpus = sum(
+            8 if host == L40S_HOST_TYPES[1] else 16 for _, host, _ in jobs_to_submit
+        )
         if required_vcpus > spare_vcpus:
             time.sleep(60)
             continue
@@ -391,7 +403,7 @@ def run(
         use_prefetch = prefetch_model and model_prefetch_helps(jobs)
 
         def launch(job, remaining=remaining, trial_arm=trial_arm, use_prefetch=use_prefetch):
-            arm, host = job
+            arm, host, zone = job
             if allowed():
                 subprocess.run(
                     [
@@ -402,6 +414,7 @@ def run(
                         arm,
                         "--instance-type",
                         host,
+                        *(["--availability-zone", zone] if zone else []),
                         *(["--prefetch-model"] if use_prefetch and arm != trial_arm else []),
                         "--remaining-usd",
                         str(remaining),

@@ -28,8 +28,11 @@ def test_reservations_and_interruption(dispatcher):
     with pytest.raises(ValueError, match="Incompatible"):
         dispatcher.reserve(records, expected | {"runtime": {}}, 50)
     first["result"] = dict(seconds=[520] * 13)
-    second = dispatcher.reserve(records, expected, 50)
+    second = dispatcher.reserve(
+        records, expected, 50, instance_type="g6e.2xlarge", availability_zone="us-east-1c"
+    )
     assert second["start"] == 13 and second["stop"] == 39
+    assert second["availability_zone"] == "us-east-1c"
     third = dispatcher.reserve(records, expected, 50)
     assert third["start"] == 39
     second["result"] = dict(seconds=[500] * 5)

@@ -20,6 +20,7 @@ PROTOCOL = ROOT / "configs/portable-online-matched-v1.json"
 EVALUATOR = ROOT / "scripts/evaluate_independent_panel.py"
 ARMS = ("B", "UG")
 L40S_HOST_TYPES = ("g6e.4xlarge", "g6e.2xlarge")
+SMALL_L40S_ZONES = ("us-east-1d", "us-east-1c", "us-east-1a", "us-east-1b")
 
 
 def validate_limits(
@@ -139,9 +140,14 @@ def reserve(
     *,
     instance_type: str = L40S_HOST_TYPES[0],
     prefetch_model: bool = False,
+    availability_zone: str | None = None,
 ) -> dict | None:
     if instance_type not in L40S_HOST_TYPES:
         raise ValueError("Unsupported L40S host type")
+    if availability_zone is not None and (
+        instance_type != L40S_HOST_TYPES[1] or availability_zone not in SMALL_L40S_ZONES
+    ):
+        raise ValueError("Unsupported smaller-host zone")
     if (
         minutes != 323
         or len(records) >= 80
@@ -184,6 +190,8 @@ def reserve(
         instance_type=instance_type,
         prefetch_model=prefetch_model,
     )
+    if availability_zone is not None:
+        job["availability_zone"] = availability_zone
     records.append(job)
     return job
 
@@ -245,6 +253,7 @@ def main() -> None:
     parser.add_argument("--remaining-usd", type=float)
     parser.add_argument("--prefetch-model", action="store_true")
     parser.add_argument("--instance-type", choices=L40S_HOST_TYPES, default=L40S_HOST_TYPES[0])
+    parser.add_argument("--availability-zone", choices=SMALL_L40S_ZONES)
     parser.add_argument(
         "--runner", type=Path, help="Approved site wrapper receiving a single immutable reservation"
     )
@@ -317,6 +326,7 @@ def main() -> None:
             args.remaining_usd - pending,
             instance_type=args.instance_type,
             prefetch_model=args.prefetch_model,
+            availability_zone=args.availability_zone,
         )
         if job is None:
             print("No unreserved work")

@@ -256,8 +256,10 @@ the extra CPU staging time. This decision uses host and loading telemetry.
 [Hugging Face cache documentation](https://huggingface.co/docs/huggingface_hub/guides/manage-cache)
 After a comparable smaller-host run with at least ten attempts, the
 controller can schedule up to four disjoint slices within the observed
-Spot vCPU limit. Only generation timing and resource evidence enter the
-host decision. The [continuation planner](../../scripts/plan_portable_continuation.py)
+Spot vCPU limit. Those reservations use distinct availability zones to
+avoid depending on a single capacity pool. The launch record verifies
+the requested zone. Only generation timing and resource evidence enter
+the host decision. The [continuation planner](../../scripts/plan_portable_continuation.py)
 verifies the six archived starts. At historical timings it projects about
 236 committed GPU-hours, excluding failures, staging and evaluation.
 Seed-2026 observed p90 update times were 204 minutes for B and 221 minutes
