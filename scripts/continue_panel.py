@@ -386,7 +386,9 @@ def recent_capacity_rejections(jobs: list[dict], now: dt.datetime) -> frozenset[
         if (retry := job.get("capacity_retry"))
         and retry["prior_gpu_allocations"] == 0
         and retry["prior_zone"] in SMALL_L40S_ZONES
-        and now - dt.timedelta(hours=4) <= dt.datetime.fromisoformat(retry["recorded_at"]) <= now
+        and now - dt.timedelta(minutes=240 if retry["prior_zone"] == "us-east-1b" else 30)
+        <= dt.datetime.fromisoformat(retry["recorded_at"])
+        <= now
     )
 
 
@@ -398,6 +400,7 @@ def run(
     try_smaller_host: bool = False,
     seed: int = 2026,
     prefetch_model: bool = False,
+    first_pair_slots: int = 6,
 ):
     ledger = root / "panel-dispatch.json"
 
@@ -417,7 +420,7 @@ def run(
             and file_hash(root / "aws-compute-paused") == pause_hash
         )
 
-    maximum_slots = 6 if seed == 2026 else 4
+    maximum_slots = first_pair_slots if seed == 2026 else 4
     with concurrent.futures.ThreadPoolExecutor(max_workers=maximum_slots) as pool:
         workers = []
         while allowed():
@@ -496,6 +499,8 @@ def run(
             trial_arm = arms[0] if trial else None
             spare_vcpus = remaining_spot_vcpus()
             if refill or later_timing_slices:
+                history_file = root / "panel-spot-capacity-history.json"
+                capacity_history = read_json(history_file) if history_file.is_file() else []
                 eligible = arms
                 if later_timing_slices:
                     waiting = {job["expected"]["method"] for job in pending}
@@ -507,7 +512,9 @@ def run(
                         eligible,
                         pending,
                         spare_vcpus,
-                        recent_capacity_rejections(jobs, dt.datetime.now(dt.UTC)),
+                        recent_capacity_rejections(
+                            jobs + capacity_history, dt.datetime.now(dt.UTC)
+                        ),
                         maximum=maximum_slots,
                     )
                     if eligible
@@ -579,6 +586,7 @@ if __name__ == "__main__":
     )
     parser.add_argument("--try-smaller-host", action="store_true")
     parser.add_argument("--prefetch-model", action="store_true")
+    parser.add_argument("--first-pair-slots", type=int, choices=(4, 5, 6), default=6)
     args = parser.parse_args()
     os.umask(0o077)
     os.environ.update(AWS_PROFILE="selfplay-research", AWS_REGION="us-east-1", AWS_PAGER="")
@@ -592,4 +600,5 @@ if __name__ == "__main__":
             args.try_smaller_host,
             args.seed,
             args.prefetch_model,
+            args.first_pair_slots,
         )

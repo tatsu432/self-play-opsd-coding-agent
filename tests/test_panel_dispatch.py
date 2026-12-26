@@ -502,6 +502,13 @@ def test_panel_refill_uses_free_vcpus_and_zones(dispatcher):
     assert not recent_capacity_rejections(
         [dict(capacity_retry=failed)], now + dt.timedelta(hours=5)
     )
+    assert not recent_capacity_rejections(
+        [dict(capacity_retry=failed)], now + dt.timedelta(hours=1)
+    )
+    first_zone = failed | {"prior_zone": "us-east-1b"}
+    assert recent_capacity_rejections(
+        [dict(capacity_retry=first_zone)], now + dt.timedelta(hours=1)
+    ) == {"us-east-1b"}
     four_running = [
         dict(availability_zone=zone)
         for zone in ("us-east-1c", "us-east-1c", "us-east-1a", "us-east-1d")

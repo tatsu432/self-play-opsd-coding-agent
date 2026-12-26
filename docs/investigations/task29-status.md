@@ -82,14 +82,22 @@ existing reservation moved to `us-east-1c` with the same task range and
 inputs. All four GPUs have verified cutoff and role receipts. The unused
 35 GiB staging volume was deleted after the replacement passed verification.
 The local coordinator restarted while the three original slice workers kept
-running. The refill scheduler skips a verified capacity rejection for four
-hours. Later endpoint pairs can start their timings on the qualified small
-hosts, using up to 16 available Spot vCPUs for two arms.
+running. The refill scheduler pauses `us-east-1b` for four hours after
+a verified rejection and uses a 30-minute pause in previously qualified
+zones. Later endpoint pairs can start their timings on the qualified
+small hosts, using up to 16 available Spot vCPUs for two arms.
 The four panel workers and two benchmark workers ran concurrently on six
 small L40S hosts. Live EC2 accounting confirmed two each in `us-east-1a`,
 `us-east-1c` and `us-east-1d`. The seed-2026 controller can reuse those
 slots as the benchmarks settle, up to the 48-vCPU Spot quota and the
 existing allocation and funding limits.
+After the archived-update benchmark ended, AWS rejected the sixth panel
+worker for B [162, 186) in `us-east-1a` and then `us-east-1d`. Both
+requests produced zero GPU allocations and zero result objects. The two
+unused staging disks and temporary launch resources were removed after
+the endpoint archive verified. The failed reservation was released and
+the supervisor now refills the five active slots while Spot capacity is
+constrained. The uncovered B offsets remain eligible for reservation.
 The first ten reconciled allocations covered 216 attempts over 36,650
 elapsed seconds and 74,131 summed GPU-window seconds, a 2.02× elapsed
 throughput gain. Later slices began staging before the remaining jobs in
