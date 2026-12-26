@@ -276,6 +276,14 @@ scopes these writes to the allocated segment. Local tests verified the
 archive, receipt order and readback checks, and a dry render verified the
 policy. The already staged first wave retains its original transport.
 
+The first live background backup was verified for B/2029 during its
+continuation. Its 24-attempt update moved the checkpoint from 76 to 100
+episodes in 6,513.26 seconds. The checkpoint and trace passed exact S3
+version, encryption, length and checksum verification. A 64 KiB range
+read verified the archived checkpoint marker and metadata. The separate
+trace matched the metadata's study identity, batch checksum and metrics.
+The update was durably available while the allocation continued.
+
 ## CUDA development qualification
 
 Yale CPU job **38645134** completed in 22 seconds with zero GPUs. It
