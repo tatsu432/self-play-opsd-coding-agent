@@ -37,6 +37,8 @@ hours** versus **38.54 summed GPU-window hours**, a **2.66×** scheduling
 gain. The smaller L40S host sustained 16.74 tokens per second across 24
 attempts and uses half as many regional Spot vCPUs per worker. The six
 remaining training arms use that host with independent shutdown deadlines.
+Later evaluations can refill up to six slots as verified pairs become
+ready and Spot capacity is available.
 The shared-gradient replay ran a full archived update **1.29×** faster
 with exact optimizer evidence in all three repeats. Applying the gain to
 historical UG non-generation time projects **1.067×** whole-training

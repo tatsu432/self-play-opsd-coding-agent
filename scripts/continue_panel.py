@@ -112,11 +112,10 @@ def staging_instance(cell: Path) -> str | None:
     return launch["InstanceId"]
 
 
-def concurrent_training(root: Path) -> tuple[set[str], float]:
-    """Allow only the exact, bounded Phase III allocations declared by their launcher."""
+def training_reservations(root: Path) -> list[Path]:
     path = root / "panel-concurrent-training.json"
     if not path.is_file():
-        return set(), 0.0
+        return []
     cells = read_json(path)
     if (
         not isinstance(cells, list)
@@ -128,19 +127,40 @@ def concurrent_training(root: Path) -> tuple[set[str], float]:
         or len(cells) != len(set(cells))
     ):
         raise ValueError("Invalid Phase III training reservations")
+    reservations = [(root / name).resolve() for name in cells]
+    if any(cell.parent != root for cell in reservations):
+        raise ValueError("Training receipt outside the private root")
+    return reservations
+
+
+def staged_training_vcpus(root: Path) -> int:
+    """Allow a promised training GPU to start after its CPU stage finishes."""
+    pending = 0
+    for cell in training_reservations(root):
+        if cutoff_instance(cell) is None:
+            receipt = read_json(root / "t29/training-reservations" / f"{cell.name}.json")
+            slots = receipt["spot_vcpus"]
+            if slots not in (8, 16):
+                raise ValueError("Invalid training Spot reservation")
+            pending += slots
+    return pending
+
+
+def concurrent_training(root: Path) -> tuple[set[str], float]:
+    """Allow only the exact, bounded Phase III allocations declared by their launcher."""
+    cells = training_reservations(root)
+    if not cells:
+        return set(), 0.0
     bound = read_json(root / "online-capped-allocation-plan.json")
     training = bound["training"]
     previous = sum(
-        1 for pointer in root.glob("online-b*-*/gpu-prepared") if pointer.parent.name not in cells
+        1 for pointer in root.glob("online-b*-*/gpu-prepared") if pointer.parent not in cells
     )
     if previous + len(cells) > training["allocations_max"]:
         raise ValueError("Training reservation ceiling exceeded")
     ceiling = training["minutes_max"] * bound["spot_bid_ceiling_per_hour_usd"] / 60 + 3
     permitted = set()
-    for name in cells:
-        cell = (root / name).resolve()
-        if cell.parent != root:
-            raise ValueError("Training receipt outside the private root")
+    for cell in cells:
         permitted.update(
             instance for instance in (cutoff_instance(cell), staging_instance(cell)) if instance
         )
@@ -498,7 +518,8 @@ def run(
                 job.get("instance_type") == L40S_HOST_TYPES[1] for job in jobs
             )
             trial_arm = arms[0] if trial else None
-            spare_vcpus = remaining_spot_vcpus()
+            staged_vcpus = staged_training_vcpus(root)
+            spare_vcpus = remaining_spot_vcpus() - staged_vcpus
             if refill or later_timing_slices:
                 history_file = root / "panel-spot-capacity-history.json"
                 capacity_history = read_json(history_file) if history_file.is_file() else []

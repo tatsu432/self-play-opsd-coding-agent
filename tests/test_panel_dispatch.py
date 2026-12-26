@@ -224,6 +224,23 @@ def test_follower_precredit_budget_and_live_guard(dispatcher, tmp_path, monkeypa
         continue_panel.headroom(tmp_path, [])
 
 
+def test_panel_keeps_a_slot_for_staging_training(dispatcher, tmp_path, monkeypatch):
+    import continue_panel
+
+    staging = "online-b2027-B-s002"
+    running = "online-b2028-B-first"
+    (tmp_path / "panel-concurrent-training.json").write_text(json.dumps([staging, running]))
+    receipts = tmp_path / "t29/training-reservations"
+    receipts.mkdir(parents=True)
+    (receipts / f"{staging}.json").write_text('{"spot_vcpus": 8}')
+    monkeypatch.setattr(
+        continue_panel,
+        "cutoff_instance",
+        lambda cell: "verified-instance" if cell.name == running else None,
+    )
+    assert continue_panel.staged_training_vcpus(tmp_path) == 8
+
+
 def test_progress_upload_checksum(dispatcher, monkeypatch, tmp_path):
     import panel_progress
 

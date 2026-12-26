@@ -40,6 +40,8 @@ uses 48 regional Spot vCPUs. The paired evaluation follower remains active. Late
 can refill up to six of the qualified smaller L40S slots after their
 per-arm timing slices. Dispatch still checks live spare vCPUs, verified
 cutoffs, disjoint offsets and the existing budget and allocation limits.
+It also accounts for the Spot vCPUs already reserved for training whose
+CPU staging or cutoff verification is still in progress.
 
 The continuation renderer accepts the timing and archival wrappers used in
 the first segment. It restores the exact checkpoint marker and applies
