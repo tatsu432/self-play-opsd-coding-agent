@@ -220,16 +220,19 @@ primary runs use the historical trainer.
 
 ## Measured training scheduling throughput
 
-The five anchor-start allocations for seed-2027 UG and both arms of
-seeds 2028 and 2029 committed 120 attempts. Their verified GPU windows
-totaled 10.74 hours over 2.90 elapsed hours, for **3.71×** throughput
-relative to the same allocations in sequence. The training runtime was
-the pinned historical implementation. This measurement captures
-concurrency across the five start segments. B/2027 runs separately from
-its existing 96-episode checkpoint. The recorded Spot rates imply
-**$21.33** in GPU charges across these five windows before ancillary
-costs and final billing. The [execution record](../investigations/task29-status.md)
-lists individual checkpoints and update times.
+The first six workshop training allocations committed 172 attempts.
+Their verified GPU windows totaled **15.58 hours over 4.84 elapsed
+hours**, for **3.22×** throughput relative to the same allocations in
+sequence. The concurrent jobs used the pinned historical trainer.
+The recorded Spot rates imply **$30.32** for these GPU windows before
+ancillary costs and final billing.
+
+The five jobs starting at the 64-episode anchors committed 120 attempts
+in 2.90 elapsed hours over 10.74 summed GPU-window hours, a **3.71×**
+scheduling gain for that subset. The sixth job, seed-2027 B, resumed from
+episode 96 and advanced to episode 148. The
+[execution record](../investigations/task29-status.md) lists individual
+checkpoints and update times.
 
 ## Independent outcomes and uncertainty
 

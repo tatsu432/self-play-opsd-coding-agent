@@ -39,8 +39,8 @@ attempts and uses half as many regional Spot vCPUs per worker. The six
 remaining training arms use that host with independent shutdown deadlines.
 Later evaluations share up to six slots across ready pairs as Spot
 capacity becomes available. Each pair keeps its own frozen offsets.
-The five anchor-start training segments committed 120 attempts in
-**2.90 elapsed hours** over **10.74 summed GPU-window hours**, a **3.71×**
+The first six workshop training allocations committed 172 attempts in
+**4.84 elapsed hours** over **15.58 summed GPU-window hours**, a **3.22×**
 scheduling gain with the historical trainer.
 The shared-gradient replay ran a full archived update **1.29×** faster
 with exact optimizer evidence in all three repeats. Applying the gain to

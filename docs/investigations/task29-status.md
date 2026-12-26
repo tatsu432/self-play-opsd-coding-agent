@@ -97,6 +97,16 @@ over those windows. The cumulative 23 reconciled AWS training launches
 account for 97.49 GPU-window hours and an estimated $207.01 before CPU
 staging, storage and final billing. Private receipts are
 `t29/workshop-anchor-wave-summary.json` and
+`t29/workshop-training-spot-estimate-anchor-wave.json`.
+
+B/2027 completed three updates with 52 new attempts and advanced from
+96 to 148 episodes. It exited 0 with a verified checkpoint at episode 148 and a retained archive covering all three updates. Its
+launch-to-receipt window was 17,417 seconds. The full first wave therefore
+committed **172 attempts** in 17,417 elapsed seconds and 56,092 summed
+GPU-window seconds, a **3.22×** scheduling gain. The full wave's GPU
+Spot estimate is $30.32. Across the 24 reconciled AWS training launches
+the estimate is $216.00 over 102.33 GPU-window hours. The updated private
+records are `t29/workshop-first-wave-summary.json` and
 `t29/workshop-training-spot-estimate.json`.
 
 ## Scope on December 25, 2026
