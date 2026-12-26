@@ -184,10 +184,21 @@ a 225-minute independent cutoff. The maximum new allocation is $11.25
 GPU and $3 ancillary. The private concurrent benchmark registry makes
 this reservation visible to the panel controller before submission.
 
-The next panel controller allows up to two live instances from the
-three follow-up benchmark reservations after checking their independent
-cutoffs. It includes all three reservations in its headroom check. The current panel jobs settle through their original
-controller.
+The next panel controller accepts up to three live instances from the
+declared benchmark reservations after checking their independent cutoffs.
+All declared ceilings enter the budget check, and every wave checks the
+live regional Spot vCPU limit before dispatch. The current panel jobs
+settle through their original controller.
+
+The validated compiler overlay was archived once as a versioned encrypted
+object. The local manifest records its compressed and uncompressed
+checksums. The bounded compile retry `t29-compile-b002` is reserved up to
+$5.45 GPU and $3 ancillary. It stages after both GPUs in the next frozen
+panel wave have verified cutoffs and starts subject to available Spot
+capacity. The retry binds the overlay read-only and compiles on the
+allocation's writable disk, with a 62-minute workload and 109-minute
+independent cutoff. The paired historical decoder uses that same
+allocation and overlay.
 
 The next panel wave includes one `g6e.2xlarge` timing slice. It uses
 the same NVIDIA L40S, frozen protocol, container images and endpoint.

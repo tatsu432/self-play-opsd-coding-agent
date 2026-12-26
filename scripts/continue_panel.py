@@ -119,7 +119,7 @@ def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float
             aws(*query, "Reservations[].Instances[].InstanceId", "--output", "text").split()
         )
         active_ids.discard("None")
-        if len(active_ids) > 2 or not active_ids <= allowed_ids:
+        if len(active_ids) > 3 or not active_ids <= allowed_ids:
             raise ValueError("Outstanding EC2 allocations")
     elif aws(*query, "length(Reservations[].Instances[])", "--output", "text") != "0":
         raise ValueError("Outstanding EC2 allocations")
@@ -282,14 +282,19 @@ def run(
         jobs_to_submit = [
             (arm, L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0]) for arm in arms
         ]
+        spare_vcpus = remaining_spot_vcpus()
         if try_smaller_host and smaller_host_qualified(jobs):
-            n_slots = min(4, remaining_spot_vcpus() // 8)
+            n_slots = min(4, spare_vcpus // 8)
             if n_slots < len(arms):
                 time.sleep(60)
                 continue
             jobs_to_submit = [
                 (arms[index % len(arms)], L40S_HOST_TYPES[1]) for index in range(n_slots)
             ]
+        required_vcpus = sum(8 if host == L40S_HOST_TYPES[1] else 16 for _, host in jobs_to_submit)
+        if required_vcpus > spare_vcpus:
+            time.sleep(60)
+            continue
         if remaining < 19.15 * len(jobs_to_submit) or len(jobs) + len(jobs_to_submit) > 80:
             raise ValueError("Insufficient panel headroom")
 
