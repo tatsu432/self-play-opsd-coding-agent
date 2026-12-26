@@ -353,6 +353,18 @@ def remaining_spot_vcpus() -> int:
     return capacity - sum(by_type[instance] for instance in types)
 
 
+def refill_panel_slots(
+    arms: list[str], pending: list[dict], spare_vcpus: int
+) -> list[tuple[str, str, str]]:
+    occupied = {job.get("availability_zone") for job in pending}
+    available = [zone for zone in SMALL_L40S_ZONES if zone not in occupied]
+    slots = max(0, min(4 - len(pending), spare_vcpus // 8))
+    return [
+        (arms[index % len(arms)], L40S_HOST_TYPES[1], zone)
+        for index, zone in enumerate(available[:slots])
+    ]
+
+
 def run(
     root: Path,
     deadline: dt.datetime,
@@ -380,88 +392,121 @@ def run(
             and file_hash(root / "aws-compute-paused") == pause_hash
         )
 
-    while allowed():
-        jobs = read_json(ledger)
-        seed_jobs = for_seed(jobs)
-        if any("result" not in job for job in seed_jobs):
-            time.sleep(90)
-            continue
-        coverage = verify_history(root, seed_jobs, seed)
-        arms = [arm for arm in ARMS if len(coverage[arm]) < 200]
-        if not arms:
-            slices = [arg for job in seed_jobs for arg in ["--slice", job["result"]["path"]]]
-            comparison = subprocess.check_output(
-                [
-                    sys.executable,
-                    str(ROOT / "scripts/summarize_independent_panel.py"),
-                    "--compare",
-                    "B",
-                    "UG",
-                    *slices,
-                ]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        workers = []
+        while allowed():
+            for worker in workers[:]:
+                if worker.done():
+                    worker.result()
+                    workers.remove(worker)
+            jobs = read_json(ledger)
+            seed_jobs = for_seed(jobs)
+            pending = [job for job in seed_jobs if "result" not in job]
+            if len(workers) > len(pending):
+                # A process can be just before reservation or just after settlement.
+                time.sleep(10)
+                continue
+            settled = [job for job in seed_jobs if "result" in job]
+            timing_ready = all(
+                sum(
+                    len(job["result"]["seconds"])
+                    for job in settled
+                    if job["expected"]["method"] == arm
+                )
+                >= 20
+                for arm in ARMS
             )
-            summary = json.loads(comparison)
-            summary["accounting"] = [accounting(root, seed, arm) for arm in ARMS]
-            summary["schedule"] = schedule_measurement(seed_jobs)
-            atomic_json(root / f"panel-{seed}-summary.json", summary)
-            return
-        if seed_jobs and any(len(c) < 20 for c in coverage.values()):
-            raise ValueError("Review interrupted timing slices before scaling")
-        remaining = headroom(root, jobs, benchmarks)
-        trial = try_smaller_host and not any(
-            job.get("instance_type") == L40S_HOST_TYPES[1] for job in jobs
-        )
-        trial_arm = arms[0] if trial else None
-        jobs_to_submit = [
-            (arm, L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0], None)
-            for arm in arms
-        ]
-        spare_vcpus = remaining_spot_vcpus()
-        if try_smaller_host and smaller_host_qualified(jobs):
-            n_slots = min(4, spare_vcpus // 8)
-            if n_slots < len(arms):
+            refill = try_smaller_host and timing_ready and smaller_host_qualified(jobs)
+            if pending and (
+                not refill
+                or any(
+                    cutoff_instance(
+                        root / f"panel-b{seed}-{job['expected']['method']}-i{job['start']:03d}"
+                    )
+                    is None
+                    for job in pending
+                )
+            ):
                 time.sleep(60)
                 continue
-            jobs_to_submit = [
-                (arms[index % len(arms)], L40S_HOST_TYPES[1], SMALL_L40S_ZONES[index])
-                for index in range(n_slots)
-            ]
-        required_vcpus = sum(
-            8 if host == L40S_HOST_TYPES[1] else 16 for _, host, _ in jobs_to_submit
-        )
-        if required_vcpus > spare_vcpus:
-            time.sleep(60)
-            continue
-        if remaining < 19.15 * len(jobs_to_submit) or len(jobs) + len(jobs_to_submit) > 80:
-            raise ValueError("Insufficient panel headroom")
-        use_prefetch = prefetch_model and model_prefetch_helps(jobs)
-
-        def launch(job, remaining=remaining, trial_arm=trial_arm, use_prefetch=use_prefetch):
-            arm, host, zone = job
-            if allowed():
-                subprocess.run(
+            coverage = verify_history(root, settled, seed)
+            for job in pending:
+                coverage[job["expected"]["method"]].update(range(job["start"], job["stop"]))
+            arms = sorted(
+                (arm for arm in ARMS if len(coverage[arm]) < 200),
+                key=lambda arm: (len(coverage[arm]), arm),
+            )
+            if not arms:
+                if pending:
+                    time.sleep(60)
+                    continue
+                slices = [arg for job in seed_jobs for arg in ["--slice", job["result"]["path"]]]
+                comparison = subprocess.check_output(
                     [
                         sys.executable,
-                        str(ROOT / "scripts/dispatch_panel.py"),
-                        str(root),
-                        str(seed),
-                        arm,
-                        "--instance-type",
-                        host,
-                        *(["--availability-zone", zone] if zone else []),
-                        *(["--prefetch-model"] if use_prefetch and arm != trial_arm else []),
-                        "--remaining-usd",
-                        str(remaining),
-                        "--runner",
-                        str(ROOT / "scripts/panel_aws.py"),
-                    ],
-                    check=True,
+                        str(ROOT / "scripts/summarize_independent_panel.py"),
+                        "--compare",
+                        "B",
+                        "UG",
+                        *slices,
+                    ]
                 )
+                summary = json.loads(comparison)
+                summary["accounting"] = [accounting(root, seed, arm) for arm in ARMS]
+                summary["schedule"] = schedule_measurement(seed_jobs)
+                atomic_json(root / f"panel-{seed}-summary.json", summary)
+                return
+            if seed_jobs and any(len(c) < 20 for c in coverage.values()):
+                raise ValueError("Review interrupted timing slices before scaling")
+            remaining = headroom(root, jobs, benchmarks, permit_active_panel=bool(pending))
+            trial = try_smaller_host and not any(
+                job.get("instance_type") == L40S_HOST_TYPES[1] for job in jobs
+            )
+            trial_arm = arms[0] if trial else None
+            spare_vcpus = remaining_spot_vcpus()
+            if refill:
+                jobs_to_submit = refill_panel_slots(arms, pending, spare_vcpus)
+            else:
+                jobs_to_submit = [
+                    (arm, L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0], None)
+                    for arm in arms
+                ]
+            required_vcpus = sum(
+                8 if host == L40S_HOST_TYPES[1] else 16 for _, host, _ in jobs_to_submit
+            )
+            if not jobs_to_submit or required_vcpus > spare_vcpus:
+                time.sleep(60)
+                continue
+            if remaining < 19.15 * len(jobs_to_submit) or len(jobs) + len(jobs_to_submit) > 80:
+                raise ValueError("Insufficient panel headroom")
+            use_prefetch = prefetch_model and model_prefetch_helps(jobs)
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=len(jobs_to_submit)) as pool:
-            list(pool.map(launch, jobs_to_submit))
-        if len(for_seed(read_json(ledger))) == len(seed_jobs):
-            raise ValueError("No new reservations")
+            def launch(job, remaining=remaining, trial_arm=trial_arm, use_prefetch=use_prefetch):
+                arm, host, zone = job
+                if allowed():
+                    subprocess.run(
+                        [
+                            sys.executable,
+                            str(ROOT / "scripts/dispatch_panel.py"),
+                            str(root),
+                            str(seed),
+                            arm,
+                            "--instance-type",
+                            host,
+                            *(["--availability-zone", zone] if zone else []),
+                            *(["--prefetch-model"] if use_prefetch and arm != trial_arm else []),
+                            "--remaining-usd",
+                            str(remaining),
+                            "--runner",
+                            str(ROOT / "scripts/panel_aws.py"),
+                        ],
+                        check=True,
+                    )
+
+            workers.extend(pool.submit(launch, job) for job in jobs_to_submit)
+            time.sleep(15)
+        for worker in workers:
+            worker.result()
 
 
 if __name__ == "__main__":

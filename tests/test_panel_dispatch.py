@@ -454,3 +454,12 @@ def test_cpu_prefetch_must_recover_its_staging_time(dispatcher, tmp_path, monkey
     assert not continue_panel.model_prefetch_helps(jobs)
     timings[tmp_path / "prefetch/progress"]["cpu_model_stage"]["seconds"] = 4
     assert continue_panel.model_prefetch_helps(jobs)
+
+
+def test_panel_refill_uses_free_vcpus_and_zones(dispatcher):
+    from continue_panel import refill_panel_slots
+
+    pending = [dict(availability_zone="us-east-1d"), dict(availability_zone="us-east-1a")]
+    assert refill_panel_slots(["B"], pending, 8) == [("B", "g6e.2xlarge", "us-east-1c")]
+    assert refill_panel_slots(["B"], pending, 0) == []
+    assert refill_panel_slots(["B"], [*pending, {}, {}], 24) == []
