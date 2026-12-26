@@ -1,5 +1,23 @@
 # Task 29 execution record
 
+## Seed-2026 panel complete on December 26, 2026
+
+All 400 offsets reconciled across 19 AWS GPU allocations. Both arms verified
+65/200 repairs. The paired difference was 0.0 percentage points with a
+conditional 95% family interval of −6.0 to +6.0 points. There were 19
+discordant families in each direction. The full evaluation took 52,089
+elapsed seconds and 138,734 summed GPU-window seconds (2.66×). The observed
+Spot rates imply $74.98 of GPU charges over those windows. CPU staging and
+storage are separate. See the [workshop report](../report/task29-workshop.md)
+for source breakdowns, failure modes and inference measurements.
+
+The historical runtime release verified all 25 benchmark receipts and
+the complete paired panel. The private release is `t29/training-release.json`.
+The remaining seed lanes are released to run through their seed-specific
+512-attempt endpoints. The scope keeps the global AWS pause and exact
+reservations, including the 64-allocation overall and 32-allocation per-arm
+limits. The controller verifies endpoint pairs before their frozen panels.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.

@@ -1,6 +1,6 @@
 # Does token-level gating help beyond gradient magnitude?
 
-*Interim engineering and training evidence. Independent evaluation is underway.*
+*Seed-2026 independent evaluation complete. The three remaining seed pairs are underway.*
 
 An agent repairs Python programs by editing source and using public tests.
 The verifier also checks hidden tests. Gated on-policy self-distillation (B)
@@ -251,17 +251,48 @@ summed GPU-window seconds (32.38 hours) over 46,425 elapsed seconds
 per elapsed hour compared with 10.13 per summed GPU-hour. This is a
 scheduling gain for the frozen evaluation protocol.
 
-No completed pair is available yet. Each comparison requires all 200
-offsets in each arm, including failures. Report both success counts,
-B-only and UG-only counts, their difference divided by 200 and source
-breakdowns. Resample paired families 10,000 times for the conditional
-95% interval. One seed cannot estimate training variability. With all
-four pairs, report the mean paired difference, a 95% Student t interval
-across four seeds and crossed seed-family bootstrap sensitivity. Compare
-intervals with the prespecified ±5 percentage-point range. An interval
-that includes zero alone does not establish practical equivalence.
-The small HackerRank subset limits generalization, and pretraining
-exposure to public problems cannot be ruled out.
+### Seed-2026 paired result
+
+Both policies verified **65 of 200** repairs. They shared 46 successes,
+with 19 families solved by B alone and 19 solved by UG alone. The paired
+effect was **0.0 percentage points**. A 10,000-draw family bootstrap gave
+a conditional 95% interval of **−6.0 to +6.0 points**. This interval
+extends beyond the prespecified ±5-point practical range. Training-seed
+variability will be assessed across the full four-seed cohort.
+
+| Source | Families | B verified | UG verified | B−UG, points |
+|---|---:|---:|---:|---:|
+| CodeChef | 91 | 29 | 33 | −4.40 |
+| Codeforces | 97 | 29 | 28 | +1.03 |
+| HackerRank | 12 | 7 | 4 | +25.00 |
+| Total | 200 | 65 | 65 | 0.00 |
+
+![Seed-2026 training trajectory and independent endpoint scores](../figures/task29/panel-2026.png)
+
+![Seed-2026 paired effect and family interval](../figures/task29/panel-2026-effects.png)
+
+Truncation accounted for 130 of B's 135 failures and 129 of UG's 135.
+The remaining 5 and 6 passed public tests and failed hidden tests. B and
+UG produced invalid calls on 119 and 118 attempts. They sampled 1,071,911
+and 1,142,432 tokens, respectively. Median per-task wall time was 306.40
+and 338.96 seconds. The small HackerRank subset limits source-specific
+inference. Pretraining exposure to public tasks remains uncertain.
+
+All **400 attempts** used 19 reconciled allocations. The GPU-window sum
+was 38.54 hours over 14.47 elapsed hours, a full-panel scheduling gain of
+**2.66×**. This corresponds to 27.64 attempts per elapsed hour versus
+10.38 per summed GPU-hour. Historical Spot price intervals give an
+estimated $36.31 for B and $38.67 for UG, **$74.98** combined for the
+launch-to-receipt windows. CPU staging, storage, and final billing are
+separate. Sampled GPU utilization averaged 64.4% and 64.1% across the
+respective allocations. Generation averaged 16.83 and 16.88 tokens per
+second. The three zero-GPU capacity rejections appear in the execution
+record alongside their CPU staging attempts.
+
+The prespecified four-seed analysis reports the mean paired difference,
+a 95% Student t interval across seeds, and crossed seed-family bootstrap
+sensitivity. The seed-2026 interval describes variation across families
+conditional on this training pair.
 
 ## Reproduction
 
@@ -272,10 +303,10 @@ reconstruct the training figure from the research worktree.
 ```bash
 p=runs/preservation/aws-h100-pilot
 uv run python scripts/summarize_portable_training.py "$p" --seeds 2026 > "$p/t29/curves.json"
-uv run python scripts/plot_portable_online.py "$p/t29/curves.json" docs/figures/task29/training.png
+uv run python scripts/plot_portable_online.py "$p/t29/curves.json" "$p/panel-2026-summary.json" docs/figures/task29/panel-2026.png --effects-output docs/figures/task29/panel-2026-effects.png
 ```
 
-After coverage verification the follower writes `panel-2026-summary.json`
+After coverage verification the follower wrote `panel-2026-summary.json`
 under the private root using `scripts/summarize_independent_panel.py --compare B UG`
 and one `--slice` per verified results directory. Pass the summary between
 the training file and output path to plot both panels. To analyze all four
@@ -283,6 +314,4 @@ seeds once complete, run the same command with `--ledger-root "$p"` in
 place of the slice arguments. It verifies both complete arms for every
 seed. Use `--training-seeds 2026` for the completed first pair alone. Report sampled
 GPU utilization, wall time, actual billed costs and throughput separately
-from reservations. Additional training depends on qualification and
-authorized capacity. The missing six endpoints and four-seed uncertainty
-remain open.
+from reservations. The remaining six endpoints are in the training phase.

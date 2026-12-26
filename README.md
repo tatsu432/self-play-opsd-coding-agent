@@ -13,10 +13,11 @@ The [course submission freeze](docs/investigations/submission-freeze.md) records
 The [Task 29 workshop study](docs/report/task29-workshop.md) compares gated
 OPSD (B) with ungated OPSD (UG) scaled to the gated auxiliary gradient norm
 at **each update**. Both seed-2026 policies reached 512 training attempts.
-Scoring is underway on the same 200 independent families per arm. No paired
-result or training-seed interval is available yet. The four-seed target is
-1,600 evaluation attempts. The original replication below used a fixed
-coefficient for A′.
+Both verified **65/200** independent repairs, with 19 families solved
+only by each policy. The seed-2026 effect was **0.0 percentage points**
+with a conditional 95% family interval of **−6.0 to +6.0 points**. The
+remaining seed pairs are underway toward 1,600 evaluation attempts. The
+original replication below used a fixed coefficient for A′.
 
 Generation consumed 60.43 of 79.58 hours in committed seed-2026 updates.
 B and UG spent 5.01 and 10.07 hours on student backward work. The
@@ -31,8 +32,9 @@ through tools and verification **1.43×** faster. Both paths verified zero
 repairs on those cases and produced different trace digests.
 Dispatching the first two frozen slices concurrently finished 40 attempts
 in 1.95 elapsed GPU-window hours, **1.90×** the pace of the same two
-allocations in sequence. Across the first 15 allocations, 328 attempts ran
-**2.51×** faster in elapsed time, including the gaps between waves. The
+allocations in sequence. The full 400-attempt panel took **14.47 elapsed
+hours** versus **38.54 summed GPU-window hours**, a **2.66×** scheduling
+gain. The
 smaller L40S host sustained 16.74 tokens per second across 24 attempts and
 uses half as many regional Spot vCPUs per worker.
 The shared-gradient replay ran a full archived update **1.29×** faster
@@ -42,7 +44,7 @@ throughput, below the 10% threshold for adopting it. See the
 [execution record](docs/investigations/task29-status.md) for the pinned
 evaluation, allocation limits and recovery instructions.
 
-![Training success on each arm's own tasks and committed time](docs/figures/task29/training.png)
+![Training curves and independent seed-2026 endpoint scores](docs/figures/task29/panel-2026.png)
 
 ## Historical replication results (December 2026)
 
