@@ -8,6 +8,7 @@ import datetime as dt
 import fcntl
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -69,6 +70,70 @@ def verify_history(root: Path, jobs: list, seed: int = 2026) -> dict[str, set[in
     return coverage
 
 
+def cutoff_instance(cell: Path) -> str | None:
+    pointer = cell / "gpu-prepared"
+    if not pointer.is_file():
+        return None
+    run = (cell / pointer.read_text().strip()).resolve()
+    if run.parent != cell:
+        raise ValueError("GPU receipt outside its reservation")
+    if not (run / "deadline-verified.json").is_file():
+        return None
+    instance = (run / "instance").read_text().strip()
+    cutoff = read_json(run / "deadline-verified.json")
+    if cutoff["State"] != "ENABLED" or json.loads(cutoff["Target"]["Input"]) != {
+        "InstanceIds": [instance]
+    }:
+        raise ValueError("Missing independent GPU cutoff")
+    return instance
+
+
+def concurrent_training(root: Path) -> tuple[set[str], float]:
+    """Allow only the exact, bounded Phase III allocations declared by their launcher."""
+    path = root / "panel-concurrent-training.json"
+    if not path.is_file():
+        return set(), 0.0
+    cells = read_json(path)
+    if (
+        not isinstance(cells, list)
+        or any(
+            not isinstance(name, str)
+            or not re.fullmatch(r"online-b202[7-9]-(B|UG)-(first|s\d{3})", name)
+            for name in cells
+        )
+        or len(cells) != len(set(cells))
+    ):
+        raise ValueError("Invalid Phase III training reservations")
+    bound = read_json(root / "online-capped-allocation-plan.json")
+    training = bound["training"]
+    previous = sum(
+        1 for pointer in root.glob("online-b*-*/gpu-prepared") if pointer.parent.name not in cells
+    )
+    if previous + len(cells) > training["allocations_max"]:
+        raise ValueError("Training reservation ceiling exceeded")
+    ceiling = training["minutes_max"] * bound["spot_bid_ceiling_per_hour_usd"] / 60 + 3
+    permitted = set()
+    for name in cells:
+        cell = (root / name).resolve()
+        if cell.parent != root:
+            raise ValueError("Training receipt outside the private root")
+        instance = cutoff_instance(cell)
+        if instance is not None:
+            permitted.add(instance)
+        pointer = cell / "stage-pending"
+        if not pointer.is_file():
+            continue
+        stage = (cell / pointer.read_text().strip()).resolve()
+        if stage.parent != cell:
+            raise ValueError("Training staging receipt outside its reservation")
+        if (stage / "launch.json").is_file():
+            (launch,) = read_json(stage / "launch.json")["Instances"]
+            if launch["InstanceType"] != "t3.small":
+                raise ValueError("Unexpected training staging instance")
+            permitted.add(launch["InstanceId"])
+    return permitted, len(cells) * ceiling
+
+
 def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float:
     if (
         aws("sts", "get-caller-identity", "--query", "Account", "--output", "text")
@@ -101,25 +166,17 @@ def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float
         if not 0 < ceiling <= 30:
             raise ValueError("Invalid benchmark ceiling")
         benchmark_ceiling += ceiling
-        pointer = benchmark / "gpu-prepared"
-        if pointer.is_file():
-            run = (benchmark / pointer.read_text().strip()).resolve()
-            if not run.is_relative_to(root):
-                raise ValueError("Benchmark outside the private root")
-            if (run / "deadline-verified.json").is_file():
-                instance = (run / "instance").read_text().strip()
-                cutoff = read_json(run / "deadline-verified.json")
-                if cutoff["State"] != "ENABLED" or json.loads(cutoff["Target"]["Input"]) != {
-                    "InstanceIds": [instance]
-                }:
-                    raise ValueError("Missing independent benchmark cutoff")
-                allowed_ids.add(instance)
-    if allowed_ids:
+        instance = cutoff_instance(benchmark)
+        if instance is not None:
+            allowed_ids.add(instance)
+    training_ids, training_ceiling = concurrent_training(root)
+    permitted_ids = allowed_ids | training_ids
+    if permitted_ids:
         active_ids = set(
             aws(*query, "Reservations[].Instances[].InstanceId", "--output", "text").split()
         )
         active_ids.discard("None")
-        if len(active_ids) > 3 or not active_ids <= allowed_ids:
+        if len(active_ids & allowed_ids) > 3 or not active_ids <= permitted_ids:
             raise ValueError("Outstanding EC2 allocations")
     elif aws(*query, "length(Reservations[].Instances[])", "--output", "text") != "0":
         raise ValueError("Outstanding EC2 allocations")
@@ -146,7 +203,14 @@ def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float
         for group in period["Groups"]
     )
     # Reserve every panel ceiling again so delayed billing cannot create headroom.
-    available = 5000 - usage - 500 - benchmark_ceiling - sum(job["max_usd"] for job in jobs)
+    available = (
+        5000
+        - usage
+        - 500
+        - benchmark_ceiling
+        - training_ceiling
+        - sum(job["max_usd"] for job in jobs)
+    )
     atomic_json(
         root / f"panel-budget-{len(jobs):03d}.json",
         dict(
@@ -154,6 +218,7 @@ def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float
             usage=usage,
             available=available,
             concurrent_benchmark_ceiling=benchmark_ceiling,
+            concurrent_training_ceiling=training_ceiling,
         ),
     )
     return available

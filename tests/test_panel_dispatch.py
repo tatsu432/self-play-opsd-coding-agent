@@ -175,6 +175,32 @@ def test_follower_precredit_budget_and_live_guard(dispatcher, tmp_path, monkeypa
     with pytest.raises(ValueError, match="duplicate"):
         continue_panel.headroom(tmp_path, [], (benchmark,))
     registry.unlink()
+    cell = tmp_path / "online-b2027-B-first"
+    run = cell / "gpu"
+    run.mkdir(parents=True)
+    (cell / "gpu-prepared").write_text(run.name)
+    (run / "instance").write_text("training-instance")
+    (run / "deadline-verified.json").write_text(
+        json.dumps(
+            dict(State="ENABLED", Target=dict(Input='{"InstanceIds":["training-instance"]}'))
+        )
+    )
+    training_registry = tmp_path / "panel-concurrent-training.json"
+    training_registry.write_text(json.dumps([cell.name]))
+    (tmp_path / "online-capped-allocation-plan.json").write_text(
+        json.dumps(
+            dict(
+                training=dict(allocations_max=64, minutes_max=558), spot_bid_ceiling_per_hour_usd=3
+            )
+        )
+    )
+
+    def live_training(command, *args):
+        return "training-instance" if command == "ec2" else query(command, *args)
+
+    monkeypatch.setattr(continue_panel, "aws", live_training)
+    assert continue_panel.headroom(tmp_path, []) == pytest.approx(4219.1)
+    training_registry.unlink()
     monkeypatch.setattr(
         continue_panel, "aws", lambda command, *args: "expected" if command == "sts" else "1"
     )
