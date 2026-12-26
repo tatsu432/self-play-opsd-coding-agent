@@ -1,0 +1,247 @@
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from selfplay_opsd.core import digest
+from selfplay_opsd.task24 import evaluation_seed
+
+
+@pytest.fixture
+def dispatcher(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import dispatch_panel
+
+    return dispatch_panel
+
+
+def test_reservations_and_interruption(dispatcher):
+    expected = dict(method="UG", training_seed=2026, runtime={"device": "L40S"})
+    records = []
+    first = dispatcher.reserve(records, expected, 50)
+    assert (first["start"], first["stop"]) == (0, 20)
+    assert dispatcher.reserve(records, expected, 50) is None
+    with pytest.raises(ValueError, match="Incompatible"):
+        dispatcher.reserve(records, expected | {"runtime": {}}, 50)
+    first["result"] = dict(seconds=[520] * 13)
+    second = dispatcher.reserve(records, expected, 50)
+    assert second["start"] == 13 and second["stop"] == 39
+    third = dispatcher.reserve(records, expected, 50)
+    assert third["start"] == 39
+    second["result"] = dict(seconds=[500] * 5)
+    gap = dispatcher.reserve(records, expected, 50)
+    assert (gap["start"], gap["stop"]) == (18, 39)
+    with pytest.raises(ValueError, match="overlap"):
+        dispatcher.reserve([first, first], expected, 50)
+    with pytest.raises(ValueError, match="budget"):
+        dispatcher.reserve([], expected, 18)
+    with pytest.raises(ValueError, match="budget"):
+        dispatcher.reserve([first] * 80, expected, 2000)
+    assert dispatcher.next_slice(set(range(200)), set(), [], 5000) is None
+
+
+def test_deadlines_and_evidence(dispatcher, tmp_path):
+    dispatcher.validate_limits(275, 290, 300, 295, 323)
+    for args in [
+        (275, 360, 300, 295, 323),
+        (275, 250, 300, 295, 323),
+        (275, 290, 300, 275, 323),
+        (275, 290, 300, 295, 310),
+        (275, 290, 300, 295, 324),
+    ]:
+        with pytest.raises(ValueError):
+            dispatcher.validate_limits(*args)
+    path = tmp_path / "frozen.json"
+    path.write_text("{}")
+    proof = dict(
+        ChecksumSHA256=base64.b64encode(hashlib.sha256(b"{}").digest()).decode(),
+        VersionId="v1",
+        ServerSideEncryption="AES256",
+    )
+    (tmp_path / "frozen-proof.json").write_text(json.dumps(proof))
+    assert dispatcher.proof(tmp_path, "frozen") == {}
+    path.write_text('{"changed":true}')
+    with pytest.raises(ValueError):
+        dispatcher.proof(tmp_path, "frozen")
+
+
+def test_verify_offset_and_identity(dispatcher):
+    expected = {"training_seed": 2026, "runtime": {"device": "L40S"}}
+    panel = [
+        {
+            "task": dict(task_id="one", parent_id="first", split="evaluation"),
+            "oracle": {"provenance": {"source": "codechef"}},
+        }
+    ]
+    frozen = dict(identity=expected, start=0, stop=1, tasks=["one"])
+    row = dict(
+        task="one",
+        family="first",
+        source="codechef",
+        seed=evaluation_seed(2026, 36001, "evaluation", "one"),
+        success=False,
+        wall_seconds=25.0,
+    )
+    report = dict(identity=digest(frozen), rows=[row], completed=True)
+    assert dispatcher.validate_rows(frozen, report, expected, panel, 0, 1) == [row]
+    for key in ("task", "seed", "family", "source", "success", "wall_seconds"):
+        with pytest.raises(ValueError):
+            dispatcher.validate_rows(
+                frozen, report | dict(rows=[row | {key: 0}]), expected, panel, 0, 1
+            )
+
+
+def test_single_seed_pair_needs_every_offset(dispatcher, tmp_path):
+    from summarize_independent_panel import compare, load_cells
+
+    def make(method, start, stop, count, device="L40S"):
+        folder = tmp_path / f"{method}-{start}-{device}"
+        folder.mkdir()
+        ident = dict(
+            panel_sha256="p",
+            qualification_sha256="q",
+            budget={},
+            runtime=device,
+            source_sha256="c",
+            method=method,
+            training_seed=2026,
+            inference_seed=36001,
+        )
+        frozen = dict(identity=ident, start=start, stop=stop, tasks=list(range(start, stop)))
+        rows = [
+            dict(
+                task=i, family=i, source="source", seed=i, success=i < (60 if method == "B" else 57)
+            )
+            for i in range(start, start + count)
+        ]
+        (folder / "frozen.json").write_text(json.dumps(frozen))
+        (folder / "diagnostics.json").write_text(
+            json.dumps(dict(identity=digest(frozen), rows=rows, completed=start + count == stop))
+        )
+        return folder
+
+    prefix = make("B", 0, 20, 17)
+    suffix = make("B", 17, 200, 183)
+    ug = make("UG", 0, 200, 200)
+    for paths in (
+        [prefix, ug],
+        [prefix, prefix, suffix, ug],
+        [prefix, suffix, make("UG", 0, 200, 200, "other")],
+    ):
+        with pytest.raises(ValueError):
+            load_cells(paths)
+    result = compare(load_cells([prefix, suffix, ug]), "B", "UG")
+    assert result["seed_t_interval"] is None and result["crossed_bootstrap_sensitivity"] is None
+    assert result["difference_pp"] == pytest.approx(1.5)
+    assert result["by_seed"]["2026"]["left_only"] == 3
+    assert result["by_source"]["source"]["verified"] == {"B": 60, "UG": 57}
+
+
+def test_follower_precredit_budget_and_live_guard(dispatcher, tmp_path, monkeypatch):
+    import continue_panel
+
+    (tmp_path / "archive-auth-account").write_text("expected")
+
+    def query(command, *args):
+        if command == "sts":
+            return "expected"
+        if command == "ec2":
+            return "0"
+        return json.dumps(
+            {
+                "ResultsByTime": [
+                    {
+                        "Groups": [
+                            {"Metrics": {"UnblendedCost": {"Amount": cost}}}
+                            for cost in ("250", "-250")
+                        ]
+                    }
+                ]
+            }
+        )
+
+    monkeypatch.setattr(continue_panel, "aws", query)
+    assert continue_panel.headroom(tmp_path, [{"max_usd": 20}]) == 4230
+    monkeypatch.setattr(
+        continue_panel, "aws", lambda command, *args: "expected" if command == "sts" else "1"
+    )
+    with pytest.raises(ValueError, match="Outstanding"):
+        continue_panel.headroom(tmp_path, [])
+
+
+def test_progress_upload_checksum(dispatcher, monkeypatch, tmp_path):
+    import panel_progress
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "work").mkdir()
+    monkeypatch.setenv("REPLAY_RESULTS_BUCKET", "bucket")
+    monkeypatch.setenv("REPLAY_RESULTS_PREFIX", "prefix")
+    monkeypatch.setattr(panel_progress.subprocess, "run", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        panel_progress.subprocess,
+        "check_output",
+        lambda *args, **kwargs: b'{"VersionId":"1","ChecksumSHA256":"bad"}',
+    )
+    with pytest.raises(ValueError, match="checksum"):
+        panel_progress.publish({"rows": []}, "001.json")
+
+
+def test_checkpoint_optimizer_and_rng_digest(dispatcher):
+    import torch
+    from qualify_portable_training import state_digest
+
+    state = {
+        "seen": {"a", "b"},
+        "optimizer": {0: {"step": torch.tensor(1.0)}},
+        "rng": torch.get_rng_state(),
+    }
+    before = state_digest(state)
+    assert state_digest(state | {"seen": {"b", "a"}}) == before
+    assert state_digest(state | {"rng": torch.zeros_like(state["rng"])}) != before
+    state["optimizer"][0]["step"] += 1
+    assert state_digest(state) != before
+
+
+def test_dual_terminal_and_incremental_verification(dispatcher, monkeypatch, tmp_path):
+    import panel_aws
+
+    path = tmp_path / "results"
+    path.mkdir()
+
+    def upload(folder, stem, data):
+        body = json.dumps(data)
+        (folder / f"{stem}.json").write_text(body)
+        meta = dict(
+            ChecksumSHA256=base64.b64encode(hashlib.sha256(body.encode()).digest()).decode(),
+            VersionId="pin",
+            ServerSideEncryption="AES256",
+        )
+        (folder / f"{stem}-proof.json").write_text(json.dumps(meta))
+
+    (tmp_path / "identity.json").write_text(json.dumps(dict(bucket="bucket", prefix="private")))
+    frozen = dict(start=0, stop=1, tasks=["a"])
+    report = dict(rows=[{"task": "a"}])
+    upload(path, "frozen", frozen)
+    upload(path, "diagnostics", report)
+    data = {"diagnostics": report, "frozen": frozen}
+
+    def fetch(*args):
+        body = json.dumps(data)
+        Path(args[-1]).write_text(body)
+        return json.dumps(
+            dict(
+                ChecksumSHA256=base64.b64encode(hashlib.sha256(body.encode()).digest()).decode(),
+                VersionId="pin",
+                ServerSideEncryption="AES256",
+            )
+        )
+
+    monkeypatch.setattr(panel_aws, "aws", fetch)
+    panel_aws.fetch_telemetry(tmp_path)
+    data["diagnostics"] = {}
+    with pytest.raises(ValueError, match="diverged"):
+        panel_aws.fetch_telemetry(tmp_path)

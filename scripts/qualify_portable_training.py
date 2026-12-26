@@ -3,23 +3,53 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import shutil
 from pathlib import Path
 
+import numpy as np
+import torch
 from refinement_replay import restore_snapshot
 from replay_batch import runtime_receipt, verified_snapshot
 from task19_experiment import execution_identity
 from task23_experiment import check_canary
 
+from selfplay_opsd.accelerated import BufferedPolicy
 from selfplay_opsd.core import digest, read_json
-from selfplay_opsd.portable_study import MatchedUngatedStudy
+from selfplay_opsd.portable_study import MatchedUngatedStudy, SharedGradientStudy
 from selfplay_opsd.sandbox import SandboxBackend
 from selfplay_opsd.storage import CheckpointManager, atomic_json, file_hash
 from selfplay_opsd.task19_policy import SharedPolicy
 from selfplay_opsd.task21 import PdbRepository, Task21Control, Task21Study
 
 STUDY = "repair-selfplay-2026-task21-portable-resume-qualification-v1"
+
+
+def state_digest(value) -> str:
+    """Compare optimizer moments, RNG streams and cursor content independent of file layout."""
+    if isinstance(value, torch.Tensor):
+        value = value.detach().cpu().numpy()
+    if isinstance(value, np.ndarray):
+        return digest([str(value.dtype), value.shape, hashlib.sha256(value.tobytes()).hexdigest()])
+    if isinstance(value, dict):
+        return digest(sorted((str(k), state_digest(v)) for k, v in value.items()))
+    if isinstance(value, (list, tuple)):
+        return digest([state_digest(v) for v in value])
+    if isinstance(value, set):
+        return digest(sorted(value))
+    return digest(value)
+
+
+def recovery_state(checkpoint: Path) -> str:
+    state, _ = CheckpointManager.load(checkpoint)
+    return state_digest(
+        {
+            key: state[key]
+            for key in ("tokens", "seen", "rng", "proposal_groups", "empty_batches", "protected")
+        }
+        | {"optimizer": state["policy"]["optimizer"]}
+    )
 
 
 def update(study: Task21Study) -> dict:
@@ -83,8 +113,14 @@ def run(args) -> None:
     cfg = Task21Control.model_validate(cfg.model_dump(mode="json") | {"study": STUDY})
     source_hash = file_hash(Path(__file__))
     study_class = MatchedUngatedStudy if args.objective == "UG" else Task21Study
+    if args.candidate and args.objective == "UG":
+        study_class = SharedGradientStudy
     execution = identity | {
         "portable_training_qualification_sha256": source_hash,
+        "engine": "buffered-shared-v1" if args.candidate else "historical",
+        "decoder_sha256": file_hash(
+            Path(__file__).resolve().parents[1] / "src/selfplay_opsd/accelerated.py"
+        ),
         "anchor": manifest["identity_sha256"],
         "portable_execution": portability,
         "student_objective": args.objective,
@@ -103,7 +139,7 @@ def run(args) -> None:
         "data": repository.hash,
     }
     atomic_json(args.output / "frozen.json", frozen)
-    policy = SharedPolicy(cfg)
+    policy = BufferedPolicy(cfg) if args.candidate else SharedPolicy(cfg)
     direct = study_class(
         cfg, "B", policy, worker, repository, args.output / "direct", execution, mode="shared"
     )
@@ -139,7 +175,8 @@ def run(args) -> None:
         baseline["joint"] == replayed["joint"]
         and baseline["dynamic_norm_match"] == replayed["dynamic_norm_match"]
     )
-    passed = exact_batch and exact_adapter and exact_joint
+    exact_state = recovery_state(direct.latest) == recovery_state(resumed.latest)
+    passed = exact_batch and exact_adapter and exact_joint and exact_state
     atomic_json(
         args.output / "diagnostics.json",
         {
@@ -151,6 +188,7 @@ def run(args) -> None:
             "same_semantic_batch": exact_batch,
             "same_adapter": exact_adapter,
             "same_joint_metrics": exact_joint,
+            "same_recovery_state": exact_state,
         },
     )
     if not passed:
@@ -164,6 +202,7 @@ def main() -> None:
     for name in ("root", "manifest", "data", "output", "device-evidence"):
         parser.add_argument(f"--{name}", required=True, type=Path)
     parser.add_argument("--device-evidence-sha256", required=True)
+    parser.add_argument("--candidate", action="store_true")
     parser.add_argument("--objective", choices=("B", "UG"), default="B")
     args = parser.parse_args()
     os.umask(0o077)

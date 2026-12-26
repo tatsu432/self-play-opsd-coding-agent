@@ -26,9 +26,7 @@ class MatchedUngatedStudy(Task21Study):
         self._matched_gradients: dict[int, tuple[Grads, Grads, dict]] = {}
         gated_total, ungated_total = self.zeros(), self.zeros()
         for episodes in rolls.values():
-            rl, gated, gated_signals = super().student_gradient(episodes, gated=True, use_sd=True)
-            _, ungated, signals = super().student_gradient(episodes, gated=False, use_sd=True)
-            signals.update({key: gated_signals[key] for key in ("rl_loss", "ratio", "clipped")})
+            rl, gated, ungated, signals = self.components(episodes)
             add_gradient(gated_total, gated, 1 / len(rolls))
             add_gradient(ungated_total, ungated, 1 / len(rolls))
             self._matched_gradients[id(episodes)] = (rl, ungated, signals)
@@ -45,6 +43,12 @@ class MatchedUngatedStudy(Task21Study):
         }
         return rolls, teacher_seconds
 
+    def components(self, episodes: list[Repair]) -> tuple[Grads, Grads, Grads, dict]:
+        rl, gated, gated_signals = super().student_gradient(episodes, gated=True, use_sd=True)
+        _, ungated, signals = super().student_gradient(episodes, gated=False, use_sd=True)
+        signals.update({key: gated_signals[key] for key in ("rl_loss", "ratio", "clipped")})
+        return rl, gated, ungated, signals
+
     def loss_scales(self) -> tuple[float, float]:
         strength, proposer = super().loss_scales()
         return strength * (self._norm_match["scale"] or 0.0), proposer
@@ -58,3 +62,29 @@ class MatchedUngatedStudy(Task21Study):
         self, rl: Grads, sd: Grads, proposer: Grads, rolls: dict[str, list[Repair]], signals: list
     ) -> dict:
         return {"dynamic_norm_match": self._norm_match | {"coefficient": self.loss_scales()[0]}}
+
+
+class SharedGradientStudy(MatchedUngatedStudy):
+    """Experimental runtime. Never load an online checkpoint as this identity."""
+
+    recompute_auxiliary = False
+
+    @property
+    def identity(self) -> dict:
+        return super().identity | {
+            "gradient_engine": "recompute-aux-v1" if self.recompute_auxiliary else "shared-turn-v1"
+        }
+
+    def components(self, episodes: list[Repair]) -> tuple[Grads, Grads, Grads, dict]:
+        if self.recompute_auxiliary:
+            rl, gated, signals = self._student_gradient(episodes, gated=True, use_sd=True)
+            _, ungated, aux = self._student_gradient(
+                episodes, gated=False, use_sd=True, auxiliary_only=True
+            )
+            aux.update({key: signals[key] for key in ("rl_loss", "ratio", "clipped")})
+            return rl, gated, ungated, aux
+        gated = self.zeros()
+        rl, ungated, signals = self._student_gradient(
+            episodes, gated=False, use_sd=True, gated_out=gated
+        )
+        return rl, gated, ungated, signals

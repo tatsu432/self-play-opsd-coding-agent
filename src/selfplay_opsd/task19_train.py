@@ -256,6 +256,20 @@ class Study:
     def student_gradient(
         self, rolls: list[Repair], *, gated: bool, use_sd: bool
     ) -> tuple[Grads, Grads, dict]:
+        return self._student_gradient(rolls, gated=gated, use_sd=use_sd)
+
+    def _student_gradient(
+        self,
+        rolls: list[Repair],
+        *,
+        gated: bool,
+        use_sd: bool,
+        gated_out: Grads | None = None,
+        auxiliary_only: bool = False,
+    ) -> tuple[Grads, Grads, dict]:
+        """Optionally accumulate the matched gated branch before freeing each turn."""
+        if gated_out is not None and (gated or not use_sd):
+            raise ValueError("The shared branch requires the ungated OPSD objective")
         if len(rolls) != self.student_group_size:
             raise ValueError("Incomplete student reward group")
         advantages = centered_rewards([float(row.success) for row in rolls]).tolist()
@@ -283,7 +297,7 @@ class Study:
                     exact_prefix=not self.cfg.cached_rollout,
                     raw_also=use_sd,
                 )
-                if advantage:
+                if advantage and not auxiliary_only:
                     behavior = current.new_tensor(turn.logps)
                     ratios = (current.detach() - behavior).exp()
                     metrics["ratio"].extend(ratios.tolist())
@@ -317,7 +331,12 @@ class Study:
                     ):
                         if kind in {"reasoning", "tool"}:
                             metrics[f"{kind}_signal"].append(value)
+                    if gated_out is not None:
+                        gated_loss = opsd_sum(raw, gap, gated=True) * token_scale
+                        self.accumulate(gated_out, gated_loss, retain_graph=True)
+                        del gated_loss
                     self.accumulate(sd, loss)
+                del current, raw
         return rl, sd, metrics
 
     def proposer_gradient(self, groups: list[list[Proposal]]) -> tuple[Grads, float]:

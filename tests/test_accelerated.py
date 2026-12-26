@@ -1,0 +1,160 @@
+from types import SimpleNamespace
+
+import pytest
+import torch
+
+from selfplay_opsd.accelerated import BufferedPolicy, Request, capacity
+from selfplay_opsd.portable_study import MatchedUngatedStudy, SharedGradientStudy
+from selfplay_opsd.task19_policy import STUDENT_SAMPLING, SharedPolicy
+from selfplay_opsd.task19_train import joint_step
+
+
+class Model:
+    def __init__(self, broken=False):
+        self.broken = broken
+
+    def __call__(
+        self, input_ids, position_ids, attention_mask=None, past_key_values=None, use_cache=False
+    ):
+        a = (
+            input_ids
+            if attention_mask is None
+            else input_ids * attention_mask[:, -input_ids.shape[1] :]
+        )
+        state = a.cumsum(dim=1)
+        if past_key_values is not None:
+            state = state + past_key_values
+        return SimpleNamespace(
+            last_hidden_state=(state + position_ids).unsqueeze(-1),
+            past_key_values=state[:, -1:] if use_cache else None,
+        )
+
+    def lm_head(self, hidden):
+        if self.broken:
+            return torch.full((len(hidden), 8), torch.nan)
+        return -((torch.arange(8) - hidden % 8).float() ** 2) * 0.4
+
+
+def policy():
+    p = BufferedPolicy.__new__(BufferedPolicy)
+    p.model = SimpleNamespace(eval=lambda: None)
+    p.base = SimpleNamespace(model=Model(), lm_head=lambda hidden: p.base.model.lm_head(hidden))
+    p.device = torch.device("cpu")
+    p.markers = {"<think>": 1, "</think>": 2, "<tool_call>": 3, "</tool_call>": 4}
+    p.eos = {6, 7}
+    p.tokenizer = SimpleNamespace(decode=lambda seq, **kwargs: str(seq))
+    return p
+
+
+@pytest.mark.parametrize("cached", [True, False])
+def test_batched_sampling_and_independent_rng(cached):
+    p = policy()
+    requests = [
+        Request([7], 12, 9, False),
+        Request([2, 1, 1], 8, 13, True),
+        Request([3, 5], 1, 3, False),
+        Request([5], 0, 11, True),
+    ]
+    reference = [
+        SharedPolicy.generate(
+            p,
+            r.prompt,
+            r.maximum,
+            r.seed,
+            thinking=r.thinking,
+            sampling=STUDENT_SAMPLING,
+            cached=cached,
+        )
+        for r in requests
+    ]
+    assert reference[0].stopped and len(reference[0].ids) == 1
+    assert reference[-1].ids == []
+    assert p.batch(requests, STUDENT_SAMPLING, cached=cached) == reference
+    assert p.batch(requests[::-1], STUDENT_SAMPLING, cached=cached) == reference[::-1]
+    for r, expected in zip(requests, reference, strict=True):
+        assert (
+            p.generate(
+                r.prompt,
+                r.maximum,
+                r.seed,
+                thinking=r.thinking,
+                sampling=STUDENT_SAMPLING,
+                cached=cached,
+            )
+            == expected
+        )
+    assert capacity(requests, 4, 400, 10) == 2
+    assert capacity(requests, 4, 10, 10) == 0
+    p.base.model.broken = True
+    with pytest.raises(FloatingPointError):
+        p.batch(requests, STUDENT_SAMPLING)
+
+
+@pytest.mark.parametrize("successes", [0, 1, 4])
+@pytest.mark.parametrize("recompute", [False, True])
+@pytest.mark.parametrize("zero", [False, True])
+def test_shared_components(successes, recompute, zero):
+    episodes = []
+    for i in range(4):
+        turn = SimpleNamespace(
+            prompt=[i],
+            ids=[1, 2],
+            logps=[-0.2, -2.0],
+            teacher_logps=[-1.0, -1.0] if zero else [-0.1, -5.3],
+            frozen_student_logps=[-1.0, -1.0],
+            token_kinds=["tool", "reasoning"],
+        )
+        episodes.append(SimpleNamespace(success=i < successes, turns=[turn, turn]))
+
+    def compute(cls):
+        study = cls.__new__(cls)
+        study.recompute_auxiliary = recompute
+        study.cfg = SimpleNamespace(
+            episode=SimpleNamespace(max_generated_tokens=4), clip=0.2, cached_rollout=True
+        )
+        x = torch.nn.Parameter(torch.tensor([0.2, -0.1]))
+        calls = []
+
+        def score(prompt, *args, **kwargs):
+            calls.append(prompt)
+            y = (x * (prompt[0] + 1)).log_softmax(0)
+            return y.masked_fill(torch.tensor([False, True]), -torch.inf), y
+
+        study.policy = SimpleNamespace(
+            parameters=[x], score=score, optimizer=torch.optim.AdamW([x])
+        )
+        rl, g, u, metrics = study.components(episodes)
+        scale = (g[0].norm() / u[0].norm()).item() if u[0].norm() else 0.0
+        update = joint_step(
+            study.policy, [rl[0] + scale * u[0]], [torch.tensor([1.0, -0.2])], 0.1, 0.02
+        )
+        return len(calls), [v[0].tolist() for v in (rl, g, u)], metrics, scale, update, x.tolist()
+
+    baseline = compute(MatchedUngatedStudy)
+    candidate = compute(SharedGradientStudy)
+    assert baseline[0] == 16 and candidate[0] == (16 if recompute else 8)
+    assert baseline[1:] == candidate[1:]
+
+
+def test_concurrent_tools_refill_without_state_leaks():
+    from concurrent.futures import ThreadPoolExecutor
+
+    from selfplay_opsd.accelerated import TurnScheduler
+
+    p = policy()
+    scheduler = TurnScheduler(p, 2, 10)
+
+    def run(model, i):
+        return model.generate([i + 1], 4, i, thinking=False, sampling=STUDENT_SAMPLING, cached=True)
+
+    expected = [run(p, i) for i in range(6)]
+    try:
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            observed = list(pool.map(lambda i: run(scheduler, i), range(6)))
+        assert observed == expected
+        p.base.model.broken = True
+        with pytest.raises(FloatingPointError):
+            run(scheduler, 0)
+    finally:
+        scheduler.close()
+    assert not scheduler.thread.is_alive()

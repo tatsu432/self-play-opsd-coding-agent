@@ -1,14 +1,25 @@
 # Project and operating instructions
 
+## Task 29 in progress
+
+Read the [execution record](docs/investigations/task29-status.md) and private
+panel ledger before any dispatch. Both seed-2026 endpoints are verified.
+Evaluation uses frozen pairs as they become ready. Preserve B/2027 at 96
+and the other anchors. Never release Yale 38384058 or run dependency
+38384068. Reconcile benchmark 38645213 and both panel lanes before any
+retry. Keep the global AWS pause and the scoped evaluation fallback.
+No additional training until the pair and CUDA qualification are complete.
+Keep candidate runtimes separate and do not tune on the panel.
+
 ## Research follow-up
 
-Preserve the [submission](docs/investigations/submission-freeze.md) and partial seed 2030. Yale access is for permitted recovery only. Record the cost basis for each paid compute phase and stay within the user's approved AWS ceiling. Keep private manifests, bundles, PDFs and traces under ignored storage.
+Preserve the [submission](docs/investigations/submission-freeze.md) and partial seed 2030. Use authorized Yale allocations for Task 29. Record the cost basis for each paid compute phase and stay within the user's approved AWS ceiling. Keep private manifests, bundles, PDFs and traces under ignored storage.
 
 See [portable recovery](docs/investigations/recovery.md) for the verified archive and remaining CUDA checks. Keep the trusted receipt outside Git.
 
 The [mechanism protocol](docs/investigations/mechanism-protocol.md) is exploratory. The [AWS L40S pilot](docs/investigations/aws-device-pilot.md) completed three identical restores and passed checkpoint reload. The H200 adapter digest differed. Use separate identities for portable replays. The user increased the AWS ceiling to $5,000 before credits on December 19. Keep runs bounded and record actual costs.
 
-The [independent panel audit](docs/investigations/independent-panel-sources.md) froze 200 verified repair tasks from CodeChef, HackerRank and Codeforces. Use the revised panel with the 200-case portable worker receipt. Keep the panel and fixtures private. No policy has been evaluated on it.
+The [independent panel audit](docs/investigations/independent-panel-sources.md) froze 200 verified repair tasks from CodeChef, HackerRank and Codeforces. Use the revised panel with the 200-case portable worker receipt. Keep the panel and fixtures private.
 
 The [portable replay](docs/investigations/aws-portable-replay.md) compares
 norm-matched gated and ungated updates across all four B snapshots. The
@@ -22,10 +33,7 @@ and UG each solved 3/12. Both B seed-2026 continuations completed 16
 updates on 440 archived attempts. Gated led by 0.001218 nats per edit
 token. The L40S on-policy resume qualification passed and published its
 checkpoint and batch. Preserve all receipts. The matched online study
-starts from the verified seed-specific 64-episode B checkpoint. The
-first two seed-2026 allocations use the frozen portable study control.
-Inspect the private ledger before any launch and resume only from
-verified artifacts. The 200-task panel follows all eight endpoints.
+starts from the verified seed-specific 64-episode B checkpoint. Resume only from verified artifacts.
 
 Use unattended termination for new AWS runs. Prepare inputs before provisioning, set a staging deadline and work deadline, persist results to S3, and terminate automatically. See the [AWS follow-up procedure](docs/investigations/mechanism-protocol.md#bounded-aws-follow-up).
 

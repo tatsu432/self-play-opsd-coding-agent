@@ -15,17 +15,25 @@ COLORS = {"B": "#285b86", "UG": "#af561c"}
 LABELS = {"B": "Gated", "UG": "Norm-matched ungated"}
 
 
-def plot(training: Path, evaluation: Path, output: Path) -> None:
+def plot(training: Path, evaluation: Path | None, output: Path) -> None:
     curves = json.loads(training.read_text())
-    result = json.loads(evaluation.read_text())
-    expected = {(method, seed) for method in COLORS for seed in range(2026, 2030)}
+    seeds = sorted({c["seed"] for c in curves})
+    result = json.loads(evaluation.read_text()) if evaluation else None
+    expected = {(method, seed) for method in COLORS for seed in seeds}
     if (
-        len(curves) != len(expected)
+        not seeds
+        or not set(seeds) <= set(range(2026, 2030))
+        or len(curves) != len(expected)
         or {(c["arm"], c["seed"]) for c in curves} != expected
-        or len(result["scores"]) != len(expected)
-        or {(r["method"], r["seed"]) for r in result["scores"]} != expected
+        or (
+            result
+            and (
+                len(result["scores"]) != len(expected)
+                or {(r["method"], r["seed"]) for r in result["scores"]} != expected
+            )
+        )
     ):
-        raise ValueError("Plotting requires both completed arms for all four training seeds")
+        raise ValueError("Plotting requires a completed pair for each requested seed")
 
     figure, axes = plt.subplots(1, 2, figsize=(10.8, 4), layout="constrained")
     seen: set[str] = set()
@@ -53,28 +61,49 @@ def plot(training: Path, evaluation: Path, output: Path) -> None:
         ylim=(0, 1),
     )
     axes[0].legend(frameon=False)
-    for row in result["scores"]:
-        if row["attempts"] != 200:
-            raise ValueError("The independent panel requires all 200 task attempts")
-        arm = row["method"]
-        offset = -0.08 if arm == "B" else 0.08
-        axes[1].scatter(row["seed"] + offset, row["verified"] / 200, color=COLORS[arm])
-    for seed in range(2026, 2030):
-        pair = {r["method"]: r["verified"] / 200 for r in result["scores"] if r["seed"] == seed}
-        axes[1].plot(
-            [seed - 0.08, seed + 0.08], [pair["B"], pair["UG"]], color="#92989d", linewidth=0.8
+    if result is None:
+        for curve in curves:
+            arm = curve["arm"]
+            points = curve["learning_curve"]
+            axes[1].plot(
+                [r["episodes"] for r in points],
+                [sum(r["seconds"] for r in points[: k + 1]) / 3600 for k in range(len(points))],
+                color=COLORS[arm],
+                marker=".",
+                linewidth=1.7,
+            )
+        axes[1].set(
+            title="Committed update time",
+            xlabel="Total attempted episodes",
+            ylabel="Cumulative hours since episode 64",
+            xlim=(64, 512),
+            ylim=(0, None),
         )
-    axes[1].set(
-        title="Independent panel",
-        xlabel="Training seed",
-        ylabel="Verified repairs out of 200 (fraction)",
-        xticks=list(range(2026, 2030)),
-        ylim=(0, 1),
-    )
+    else:
+        for row in result["scores"]:
+            if row["attempts"] != 200:
+                raise ValueError("The independent panel requires all 200 task attempts")
+            arm = row["method"]
+            offset = -0.08 if arm == "B" else 0.08
+            axes[1].scatter(row["seed"] + offset, row["verified"] / 200, color=COLORS[arm])
+        for seed in seeds:
+            pair = {r["method"]: r["verified"] / 200 for r in result["scores"] if r["seed"] == seed}
+            axes[1].plot(
+                [seed - 0.08, seed + 0.08], [pair["B"], pair["UG"]], color="#92989d", linewidth=0.8
+            )
+        axes[1].set(
+            title="Independent panel",
+            xlabel="Training seed",
+            ylabel="Verified repairs out of 200 (fraction)",
+            xticks=seeds,
+            xlim=(min(seeds) - 0.4, max(seeds) + 0.4),
+            ylim=(0, 1),
+        )
     for axis in axes:
         axis.spines[["top", "right"]].set_visible(False)
         axis.grid(axis="y", color="#e4e7e9", linewidth=0.7)
         axis.set_axisbelow(True)
+    figure.suptitle("Training seed " + ", ".join(map(str, seeds)))
     figure.savefig(output, dpi=180)
     plt.close(figure)
 
@@ -82,7 +111,7 @@ def plot(training: Path, evaluation: Path, output: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("training", type=Path)
-    parser.add_argument("evaluation", type=Path)
+    parser.add_argument("evaluation", type=Path, nargs="?")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     plot(args.training, args.evaluation, args.output)

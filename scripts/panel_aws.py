@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Run a single reserved evaluation with the private, qualified AWS transport."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+from dispatch_panel import ROOT, expected_identity, validate_limits
+
+from selfplay_opsd.core import read_json
+from selfplay_opsd.storage import file_hash
+
+
+def aws(*args):
+    return subprocess.check_output(["aws", *args], text=True, timeout=60).strip()
+
+
+def once(text, pattern):
+    (only,) = re.findall(pattern, text)
+    return only
+
+
+def minutes(value):
+    hours, mins, seconds = map(int, value.split(":"))
+    if seconds or mins >= 60:
+        raise ValueError("Expected whole minutes")
+    return hours * 60 + mins
+
+
+def validate_scripts(cell: Path, job: dict) -> None:
+    payload = cell / "transfer-payload"
+    script = (payload / "run.sh").read_text()
+    boot = (cell / "gpu-template-boot.sh").read_text()
+    cutoff = (cell / "arm-fixed-cutoff.sh").read_text()
+    settle = (cell / "gpu-template-settle.sh").read_text()
+    launch = (cell / "gpu-aws.sh").read_text()
+    execution = job["expected"]
+    workload = int(once(script, r"timeout -k 20s (\d+)m apptainer"))
+    worker = minutes(once(script, r"--time=([\d:]+)"))
+    partition = minutes(once(boot, r"MaxTime=([\d:]+)"))
+    supervisor = int(once(boot, r" ubuntu 1 (\d+) "))
+    deadline = int(once(cutoff, r"timedelta\(minutes=(\d+)\)"))
+    validate_limits(workload, worker, partition, supervisor, deadline)
+    if (
+        f"+ {deadline} * 60" not in settle
+        or 'MaxPrice":"3.00"' not in launch
+        or "permit-own-termination.sh" not in launch
+        or "arm-fixed-cutoff.sh" not in launch
+        or "all(.Disks[]; .Ebs.DeleteOnTermination)" not in launch
+        or "SELFPLAY_TERMINATE_INSTANCE_ID" not in boot
+        or "panel_progress.py" not in script
+        or file_hash(payload / "aws_run_and_terminate.sh")
+        != file_hash(ROOT / "scripts/aws_run_and_terminate.sh")
+    ):
+        raise ValueError("Incomplete cloud safeguards")
+    for name, key in (
+        ("panel.json", "panel_sha256"),
+        ("panel-qualification.json", "qualification_sha256"),
+        ("study-protocol.json", "online_protocol_sha256"),
+    ):
+        if file_hash(payload / name) != execution[key]:
+            raise ValueError("Frozen inputs differ")
+    if (
+        (payload / "source-commit").read_text().strip()
+        != "39fd3cf900bfb5c2f46a6b9343ab55d885bda415"
+        or (cell / "source-commit").read_bytes() != (payload / "source-commit").read_bytes()
+        or once(script, r"--online-checkpoint-sha256 (\w+)") != execution["checkpoint_sha256"]
+        or once(script, r"--start (\d+) --count (\d+) --inference-seed (\d+)")
+        != (str(job["start"]), str(job["stop"] - job["start"]), "36001")
+    ):
+        raise ValueError("Evaluator, range or checkpoint changed")
+    subprocess.run(["shasum", "-a", "256", "-c", "transfer.sha256"], cwd=cell, check=True)
+
+
+def fetch_telemetry(run_dir: Path):
+    """Retrieve the last incremental snapshot and its S3 checksum for accounting."""
+    from dispatch_panel import proof
+
+    identity = read_json(run_dir / "identity.json")
+    report = proof(run_dir / "results", "diagnostics")
+    stem = f"{len(report['rows']):03d}"
+    folder = run_dir / "progress"
+    folder.mkdir(exist_ok=True)
+    temp = folder / f"{stem}.tmp"
+    metadata = aws(
+        "s3api",
+        "get-object",
+        "--bucket",
+        identity["bucket"],
+        "--key",
+        f"{identity['prefix']}/progress/{stem}.json",
+        "--checksum-mode",
+        "ENABLED",
+        str(temp),
+    )
+    (folder / f"{stem}-proof.json").write_text(metadata)
+    temp.replace(folder / f"{stem}.json")
+    progress = proof(folder, stem)
+    if progress["diagnostics"] != report or progress["frozen"] != proof(
+        run_dir / "results", "frozen"
+    ):
+        raise ValueError("Progress diverged from terminal evidence")
+
+
+def prepare_followup(cell: Path, job: dict) -> None:
+    """Reuse the verified first package, changing only the requested offsets and transport names."""
+    initial = cell.with_name(cell.name[:-3] + "000")
+    if job["start"] == 0 or not (initial / "gpu-prepared").exists():
+        raise ValueError("An independently prepared first package is required")
+    cell.mkdir(mode=0o700)
+    for name in ("audited.json.gz", "data.tgz"):
+        (cell / name).symlink_to((initial / name).resolve(strict=True))
+    for name in (
+        "manifest.json",
+        "source-commit",
+        "stage-volume.sh",
+        "presign.py",
+        "resume-receipt.json",
+        "stage-aws.sh",
+        "gpu-aws.sh",
+        "arm-fixed-cutoff.sh",
+    ):
+        shutil.copyfile(initial / name, cell / name)
+    for pattern in ("stage-template-*", "gpu-template-*"):
+        for source in initial.glob(pattern):
+            shutil.copyfile(source, cell / source.name)
+    stage = cell / "stage-aws.sh"
+    stage.write_text(stage.read_text().replace(initial.name, cell.name))
+    payload = cell / "transfer-payload"
+    shutil.copytree(initial / "transfer-payload", payload)
+    run = payload / "run.sh"
+    original = run.read_text()
+    if original.count("--start 0 --count 20 ") != 1:
+        raise ValueError("First recipe changed")
+    run.write_text(
+        original.replace(
+            "--start 0 --count 20 ", f"--start {job['start']} --count {job['stop'] - job['start']} "
+        )
+    )
+    for path in (run, stage, cell / "gpu-aws.sh"):
+        subprocess.run(["bash", "-n", str(path)], check=True)
+    with tarfile.open(cell / "control.tgz", "w:gz") as archive:
+        archive.add(payload, arcname=".")
+    (cell / "transfer.sha256").write_text(
+        "".join(
+            f"{file_hash(cell / name)}  {name}\n"
+            for name in ("control.tgz", "audited.json.gz", "data.tgz")
+        )
+    )
+    (cell / "t29-reserved").touch(exist_ok=False)
+
+
+def run(ticket: Path):
+    job = read_json(ticket)
+    root = ticket.parent
+    expected = job["expected"]
+    arm = expected["method"]
+    seed = expected["training_seed"]
+    jobs = read_json(root / "panel-dispatch.json")
+    if (
+        not re.fullmatch(r"panel-reservation-\d{3}.json", ticket.name)
+        or jobs[int(ticket.stem.split("-")[-1]) - 1] != job
+        or "result" in job
+        or not 0 <= job["start"] < job["stop"] <= 200
+        or expected_identity(root, seed, arm) != expected
+    ):
+        raise ValueError("Invalid or settled reservation")
+    name = f"panel-b{seed}-{arm}-i{job['start']:03d}"
+    cell = root / name
+    if (root / "stop-panel").exists():
+        raise ValueError("Panel dispatch stopped")
+    if not (root / "aws-compute-paused").is_file():
+        raise ValueError("Expected the launch pause to remain in force")
+    if not cell.exists():
+        prepare_followup(cell, job)
+    if not (cell / "t29-reserved").is_file():
+        raise ValueError("Need the global pause and the scoped prepared package")
+    if (cell / "stage-pending").exists() or (cell / "gpu-prepared").exists():
+        raise ValueError("Reconcile existing dispatch")
+    account = aws("sts", "get-caller-identity", "--query", "Account", "--output", "text")
+    if account != (root / "archive-auth-account").read_text().strip():
+        raise ValueError("Unexpected account")
+    validate_scripts(cell, job)
+    archive = read_json(cell / "resume-receipt.json")
+    endpoint_path = Path((root / f"online-b{seed}-{arm}-endpoint").read_text().strip())
+    if archive != read_json(endpoint_path)["durable_checkpoint"]:
+        raise ValueError("Staged archive does not match the completed endpoint")
+    prefix = f"selfplay-{name.lower()}-"
+    remote = json.loads(
+        aws(
+            "s3api",
+            "list-object-versions",
+            "--bucket",
+            archive["bucket"],
+            "--prefix",
+            f"research/diagnostics/{prefix}",
+        )
+    )
+    active = aws(
+        "ec2",
+        "describe-instances",
+        "--filters",
+        f"Name=tag:Name,Values={prefix}*",
+        "Name=instance-state-name,Values=pending,running,shutting-down,stopping,stopped",
+        "--query",
+        "length(Reservations[].Instances[])",
+        "--output",
+        "text",
+    )
+    if remote.get("Versions") or remote.get("DeleteMarkers") or active != "0":
+        raise ValueError("Prior slice on AWS")
+    (cell / "dispatch-claim").mkdir()
+    pause_hash = file_hash(root / "aws-compute-paused")
+    for phase in ("stage", "gpu"):
+        if phase == "gpu":
+            if (
+                file_hash(root / "aws-compute-paused") != pause_hash
+                or (root / "stop-panel").exists()
+            ):
+                raise ValueError("Dispatch stopped after staging. Reconcile the detached volume.")
+            stage = cell / (cell / "stage-pending").read_text().strip()
+            if (
+                not (stage / "terminated-and-cleaned").exists()
+                or not (stage / "staged-receipt").stat().st_size
+            ):
+                raise ValueError("CPU staging is not reconciled")
+        with (cell / f"{phase}-live.log").open("x") as log:
+            result = subprocess.run(
+                ["bash", str(cell / f"{phase}-aws.sh")], stdout=log, stderr=subprocess.STDOUT
+            )
+        if phase == "stage":
+            result.check_returncode()
+    run_dir = cell / (cell / "gpu-prepared").read_text().strip()
+    if (run_dir / "cleaned-at").is_file():
+        subprocess.run(["bash", str(root / "clean-replay-cutoff.sh"), str(run_dir)], check=True)
+        fetch_telemetry(run_dir)
+        subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "scripts/dispatch_panel.py"),
+                str(root),
+                str(seed),
+                arm,
+                "--settle",
+                str(run_dir / "results"),
+            ],
+            check=True,
+        )
+    result.check_returncode()
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    os.environ.update(AWS_PROFILE="selfplay-research", AWS_REGION="us-east-1", AWS_PAGER="")
+    run(Path(sys.argv[1]).resolve(strict=True))

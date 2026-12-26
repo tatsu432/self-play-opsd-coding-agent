@@ -8,9 +8,29 @@ from an isolated verifier. The proposer and student share a LoRA adapter.
 
 The [course submission freeze](docs/investigations/submission-freeze.md) records the immutable tag, execution identities and private Git recovery test.
 
-## Final replication results (December 2026)
+## Does gating help beyond matching gradient magnitude?
 
-The project ended on December 12 with four complete core training seeds (2026–2029). On the 64-task Original evaluation, full verifier passes for Control were 22, 21, 22, 32; for gated OPSD B they were 28, 28, 25, 32; and for strength-matched ungated A′ they were 31, 30, 19, 31. B minus Control averaged **+6.25 percentage points**, with a seed-level 95% t interval of **−1.61 to +14.11**. A′ minus B averaged **−0.78 points** [−10.83, +9.27]. These results do not establish a winner or equivalence; the same previously inspected tasks were reused across seeds.
+The [Task 29 workshop study](docs/report/task29-workshop.md) compares gated
+OPSD (B) with ungated OPSD (UG) scaled to the gated auxiliary gradient norm
+at **each update**. Both seed-2026 policies reached 512 training attempts.
+Scoring is underway on the same 200 independent families per arm. No paired
+result or training-seed interval is available yet. The four-seed target is
+1,600 evaluation attempts. The original replication below used a fixed
+coefficient for A′.
+
+Generation consumed 60.43 of 79.58 hours in committed seed-2026 updates.
+B and UG spent 5.01 and 10.07 hours on student backward work. The
+[benchmark](scripts/benchmark_portable.py) tests buffered decoding and
+a shared scoring pass for the two auxiliary gradients. GPU speedups and
+checkpoint compatibility require further qualification. See the
+[execution record](docs/investigations/task29-status.md) for the pinned
+evaluation, allocation limits and recovery instructions.
+
+![Training success on each arm's own tasks and committed time](docs/figures/task29/training.png)
+
+## Historical replication results (December 2026)
+
+The course study ended on December 12 with four complete core training seeds (2026–2029). On the 64-task Original evaluation, full verifier passes for Control were 22, 21, 22, 32; for gated OPSD B they were 28, 28, 25, 32; and for strength-matched ungated A′ they were 31, 30, 19, 31. B minus Control averaged **+6.25 percentage points**, with a seed-level 95% t interval of **−1.61 to +14.11**. A′ minus B averaged **−0.78 points** [−10.83, +9.27]. These results do not establish a winner or equivalence; the same previously inspected tasks were reused across seeds.
 
 ![Four-seed primary outcomes and paired comparisons](docs/figures/task25-28/02-multi-seed-results.png)
 

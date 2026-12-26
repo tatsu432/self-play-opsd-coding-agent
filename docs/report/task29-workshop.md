@@ -1,0 +1,96 @@
+# Does token-level gating help beyond gradient magnitude?
+
+*Interim engineering and training evidence. Independent evaluation is underway.*
+
+An agent repairs Python programs by editing source and using public tests.
+The verifier also checks hidden tests. Gated on-policy self-distillation (B)
+uses a privileged teacher's token-level advantage over the student to
+weight the distillation signal. The ungated comparator (UG) rescales its
+auxiliary gradient to the gated norm across the entire optimizer batch.
+This comparison asks whether a change in direction yields more verified
+repairs when the auxiliary magnitude is held fixed before joint clipping.
+A common proposer still shares the adapter, so the two policies can induce
+different curricula.
+
+## Evidence before this comparison
+
+The [historical study](tasks25-28-workshop-draft.md) used a **fixed**
+ungated coefficient. Across four seeds the fixed arm minus B was −0.78
+percentage points on 64 development tasks (95% seed t interval −10.83
+to +9.27), and +1.04 on 24 additional single-bug cases (−8.90 to +10.99).
+The [same-data replay](../investigations/aws-portable-replay.md) found
+a 0.001218 nats/token advantage for B in edit cross-entropy reduction
+after 16 updates on 440 archived attempts. That measures likelihood
+on 32 edit contexts. Neither comparison establishes a behavioral advantage
+over dynamically matched UG.
+
+## Frozen online comparison
+
+For seeds 2026–2029, both arms start at the seed-specific 64-episode B
+anchor with the shared Qwen3.5-4B LoRA, optimizer state and proposal cursor.
+Each adds 448 on-policy training attempts. Both use FP32, sampled behavior
+log probabilities, a difficulty-based proposer, joint clipping and AdamW.
+The [independent panel](../investigations/independent-panel-sources.md)
+contains 91 CodeChef, 97 Codeforces and 12 HackerRank families. Each arm
+attempts each family once with the Original budget and matched inference
+seed 36001. Training choices remain independent of these outcomes.
+
+### Completed seed-2026 training
+
+| Committed work | B | UG |
+|---|---:|---:|
+| Updates | 17 | 18 |
+| Verified training attempts | 282/448 | 259/448 |
+| Student generation, hours | 29.31 | 31.12 |
+| Student backward, hours | 5.01 | 10.07 |
+| Teacher scoring, hours | 1.50 | 1.55 |
+| Tools and verification, hours | 0.11 | 0.12 |
+| Total update hours | 36.35 | 43.23 |
+| Peak allocated GB | 38.42 | 44.48 |
+| AdamW displacement norm range | 0.0187–0.0316 | 0.0170–0.0316 |
+
+![Seed-2026 cumulative training success and update hours](../figures/task29/training.png)
+
+Training cases differ across arms. Success on those cases cannot estimate
+paired repair accuracy. Neither trace recorded joint clipping or active
+student support exits. The dynamic coefficient ranged from 0.03885 to
+0.06551. Student generation accounted for 76% of combined committed time.
+The historical UG path computes the RL gradient twice. Sharing the forward
+graph removes this redundancy in local tests. GPU savings remain unmeasured.
+The totals exclude startup, checkpoint handling outside updates and failed
+work. An earlier memory failure motivates the full-update regression.
+
+## Independent outcomes and uncertainty
+
+No completed pair is available yet. Each comparison requires all 200
+offsets in each arm, including failures. Report both success counts,
+B-only and UG-only counts, their difference divided by 200 and source
+breakdowns. Resample paired families 10,000 times for the conditional
+95% interval. One seed cannot estimate training variability. With all
+four pairs, report the mean paired difference, a 95% Student t interval
+across four seeds and crossed seed-family bootstrap sensitivity. Compare
+intervals with the prespecified ±5 percentage-point range. An interval
+that includes zero alone does not establish practical equivalence.
+The small HackerRank subset limits generalization, and pretraining
+exposure to public problems cannot be ruled out.
+
+## Reproduction
+
+The [execution record](../investigations/task29-status.md) gives input,
+allocation and recovery checks. With the private archive available,
+reconstruct the training figure from the research worktree.
+
+```bash
+p=runs/preservation/aws-h100-pilot
+uv run python scripts/summarize_portable_training.py "$p" --seeds 2026 > "$p/t29/curves.json"
+uv run python scripts/plot_portable_online.py "$p/t29/curves.json" docs/figures/task29/training.png
+```
+
+After coverage verification the follower writes `panel-2026-summary.json`
+under the private root using `scripts/summarize_independent_panel.py --compare B UG`
+and one `--slice` per verified results directory. Pass the summary between
+the training file and output path to plot both panels. Report sampled
+GPU utilization, wall time, actual billed costs and throughput separately
+from reservations. Additional training depends on qualification and
+authorized capacity. The missing six endpoints and four-seed uncertainty
+remain open.

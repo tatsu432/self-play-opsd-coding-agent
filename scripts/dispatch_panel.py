@@ -1,0 +1,312 @@
+"""Reserve disjoint, recoverable work for verified pairs on the frozen panel."""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import fcntl
+import math
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from selfplay_opsd.core import digest, read_json
+from selfplay_opsd.storage import atomic_json, file_hash
+from selfplay_opsd.task24 import evaluation_seed
+
+ROOT = Path(__file__).resolve().parents[1]
+PROTOCOL = ROOT / "configs/portable-online-matched-v1.json"
+EVALUATOR = ROOT / "scripts/evaluate_independent_panel.py"
+ARMS = ("B", "UG")
+
+
+def validate_limits(
+    workload: int, worker: int, partition: int, supervisor: int, cutoff: int
+) -> None:
+    if not (
+        0 < workload
+        and workload + 5 <= worker <= partition
+        and workload + 10 <= supervisor
+        and max(worker, supervisor + 6) + 22 <= cutoff <= 323
+    ):
+        raise ValueError("Unsafe workload, worker, partition or shutdown deadline")
+
+
+def proof(directory: Path, stem: str) -> dict:
+    data = directory / f"{stem}.json"
+    receipt = read_json(directory / f"{stem}-proof.json")
+    if (
+        receipt.get("VersionId") in (None, "", "null")
+        or receipt.get("ServerSideEncryption") != "AES256"
+        or receipt.get("ChecksumSHA256")
+        != base64.b64encode(bytes.fromhex(file_hash(data))).decode()
+    ):
+        raise ValueError(f"Invalid version or checksum for {stem}")
+    return read_json(data)
+
+
+def endpoint(root: Path, seed: int, arm: str) -> dict:
+    path = Path((root / f"online-b{seed}-{arm}-endpoint").read_text().strip()).resolve(strict=True)
+    if (
+        not path.is_relative_to(root.resolve())
+        or not (path.parents[1] / "verified-and-cleaned").is_file()
+    ):
+        raise ValueError("Unverified endpoint")
+    status = proof(path.parent, "status")
+    frozen = proof(path.parent, "frozen")
+    report = proof(path.parent, "diagnostics")
+    execution = frozen["study_identity"]["execution"]
+    if (
+        status["phase"] != "completed"
+        or status["exit_code"]
+        or status["artifact_upload_failed"]
+        or report["identity"] != digest(frozen)
+        or not report["complete"]
+        or report["episodes"] != 512
+        or (frozen["seed"], frozen["method"]) != (seed, arm)
+        or execution["objective"] != arm
+        or execution["online_protocol_sha256"] != file_hash(PROTOCOL)
+        or report["marker_sha256"] != report["durable_checkpoint"]["checkpoint_marker_sha256"]
+    ):
+        raise ValueError("Unverified endpoint identity")
+    return {
+        "checkpoint_sha256": report["marker_sha256"],
+        "manifest": execution["anchor"],
+        "method": arm,
+        "training_seed": seed,
+        "checkpoint_episodes": 512,
+    }
+
+
+def next_slice(
+    completed: set[int], pending: set[int], latencies: list[float], seconds: int
+) -> tuple[int, int] | None:
+    free = set(range(200)) - completed - pending
+    if not free:
+        return None
+    start = min(free)
+    if not latencies:
+        count = 20
+    else:
+        p95 = sorted(latencies)[math.ceil(0.95 * len(latencies)) - 1]
+        if not math.isfinite(p95) or p95 <= 0:
+            raise ValueError("Invalid task timing")
+        count = min(200, int((seconds - 600) / (p95 * 1.15)))
+        if count < 1:
+            raise ValueError("Insufficient wall time for another attempt")
+    stop = start
+    while stop in free and stop - start < count:
+        stop += 1
+    return start, stop
+
+
+def validate_rows(
+    frozen: dict, report: dict, expected: dict, panel: list, start: int, stop: int
+) -> list:
+    ident = frozen["identity"]
+    rows = report["rows"]
+    if (
+        not 0 <= start < stop <= 200
+        or (frozen["start"], frozen["stop"]) != (start, stop)
+        or not expected.items() <= ident.items()
+        or report["identity"] != digest(frozen)
+        or frozen["tasks"] != [item["task"]["task_id"] for item in panel[start:stop]]
+        or len(rows) > stop - start
+        or report["completed"] is not (len(rows) == stop - start)
+    ):
+        raise ValueError("Mismatched identity or coverage")
+    for offset, row in enumerate(rows, start):
+        record = panel[offset]
+        task = record["task"]
+        seed = evaluation_seed(ident["training_seed"], 36001, task["split"], task["task_id"])
+        if (
+            (row["task"], row["family"], row["source"], row["seed"])
+            != (task["task_id"], task["parent_id"], record["oracle"]["provenance"]["source"], seed)
+            or not isinstance(row["success"], bool)
+            or not 0 < row["wall_seconds"] < math.inf
+        ):
+            raise ValueError("Corrupt or missing panel offset")
+    return rows
+
+
+def reserve(records: list, expected: dict, remaining: float, minutes: int = 323) -> dict | None:
+    if (
+        minutes != 323
+        or len(records) >= 80
+        or not math.isfinite(remaining)
+        or remaining < minutes * 3 / 60 + 3
+    ):
+        raise ValueError("Panel budget exhausted")
+    completed: set[int] = set()
+    pending: set[int] = set()
+    latency = []
+    for record in records:
+        if (record["expected"]["method"], record["expected"]["training_seed"]) != (
+            expected["method"],
+            expected["training_seed"],
+        ):
+            continue
+        if record["expected"] != expected:
+            raise ValueError("Incompatible endpoint or runtime")
+        offsets = set(range(record["start"], record["stop"]))
+        if "result" in record:
+            times = record["result"]["seconds"]
+            if len(times) > len(offsets):
+                raise ValueError("Out-of-range results")
+            offsets = set(range(record["start"], record["start"] + len(times)))
+            latency.extend(times)
+        if offsets & (completed | pending):
+            raise ValueError("Panel slices overlap")
+        (completed if "result" in record else pending).update(offsets)
+    if pending and not completed:
+        return None
+    span = next_slice(completed, pending, latency, 275 * 60)
+    if not span:
+        return None
+    start, stop = span
+    job = dict(expected=expected, start=start, stop=stop, max_usd=minutes * 3 / 60 + 3)
+    records.append(job)
+    return job
+
+
+def expected_identity(root: Path, seed: int, arm: str) -> dict:
+    pair = {a: endpoint(root, seed, a) for a in ARMS}
+    if pair["B"]["manifest"] != pair["UG"]["manifest"]:
+        raise ValueError("Mismatched anchor")
+    panel = root / "independent-panel-frozen-v2/panel.json"
+    directory = root / "independent-panel-portable-qualification-v2"
+    qual = directory / (directory / "cpu-pending").read_text().strip() / "results"
+    evidence = proof(qual, "diagnostics")
+    if (
+        evidence["panel_sha256"] != file_hash(panel)
+        or len(evidence["passes"]) != 200
+        or not all(evidence["passes"].values())
+    ):
+        raise ValueError("Unqualified panel")
+    payload = root / f"online-b{seed}-{arm}-first" / "transfer-payload"
+    frozen = read_json(
+        Path((root / f"online-b{seed}-{arm}-endpoint").read_text().strip()).with_name("frozen.json")
+    )
+    execution = frozen["study_identity"]["execution"]
+    runtime = {
+        key: execution[key]
+        for key in (
+            "model",
+            "device",
+            "packages",
+            "worker_image",
+            "image",
+            "model_revision",
+            "tokenizer_revision",
+            "code",
+            "legacy_dependencies",
+        )
+    }
+    if (
+        runtime["device"] != "NVIDIA L40S"
+        or read_json(payload / "task21-main.json")["precision"] != "float32"
+    ):
+        raise ValueError("Expected the qualified L40S FP32 runtime")
+    return pair[arm] | dict(
+        panel_sha256=file_hash(panel),
+        qualification_sha256=file_hash(qual / "diagnostics.json"),
+        inference_seed=36001,
+        online_protocol_sha256=file_hash(PROTOCOL),
+        source_sha256=file_hash(EVALUATOR),
+        runtime=runtime,
+        budget=read_json(payload / "task21-main.json")["episode"],
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("seed", type=int, choices=range(2026, 2030))
+    parser.add_argument("arm", choices=ARMS)
+    parser.add_argument("--remaining-usd", type=float)
+    parser.add_argument(
+        "--runner", type=Path, help="Approved site wrapper receiving a single immutable reservation"
+    )
+    parser.add_argument("--settle", type=Path, help="Terminal verified slice results directory")
+    args = parser.parse_args()
+    os.umask(0o077)
+    root = args.root.resolve()
+    expected = expected_identity(root, args.seed, args.arm)
+    ledger = root / "panel-dispatch.json"
+    validate_limits(275, 290, 300, 295, 323)
+    with (root / "panel-dispatch.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        records = read_json(ledger) if ledger.exists() else []
+        if args.settle:
+            path = args.settle.resolve(strict=True)
+            status = proof(path, "status")
+            if not (path.parent / "cleaned-at").is_file() or status["artifact_upload_failed"]:
+                raise ValueError("Reconcile termination, disks and uploads first")
+            if (
+                not path.is_relative_to(root)
+                or not (path.parent / "cutoff-cleaned").is_file()
+                or read_json(path.parent / "ec2-final-state.json")["State"] != "terminated"
+                or any(
+                    (path.parent / f).read_text().strip() != "0"
+                    for f in ("stage-volume-count", "attached-volume-count")
+                )
+            ):
+                raise ValueError("Incomplete terminal cleanup")
+            frozen = proof(path, "frozen")
+            report = proof(path, "diagnostics")
+            (job,) = [
+                r
+                for r in records
+                if r["expected"] == expected and "result" not in r and r["start"] == frozen["start"]
+            ]
+            rows = validate_rows(
+                frozen,
+                report,
+                expected,
+                read_json(root / "independent-panel-frozen-v2/panel.json")["records"],
+                job["start"],
+                job["stop"],
+            )
+            if not rows or (status["phase"], status["exit_code"]) not in (
+                ("completed", 0),
+                ("workload", 124),
+            ):
+                raise ValueError("Reconcile the interrupted worker before retrying")
+            if status["phase"] == "completed" and not report["completed"]:
+                raise ValueError("Premature completed receipt")
+            job["result"] = dict(
+                path=str(path),
+                sha256=file_hash(path / "diagnostics.json"),
+                seconds=[row["wall_seconds"] for row in rows],
+            )
+            atomic_json(ledger, records)
+            print("Verified offsets", job["start"], job["start"] + len(rows))
+            return
+        if args.remaining_usd is None or not 0 <= args.remaining_usd <= 5000:
+            parser.error("Supply reconciled pre-credit headroom")
+        for record in records:
+            if "result" in record:
+                result = record["result"]
+                if file_hash(Path(result["path"]) / "diagnostics.json") != result["sha256"]:
+                    raise ValueError("Settled results changed")
+        pending = sum(r["max_usd"] for r in records if "result" not in r)
+        job = reserve(records, expected, args.remaining_usd - pending)
+        if job is None:
+            print("No unreserved work")
+            return
+        print(args.seed, args.arm, job["start"], job["stop"])
+        if not args.runner:
+            return
+        ticket = root / f"panel-reservation-{len(records):03d}.json"
+        if ticket.exists():
+            raise ValueError("Existing reservation requires reconciliation")
+        atomic_json(ledger, records)
+        atomic_json(ticket, job)
+    runner = args.runner.resolve(strict=True)
+    command = [sys.executable, str(runner)] if runner.suffix == ".py" else [str(runner)]
+    subprocess.run([*command, str(ticket)], check=True)
+
+
+if __name__ == "__main__":
+    main()

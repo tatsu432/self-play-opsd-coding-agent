@@ -1,0 +1,211 @@
+"""Continue just the authorized seed-2026 evaluation once both timing slices settle."""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import datetime as dt
+import fcntl
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from dispatch_panel import ARMS, ROOT, expected_identity, proof, validate_rows
+from panel_accounting import accounting
+from panel_aws import aws, fetch_telemetry
+
+from selfplay_opsd.core import read_json
+from selfplay_opsd.storage import atomic_json, file_hash
+
+
+def verify_history(root: Path, jobs: list) -> dict[str, set[int]]:
+    panel = read_json(root / "independent-panel-frozen-v2/panel.json")["records"]
+    identities = {arm: expected_identity(root, 2026, arm) for arm in ARMS}
+    coverage: dict[str, set[int]] = {arm: set() for arm in ARMS}
+    for job in jobs:
+        if job["expected"]["training_seed"] != 2026:
+            continue
+        arm = job["expected"]["method"]
+        if "result" not in job or job["expected"] != identities[arm]:
+            raise ValueError("Unsettled allocation or changed identity")
+        result = job["result"]
+        path = Path(result["path"])
+        if (
+            not path.is_relative_to(root)
+            or file_hash(path / "diagnostics.json") != result["sha256"]
+        ):
+            raise ValueError("Panel results moved or changed")
+        run = path.parent
+        status = proof(path, "status")
+        if not (run / "progress" / f"{len(result['seconds']):03d}-proof.json").is_file():
+            fetch_telemetry(run)
+        if (
+            not (run / "cutoff-cleaned").is_file()
+            or status["artifact_upload_failed"]
+            or read_json(run / "ec2-final-state.json")["State"] != "terminated"
+            or any(
+                (run / file).read_text().strip() != "0"
+                for file in ("stage-volume-count", "attached-volume-count")
+            )
+        ):
+            raise ValueError("Allocation or uploads require reconciliation")
+        rows = validate_rows(
+            proof(path, "frozen"),
+            proof(path, "diagnostics"),
+            identities[arm],
+            panel,
+            job["start"],
+            job["stop"],
+        )
+        if not rows or [row["wall_seconds"] for row in rows] != result["seconds"]:
+            raise ValueError("Missing or altered duration records")
+        offsets = set(range(job["start"], job["start"] + len(rows)))
+        if offsets & coverage[arm]:
+            raise ValueError("Overlapping receipts")
+        coverage[arm] |= offsets
+    return coverage
+
+
+def headroom(root: Path, jobs: list) -> float:
+    if (
+        aws("sts", "get-caller-identity", "--query", "Account", "--output", "text")
+        != (root / "archive-auth-account").read_text().strip()
+    ):
+        raise ValueError("Account mismatch")
+    active = aws(
+        "ec2",
+        "describe-instances",
+        "--filters",
+        "Name=tag:Project,Values=repair-selfplay",
+        "Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down",
+        "--query",
+        "length(Reservations[].Instances[])",
+        "--output",
+        "text",
+    )
+    if active != "0":
+        raise ValueError("Outstanding EC2 allocations")
+    end = dt.datetime.now(dt.UTC).date() + dt.timedelta(days=1)
+    costs = json.loads(
+        aws(
+            "ce",
+            "get-cost-and-usage",
+            "--time-period",
+            f"Start=2026-11-01,End={end}",
+            "--granularity",
+            "MONTHLY",
+            "--metrics",
+            "UnblendedCost",
+            "--group-by",
+            "Type=DIMENSION,Key=RECORD_TYPE",
+        )
+    )
+    if not costs["ResultsByTime"] or costs.get("NextPageToken"):
+        raise ValueError("Incomplete billing report")
+    usage = sum(
+        max(0.0, float(group["Metrics"]["UnblendedCost"]["Amount"]))
+        for period in costs["ResultsByTime"]
+        for group in period["Groups"]
+    )
+    # Reserve every panel ceiling again so delayed billing cannot create headroom.
+    available = 5000 - usage - 500 - sum(job["max_usd"] for job in jobs)
+    atomic_json(
+        root / f"panel-budget-{len(jobs):03d}.json",
+        dict(report=costs, usage=usage, available=available),
+    )
+    return available
+
+
+def run(root: Path, deadline: dt.datetime, pause_hash: str):
+    ledger = root / "panel-dispatch.json"
+    initial = read_json(ledger)
+    if {
+        r["expected"]["method"]
+        for r in initial
+        if r["start"] == 0 and r["stop"] == 20 and r["expected"]["training_seed"] == 2026
+    } != set(ARMS):
+        raise ValueError("Both timing reservations are required")
+
+    def allowed():
+        return (
+            dt.datetime.now(dt.UTC) < deadline
+            and not (root / "stop-panel").exists()
+            and file_hash(root / "aws-compute-paused") == pause_hash
+        )
+
+    while allowed():
+        jobs = read_json(ledger)
+        if any("result" not in job for job in jobs):
+            time.sleep(90)
+            continue
+        coverage = verify_history(root, jobs)
+        arms = [arm for arm in ARMS if len(coverage[arm]) < 200]
+        if not arms:
+            slices = [
+                arg
+                for job in jobs
+                if job["expected"]["training_seed"] == 2026
+                for arg in ["--slice", job["result"]["path"]]
+            ]
+            comparison = subprocess.check_output(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts/summarize_independent_panel.py"),
+                    "--compare",
+                    "B",
+                    "UG",
+                    *slices,
+                ]
+            )
+            summary = json.loads(comparison)
+            summary["accounting"] = [accounting(root, 2026, arm) for arm in ARMS]
+            atomic_json(root / "panel-2026-summary.json", summary)
+            return
+        if any(len(c) < 20 for c in coverage.values()):
+            raise ValueError("Review interrupted timing slices before scaling")
+        remaining = headroom(root, jobs)
+        if remaining < 19.15 * len(arms) or len(jobs) + len(arms) > 80:
+            raise ValueError("Insufficient panel headroom")
+
+        def launch(arm, remaining=remaining):
+            if allowed():
+                subprocess.run(
+                    [
+                        sys.executable,
+                        str(ROOT / "scripts/dispatch_panel.py"),
+                        str(root),
+                        "2026",
+                        arm,
+                        "--remaining-usd",
+                        str(remaining),
+                        "--runner",
+                        str(ROOT / "scripts/panel_aws.py"),
+                    ],
+                    check=True,
+                )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(launch, arms))
+        if len(read_json(ledger)) == len(jobs):
+            raise ValueError("No new reservations")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument(
+        "--dispatch-until",
+        type=dt.datetime.fromisoformat,
+        required=True,
+        help="UTC timestamp with offset",
+    )
+    parser.add_argument("--pause-sha256", required=True)
+    args = parser.parse_args()
+    os.umask(0o077)
+    os.environ.update(AWS_PROFILE="selfplay-research", AWS_REGION="us-east-1", AWS_PAGER="")
+    with (args.root / "panel-follower.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        run(args.root.resolve(), args.dispatch_until, args.pause_sha256)

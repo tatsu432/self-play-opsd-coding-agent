@@ -22,9 +22,12 @@ def load_cells(paths: list[Path]) -> dict:
         rows = report["rows"]
         if (
             report["identity"] != digest(frozen)
-            or not report["completed"]
-            or [row["task"] for row in rows] != frozen["tasks"]
-            or len(rows) != frozen["stop"] - frozen["start"]
+            or not 0 <= frozen["start"] < frozen["stop"] <= 200
+            or not 0 < len(rows) <= len(frozen["tasks"])
+            or len(frozen["tasks"]) != frozen["stop"] - frozen["start"]
+            or [row["task"] for row in rows] != frozen["tasks"][: len(rows)]
+            or report["completed"] is not (len(rows) == len(frozen["tasks"]))
+            or any(not isinstance(row["success"], bool) for row in rows)
         ):
             raise ValueError(f"Incomplete or mismatched panel slice at {path}")
         identity = frozen["identity"]
@@ -109,11 +112,19 @@ def compare(cells: dict, left: str, right: str) -> dict:
         "left": left,
         "right": right,
         "mean": mean,
+        "difference_pp": 100 * mean,
+        "practical_threshold_pp": 5,
+        "training_seeds": seeds,
         "seed_t_interval": seed_interval,
         "crossed_bootstrap_sensitivity": crossed,
         "by_seed": {
             str(seed): {
                 "difference": float(seed_means[i]),
+                "difference_pp": 100 * float(seed_means[i]),
+                "both_verified": sum(
+                    a["success"] and b["success"]
+                    for a, b in zip(cells[left, seed], cells[right, seed], strict=True)
+                ),
                 "left_only": int((differences[i] == 1).sum()),
                 "right_only": int((differences[i] == -1).sum()),
                 "conditional_family_interval": within[i].tolist(),
@@ -121,7 +132,17 @@ def compare(cells: dict, left: str, right: str) -> dict:
             for i, seed in enumerate(seeds)
         },
         "by_source": {
-            source: {"tasks": len(indices), "difference": float(differences[:, indices].mean())}
+            source: {
+                "families": len(indices),
+                "attempts_per_arm": len(indices) * len(seeds),
+                "verified": {
+                    method: sum(
+                        cells[method, seed][i]["success"] for i in indices for seed in seeds
+                    )
+                    for method in (left, right)
+                },
+                "difference": float(differences[:, indices].mean()),
+            }
             for source, indices in sorted(by_source.items())
         },
     }
@@ -151,6 +172,16 @@ def main() -> None:
                 "changed_locations_outside_reference": sum(
                     row["changed_locations_outside_reference"] for row in rows
                 ),
+                "failures": dict(Counter(row["failure"] for row in rows if not row["success"])),
+                "task_latency_seconds_p50_p95": np.quantile(
+                    [row["wall_seconds"] for row in rows], [0.5, 0.95]
+                ).tolist(),
+                "timings": {
+                    key: sum(row["timings"][key] for row in rows)
+                    for key in ("generation", "tool", "verifier")
+                },
+                "generation_tokens_per_second": sum(row["tokens"] for row in rows)
+                / sum(row["timings"]["generation"] for row in rows),
                 "terminations": dict(Counter(row["termination"] for row in rows)),
                 "verifier_status": dict(Counter(row["verifier_status"] for row in rows)),
             }
