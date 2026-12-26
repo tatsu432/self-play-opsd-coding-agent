@@ -56,6 +56,24 @@ Observed Spot prices imply $185.68 over those windows. The tracked
 record excludes CPU staging, storage and final billing. The cost snapshot
 is private at `t29/workshop-training-spot-estimate.json`.
 
+## First verified continuations on December 26, 2026
+
+Both seed-2029 arms completed their first bounded update, advancing from
+64 to 76 attempted episodes. Each exited 0. The first B and UG updates took
+4,630.49 and 5,209.13 seconds. Their GPU launch-to-receipt windows were
+4,945 and 5,527 seconds. Both allocations and cutoff resources were
+reconciled, and the controller verified the exact encrypted checkpoint
+and trace archive versions. B resumed from episode 76 at 18:39:30 UTC
+through its existing controller. UG's continuation staged the same
+episode count from its own checkpoint. The paired panel starts after both
+arms reach 512.
+
+The local recovery observer tracks the existing training controllers and
+settlement receipts. It can reattach to an abandoned settlement, verify a
+checkpoint with a terminal workload receipt, or restart a controller once
+its previous allocation has been reconciled. Live controllers retain
+ownership of their allocations.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.
