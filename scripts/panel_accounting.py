@@ -62,7 +62,12 @@ def accounting(root: Path, seed: int, arm: str) -> dict:
     if observed != set(range(200)):
         raise ValueError("Incomplete panel")
     gpu = [sample for segment in samples for sample in segment["gpu_seconds_utilization_mib"]]
+    cpu_staging = [entry["cpu_model_stage"] for entry in samples if entry.get("cpu_model_stage")]
     return dict(
+        cpu_model_staged_allocations=len(cpu_staging),
+        mean_cpu_model_stage_seconds=mean(entry["seconds"] for entry in cpu_staging)
+        if cpu_staging
+        else None,
         seed=seed,
         arm=arm,
         allocations=len(jobs),

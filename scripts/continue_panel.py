@@ -214,6 +214,7 @@ def run(
     benchmarks: tuple[Path, ...] = (),
     try_smaller_host: bool = False,
     seed: int = 2026,
+    prefetch_model: bool = False,
 ):
     ledger = root / "panel-dispatch.json"
 
@@ -278,7 +279,7 @@ def run(
         if remaining < 19.15 * len(jobs_to_submit) or len(jobs) + len(jobs_to_submit) > 80:
             raise ValueError("Insufficient panel headroom")
 
-        def launch(job, remaining=remaining):
+        def launch(job, remaining=remaining, trial_arm=trial_arm):
             arm, host = job
             if allowed():
                 subprocess.run(
@@ -290,6 +291,7 @@ def run(
                         arm,
                         "--instance-type",
                         host,
+                        *(["--prefetch-model"] if prefetch_model and arm != trial_arm else []),
                         "--remaining-usd",
                         str(remaining),
                         "--runner",
@@ -323,6 +325,7 @@ if __name__ == "__main__":
         help="Verified concurrent GPU benchmark reservation",
     )
     parser.add_argument("--try-smaller-host", action="store_true")
+    parser.add_argument("--prefetch-model", action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
     os.environ.update(AWS_PROFILE="selfplay-research", AWS_REGION="us-east-1", AWS_PAGER="")
@@ -335,4 +338,5 @@ if __name__ == "__main__":
             tuple(path.resolve() for path in args.benchmark),
             args.try_smaller_host,
             args.seed,
+            args.prefetch_model,
         )

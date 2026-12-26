@@ -333,3 +333,22 @@ def test_scaling_uses_token_throughput_and_spot_vcpu_headroom(dispatcher, monkey
 
     monkeypatch.setattr(continue_panel, "aws", query)
     assert continue_panel.remaining_spot_vcpus() == 32
+
+
+def test_model_stage_verifies_hub_bytes_and_weight_index(dispatcher, tmp_path):
+    import stage_qwen35_cache
+
+    model = tmp_path / "public-shard"
+    model.write_bytes(b"test artifact")
+    trusted = dict(lfs=True, size=13, digest=hashlib.sha256(b"test artifact").hexdigest())
+    stage_qwen35_cache.verify(model, trusted)
+    model.write_bytes(b"oops artifact")
+    with pytest.raises(ValueError, match="Checksum mismatch"):
+        stage_qwen35_cache.verify(model, trusted)
+    (tmp_path / "model.safetensors.index.json").write_text(
+        '{"weight_map":{"layer":"unexpected.safetensors"}}'
+    )
+    with pytest.raises(ValueError, match="index"):
+        stage_qwen35_cache.check_shards(
+            tmp_path, {"model.safetensors-00001-of-00002.safetensors": trusted}
+        )

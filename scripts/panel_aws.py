@@ -134,6 +134,15 @@ def validate_scripts(cell: Path, job: dict) -> None:
         != (str(job["start"]), str(job["stop"] - job["start"]), "36001")
     ):
         raise ValueError("Evaluator, range or checkpoint changed")
+    if job.get("prefetch_model", False):
+        stage = (cell / "stage-volume.sh").read_text()
+        helper = "stage_qwen35_cache.py"
+        if (
+            file_hash(payload / helper) != file_hash(ROOT / "scripts" / helper)
+            or f"timeout -k 15s 7m python3 {helper}" not in stage
+            or "APPTAINERENV_HF_HUB_OFFLINE=1" not in script
+        ):
+            raise ValueError("Model prefetch differs from the staging reservation")
     subprocess.run(["shasum", "-a", "256", "-c", "transfer.sha256"], cwd=cell, check=True)
 
 
@@ -202,8 +211,46 @@ def prepare_followup(cell: Path, job: dict) -> None:
             "--start 0 --count 20 ", f"--start {job['start']} --count {job['stop'] - job['start']} "
         )
     )
+    if job.get("prefetch_model", False):
+        source = ROOT / "scripts/stage_qwen35_cache.py"
+        shutil.copyfile(source, payload / source.name)
+        shutil.copyfile(ROOT / "scripts/panel_progress.py", payload / "panel_progress.py")
+        stage_volume = cell / "stage-volume.sh"
+        content = stage_volume.read_text()
+        anchor = "# Public code and reproducible transport wrappers can be regenerated."
+        if content.count(anchor) != 1:
+            raise ValueError("Unexpected model cache staging hook")
+        prefetch = """if timeout -k 15s 7m python3 stage_qwen35_cache.py --hf-home "$PWD/hf" > model-cache-receipt.tmp; then
+    mv model-cache-receipt.tmp model-cache-receipt.json
+    echo "Verified model cache staged on CPU"
+else
+    rm -f model-cache-receipt.tmp
+    snapshots=hf/hub/models--Qwen--Qwen3.5-4B/snapshots
+    if test -d "$snapshots"; then
+        find "$snapshots" -mindepth 1 -maxdepth 1 -type d -name '.staging-*' -exec rm -r -- {} +
+    fi
+    echo "CPU model cache incomplete. GPU worker will use its normal pinned download."
+fi
+
+"""
+        stage_volume.write_text(content.replace(anchor, prefetch + anchor))
+        run.write_text(
+            run.read_text().replace(
+                "mkdir -p hf work output",
+                """mkdir -p hf work output
+if [[ -s model-cache-receipt.json ]]; then
+    export APPTAINERENV_HF_HUB_OFFLINE=1
+fi""",
+            )
+        )
     configure_instance_type(cell, job.get("instance_type", L40S_HOST_TYPES[0]))
-    for path in (run, stage, cell / "gpu-aws.sh", cell / "arm-fixed-cutoff.sh"):
+    for path in (
+        run,
+        stage,
+        cell / "stage-volume.sh",
+        cell / "gpu-aws.sh",
+        cell / "arm-fixed-cutoff.sh",
+    ):
         subprocess.run(["bash", "-n", str(path)], check=True)
     with tarfile.open(cell / "control.tgz", "w:gz") as archive:
         archive.add(payload, arcname=".")

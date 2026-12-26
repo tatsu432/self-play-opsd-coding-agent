@@ -138,6 +138,7 @@ def reserve(
     minutes: int = 323,
     *,
     instance_type: str = L40S_HOST_TYPES[0],
+    prefetch_model: bool = False,
 ) -> dict | None:
     if instance_type not in L40S_HOST_TYPES:
         raise ValueError("Unsupported L40S host type")
@@ -181,6 +182,7 @@ def reserve(
         stop=stop,
         max_usd=minutes * 3 / 60 + 3,
         instance_type=instance_type,
+        prefetch_model=prefetch_model,
     )
     records.append(job)
     return job
@@ -241,6 +243,7 @@ def main() -> None:
     parser.add_argument("seed", type=int, choices=range(2026, 2030))
     parser.add_argument("arm", choices=ARMS)
     parser.add_argument("--remaining-usd", type=float)
+    parser.add_argument("--prefetch-model", action="store_true")
     parser.add_argument("--instance-type", choices=L40S_HOST_TYPES, default=L40S_HOST_TYPES[0])
     parser.add_argument(
         "--runner", type=Path, help="Approved site wrapper receiving a single immutable reservation"
@@ -309,7 +312,11 @@ def main() -> None:
                     raise ValueError("Settled results changed")
         pending = sum(r["max_usd"] for r in records if "result" not in r)
         job = reserve(
-            records, expected, args.remaining_usd - pending, instance_type=args.instance_type
+            records,
+            expected,
+            args.remaining_usd - pending,
+            instance_type=args.instance_type,
+            prefetch_model=args.prefetch_model,
         )
         if job is None:
             print("No unreserved work")

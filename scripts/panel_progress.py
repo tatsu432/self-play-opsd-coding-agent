@@ -58,6 +58,11 @@ def monitor() -> None:
     frozen = None
     last = 0
     stats = []
+    cache_receipt = Path("model-cache-receipt.json")
+    model_stage = None
+    if cache_receipt.is_file():
+        cached = json.loads(cache_receipt.read_text())
+        model_stage = {key: cached[key] for key in ("revision", "bytes", "seconds", "downloaded")}
     while True:
         done = Path("work/finished").exists()
         try:
@@ -90,6 +95,7 @@ def monitor() -> None:
                         elapsed=elapsed,
                         setup=setup,
                         estimated_load_seconds=load,
+                        cpu_model_stage=model_stage,
                         gpu_seconds_utilization_mib=stats,
                     ),
                     f"{n:03d}.json",
