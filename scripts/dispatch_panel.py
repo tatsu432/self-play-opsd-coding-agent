@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROTOCOL = ROOT / "configs/portable-online-matched-v1.json"
 EVALUATOR = ROOT / "scripts/evaluate_independent_panel.py"
 ARMS = ("B", "UG")
+L40S_HOST_TYPES = ("g6e.4xlarge", "g6e.2xlarge")
 
 
 def validate_limits(
@@ -130,7 +131,16 @@ def validate_rows(
     return rows
 
 
-def reserve(records: list, expected: dict, remaining: float, minutes: int = 323) -> dict | None:
+def reserve(
+    records: list,
+    expected: dict,
+    remaining: float,
+    minutes: int = 323,
+    *,
+    instance_type: str = L40S_HOST_TYPES[0],
+) -> dict | None:
+    if instance_type not in L40S_HOST_TYPES:
+        raise ValueError("Unsupported L40S host type")
     if (
         minutes != 323
         or len(records) >= 80
@@ -165,7 +175,13 @@ def reserve(records: list, expected: dict, remaining: float, minutes: int = 323)
     if not span:
         return None
     start, stop = span
-    job = dict(expected=expected, start=start, stop=stop, max_usd=minutes * 3 / 60 + 3)
+    job = dict(
+        expected=expected,
+        start=start,
+        stop=stop,
+        max_usd=minutes * 3 / 60 + 3,
+        instance_type=instance_type,
+    )
     records.append(job)
     return job
 
@@ -225,6 +241,7 @@ def main() -> None:
     parser.add_argument("seed", type=int, choices=range(2026, 2030))
     parser.add_argument("arm", choices=ARMS)
     parser.add_argument("--remaining-usd", type=float)
+    parser.add_argument("--instance-type", choices=L40S_HOST_TYPES, default=L40S_HOST_TYPES[0])
     parser.add_argument(
         "--runner", type=Path, help="Approved site wrapper receiving a single immutable reservation"
     )
@@ -291,7 +308,9 @@ def main() -> None:
                 if file_hash(Path(result["path"]) / "diagnostics.json") != result["sha256"]:
                     raise ValueError("Settled results changed")
         pending = sum(r["max_usd"] for r in records if "result" not in r)
-        job = reserve(records, expected, args.remaining_usd - pending)
+        job = reserve(
+            records, expected, args.remaining_usd - pending, instance_type=args.instance_type
+        )
         if job is None:
             print("No unreserved work")
             return

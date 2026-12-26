@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 from statistics import mean
@@ -21,6 +22,7 @@ def accounting(root: Path, seed: int, arm: str) -> dict:
     observed = set()
     times = []
     samples = []
+    by_host = defaultdict(list)
     for job in jobs:
         if "result" not in job:
             raise ValueError("Unsettled allocation")
@@ -41,6 +43,15 @@ def accounting(root: Path, seed: int, arm: str) -> dict:
         if elapsed <= 0 or not (run / "cutoff-cleaned").is_file():
             raise ValueError("Invalid allocation")
         times.append(elapsed)
+        by_host[job.get("instance_type", "g6e.4xlarge")].append(
+            {
+                "attempts": len(rows),
+                "tokens": sum(row["tokens"] for row in rows),
+                "generation_seconds": sum(row["timings"]["generation"] for row in rows),
+                "task_seconds": sum(row["wall_seconds"] for row in rows),
+                "allocation_seconds": elapsed,
+            }
+        )
         directory = run / "progress"
         stem = f"{len(rows):03d}"
         if (directory / f"{stem}.json").exists():
@@ -55,6 +66,10 @@ def accounting(root: Path, seed: int, arm: str) -> dict:
         seed=seed,
         arm=arm,
         allocations=len(jobs),
+        by_instance_type={
+            host: {key: sum(row[key] for row in records) for key in records[0]}
+            for host, records in sorted(by_host.items())
+        },
         telemetry_allocations=len(samples),
         launch_to_receipt_hours=sum(times) / 3600,
         gpu_reservation_usd=len(jobs) * 323 * 3 / 60,

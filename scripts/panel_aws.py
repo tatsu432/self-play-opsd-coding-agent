@@ -12,7 +12,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-from dispatch_panel import ROOT, expected_identity, validate_limits
+from dispatch_panel import L40S_HOST_TYPES, ROOT, expected_identity, validate_limits
 
 from selfplay_opsd.core import read_json
 from selfplay_opsd.storage import file_hash
@@ -34,6 +34,21 @@ def minutes(value):
     return hours * 60 + mins
 
 
+def configure_instance_type(cell: Path, instance_type: str) -> None:
+    if instance_type not in L40S_HOST_TYPES:
+        raise ValueError("Unsupported L40S host type")
+    default = L40S_HOST_TYPES[0]
+    for file, old, new in (
+        ("gpu-aws.sh", f"--instance-type {default} ", f"--instance-type {instance_type} "),
+        ("arm-fixed-cutoff.sh", f'.Type=="{default}"', f'.Type=="{instance_type}"'),
+    ):
+        path = cell / file
+        original = path.read_text()
+        if original.count(old) != 1:
+            raise ValueError(f"Unexpected private transport in {file}")
+        path.write_text(original.replace(old, new))
+
+
 def validate_scripts(cell: Path, job: dict) -> None:
     payload = cell / "transfer-payload"
     script = (payload / "run.sh").read_text()
@@ -42,6 +57,7 @@ def validate_scripts(cell: Path, job: dict) -> None:
     settle = (cell / "gpu-template-settle.sh").read_text()
     launch = (cell / "gpu-aws.sh").read_text()
     execution = job["expected"]
+    instance_type = job.get("instance_type", L40S_HOST_TYPES[0])
     workload = int(once(script, r"timeout -k 20s (\d+)m apptainer"))
     worker = minutes(once(script, r"--time=([\d:]+)"))
     partition = minutes(once(boot, r"MaxTime=([\d:]+)"))
@@ -49,7 +65,10 @@ def validate_scripts(cell: Path, job: dict) -> None:
     deadline = int(once(cutoff, r"timedelta\(minutes=(\d+)\)"))
     validate_limits(workload, worker, partition, supervisor, deadline)
     if (
-        f"+ {deadline} * 60" not in settle
+        instance_type not in L40S_HOST_TYPES
+        or once(launch, r"--instance-type (g6e\.[\w]+) ") != instance_type
+        or once(cutoff, r'\.Type=="(g6e\.[\w]+)"') != instance_type
+        or f"+ {deadline} * 60" not in settle
         or 'MaxPrice":"3.00"' not in launch
         or "permit-own-termination.sh" not in launch
         or "arm-fixed-cutoff.sh" not in launch
@@ -144,7 +163,8 @@ def prepare_followup(cell: Path, job: dict) -> None:
             "--start 0 --count 20 ", f"--start {job['start']} --count {job['stop'] - job['start']} "
         )
     )
-    for path in (run, stage, cell / "gpu-aws.sh"):
+    configure_instance_type(cell, job.get("instance_type", L40S_HOST_TYPES[0]))
+    for path in (run, stage, cell / "gpu-aws.sh", cell / "arm-fixed-cutoff.sh"):
         subprocess.run(["bash", "-n", str(path)], check=True)
     with tarfile.open(cell / "control.tgz", "w:gz") as archive:
         archive.add(payload, arcname=".")
@@ -240,6 +260,9 @@ def run(ticket: Path):
     run_dir = cell / (cell / "gpu-prepared").read_text().strip()
     if (run_dir / "cleaned-at").is_file():
         subprocess.run(["bash", str(root / "clean-replay-cutoff.sh"), str(run_dir)], check=True)
+        observed = read_json(run_dir / "attached-instance.json").get("Type")
+        if observed != job.get("instance_type", L40S_HOST_TYPES[0]):
+            raise ValueError("The observed host differs from the reserved L40S type")
         fetch_telemetry(run_dir)
         subprocess.run(
             [

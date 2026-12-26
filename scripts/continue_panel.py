@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-from dispatch_panel import ARMS, ROOT, expected_identity, proof, validate_rows
+from dispatch_panel import ARMS, L40S_HOST_TYPES, ROOT, expected_identity, proof, validate_rows
 from panel_accounting import accounting
 from panel_aws import aws, fetch_telemetry
 
@@ -143,7 +143,13 @@ def headroom(root: Path, jobs: list, benchmark: Path | None = None) -> float:
     return available
 
 
-def run(root: Path, deadline: dt.datetime, pause_hash: str, benchmark: Path | None = None):
+def run(
+    root: Path,
+    deadline: dt.datetime,
+    pause_hash: str,
+    benchmark: Path | None = None,
+    try_smaller_host: bool = False,
+):
     ledger = root / "panel-dispatch.json"
     initial = read_json(ledger)
     if {
@@ -194,7 +200,12 @@ def run(root: Path, deadline: dt.datetime, pause_hash: str, benchmark: Path | No
         if remaining < 19.15 * len(arms) or len(jobs) + len(arms) > 80:
             raise ValueError("Insufficient panel headroom")
 
-        def launch(arm, remaining=remaining):
+        trial = try_smaller_host and not any(
+            job.get("instance_type") == L40S_HOST_TYPES[1] for job in jobs
+        )
+        trial_arm = arms[0] if trial else None
+
+        def launch(arm, remaining=remaining, trial_arm=trial_arm):
             if allowed():
                 subprocess.run(
                     [
@@ -203,6 +214,8 @@ def run(root: Path, deadline: dt.datetime, pause_hash: str, benchmark: Path | No
                         str(root),
                         "2026",
                         arm,
+                        "--instance-type",
+                        L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0],
                         "--remaining-usd",
                         str(remaining),
                         "--runner",
@@ -230,6 +243,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--benchmark", type=Path, help="Verified single concurrent GPU benchmark reservation"
     )
+    parser.add_argument("--try-smaller-host", action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
     os.environ.update(AWS_PROFILE="selfplay-research", AWS_REGION="us-east-1", AWS_PAGER="")
@@ -240,4 +254,5 @@ if __name__ == "__main__":
             args.dispatch_until,
             args.pause_sha256,
             args.benchmark.resolve() if args.benchmark else None,
+            args.try_smaller_host,
         )
