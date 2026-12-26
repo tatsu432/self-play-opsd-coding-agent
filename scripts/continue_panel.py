@@ -549,6 +549,10 @@ def run(
                     (arm, L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0], None)
                     for arm in arms
                 ]
+            remaining_allocations = 80 - len(jobs)
+            if remaining_allocations <= 0 and not pending:
+                raise ValueError("Panel allocation limit reached")
+            jobs_to_submit = jobs_to_submit[: max(0, remaining_allocations)]
             required_vcpus = sum(
                 8 if host == L40S_HOST_TYPES[1] else 16 for _, host, _ in jobs_to_submit
             )
@@ -556,7 +560,7 @@ def run(
                 time.sleep(60)
                 continue
             remaining = headroom(root, jobs, benchmarks, permit_active_panel=bool(pending))
-            if remaining < 19.15 * len(jobs_to_submit) or len(jobs) + len(jobs_to_submit) > 80:
+            if remaining < 19.15 * len(jobs_to_submit):
                 raise ValueError("Insufficient panel headroom")
             use_prefetch = prefetch_model and model_prefetch_helps(jobs)
 

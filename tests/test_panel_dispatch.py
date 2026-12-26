@@ -539,11 +539,12 @@ def test_panel_refill_uses_free_vcpus_and_zones(dispatcher):
 
 
 @pytest.mark.parametrize(
-    ("seed", "expected"),
+    ("seed", "allocations_used", "expected"),
     [
-        (2026, {("UG", "us-east-1c"), ("B", "us-east-1a")}),
-        (2027, {("B", "us-east-1d"), ("UG", "us-east-1c")}),
-        (2028, {("B", "us-east-1d"), ("UG", "us-east-1a")}),
+        (2026, None, {("UG", "us-east-1c"), ("B", "us-east-1a")}),
+        (2027, None, {("B", "us-east-1d"), ("UG", "us-east-1c")}),
+        (2028, None, {("B", "us-east-1d"), ("UG", "us-east-1a")}),
+        (2028, 79, {("B", "us-east-1d")}),
     ],
 )
 def test_panel_controller_refills_with_two_small_host_slots(
@@ -551,6 +552,7 @@ def test_panel_controller_refills_with_two_small_host_slots(
     tmp_path,
     monkeypatch,
     seed,
+    allocations_used,
     expected,
 ):
     import datetime as dt
@@ -604,6 +606,8 @@ def test_panel_controller_refills_with_two_small_host_slots(
                 ("UG", 40, "us-east-1d"),
             )
         )
+    if allocations_used is not None:
+        records.extend([records[0]] * (allocations_used - len(records)))
     (tmp_path / "panel-dispatch.json").write_text(json.dumps(records))
     monkeypatch.setattr(
         continue_panel,
@@ -625,7 +629,7 @@ def test_panel_controller_refills_with_two_small_host_slots(
         assert check
         with lock:
             submitted.append((command[4], command[command.index("--availability-zone") + 1]))
-            if len(submitted) == 2:
+            if len(submitted) == len(expected):
                 (tmp_path / "stop-panel").touch()
 
     monkeypatch.setattr(continue_panel.subprocess, "run", launch)
