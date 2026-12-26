@@ -90,6 +90,15 @@ def semantic_batch(path: Path) -> str:
     return digest(batch)
 
 
+def configure_study(cls, cfg, policy, worker, repository, output, execution, state, record):
+    study = cls(cfg, "B", policy, worker, repository, output, execution, mode="shared")
+    restore_snapshot(study, state, record)
+    study.initial = study.snapshot
+    study.protected = {study.iteration}
+    study.empty_batches = state["empty_batches"]
+    return study
+
+
 def run(args) -> None:
     manifest = read_json(args.manifest)
     cfg, state, record, _ = verified_snapshot(args.root, manifest)
@@ -112,12 +121,18 @@ def run(args) -> None:
     check_canary(worker, repository)
     cfg = Task21Control.model_validate(cfg.model_dump(mode="json") | {"study": STUDY})
     source_hash = file_hash(Path(__file__))
-    study_class = MatchedUngatedStudy if args.objective == "UG" else Task21Study
-    if args.candidate and args.objective == "UG":
-        study_class = SharedGradientStudy
+    baseline_class = MatchedUngatedStudy if args.objective == "UG" else Task21Study
+    decoder = args.decoder or ("buffered" if args.candidate else "historical")
+    gradient = args.gradient or (
+        "shared" if args.candidate and args.objective == "UG" else "historical"
+    )
+    if gradient != "historical" and args.objective != "UG":
+        raise ValueError("Only UG uses gradient norm matching")
+    study_class = SharedGradientStudy if gradient != "historical" else baseline_class
     execution = identity | {
         "portable_training_qualification_sha256": source_hash,
-        "engine": "buffered-shared-v1" if args.candidate else "historical",
+        "decoder": decoder,
+        "gradient": gradient,
         "decoder_sha256": file_hash(
             Path(__file__).resolve().parents[1] / "src/selfplay_opsd/accelerated.py"
         ),
@@ -139,18 +154,62 @@ def run(args) -> None:
         "data": repository.hash,
     }
     atomic_json(args.output / "frozen.json", frozen)
-    policy = BufferedPolicy(cfg) if args.candidate else SharedPolicy(cfg)
-    direct = study_class(
-        cfg, "B", policy, worker, repository, args.output / "direct", execution, mode="shared"
+    policy = BufferedPolicy(cfg) if decoder == "buffered" else SharedPolicy(cfg)
+    historical = None
+    historical_batch = None
+    historical_state = None
+    if args.compare_historical:
+        if decoder == "buffered":
+            policy.generate = SharedPolicy.generate.__get__(policy)
+        reference_execution = execution | {"decoder": "historical", "gradient": "historical"}
+        reference = configure_study(
+            baseline_class,
+            cfg,
+            policy,
+            worker,
+            repository,
+            args.output / "historical",
+            reference_execution,
+            state,
+            record,
+        )
+        historical = update(reference)
+        assert reference.latest is not None
+        historical_batch = semantic_batch(
+            reference.output
+            / "batches"
+            / CheckpointManager.verify(reference.latest)["batch"]["path"]
+        )
+        historical_state = recovery_state(reference.latest)
+        del reference
+        if decoder == "buffered":
+            del policy.generate
+    direct = configure_study(
+        study_class,
+        cfg,
+        policy,
+        worker,
+        repository,
+        args.output / "direct",
+        execution,
+        state,
+        record,
     )
-    restore_snapshot(direct, state, record)
-    direct.initial = direct.snapshot
-    direct.protected = {direct.iteration}
-    direct.empty_batches = state["empty_batches"]
+    direct.recompute_auxiliary = gradient == "recompute"
     first = update(direct)
     assert direct.latest is not None
     checkpoint = direct.latest
     first_meta = CheckpointManager.verify(checkpoint)
+    compatible = None
+    if historical is not None:
+        compatible = (
+            historical["snapshot"] == first["snapshot"]
+            and historical["joint"] == first["joint"]
+            and historical["dynamic_norm_match"] == first["dynamic_norm_match"]
+            and historical_state == recovery_state(checkpoint)
+            and historical_batch
+            == semantic_batch(direct.output / "batches" / first_meta["batch"]["path"])
+        )
     baseline = update(direct)
     assert direct.latest is not None
     baseline_meta = CheckpointManager.verify(direct.latest)
@@ -158,6 +217,7 @@ def run(args) -> None:
     resumed = study_class(
         cfg, "B", policy, worker, repository, args.output / "resumed", execution, mode="shared"
     )
+    resumed.recompute_auxiliary = gradient == "recompute"
     resumed.initial = frozen["anchor_snapshot"]
     first_name = first_meta["batch"]["path"]
     (resumed.output / "batches").mkdir()
@@ -181,7 +241,9 @@ def run(args) -> None:
         args.output / "diagnostics.json",
         {
             "identity": digest(frozen),
-            "ready": passed,
+            "ready": passed and compatible is not False,
+            "historical": historical,
+            "historical_first_update_matches": compatible,
             "first_update": first,
             "uninterrupted": baseline,
             "resumed": replayed,
@@ -203,6 +265,9 @@ def main() -> None:
         parser.add_argument(f"--{name}", required=True, type=Path)
     parser.add_argument("--device-evidence-sha256", required=True)
     parser.add_argument("--candidate", action="store_true")
+    parser.add_argument("--decoder", choices=("historical", "buffered"))
+    parser.add_argument("--gradient", choices=("historical", "shared", "recompute"))
+    parser.add_argument("--compare-historical", action="store_true")
     parser.add_argument("--objective", choices=("B", "UG"), default="B")
     args = parser.parse_args()
     os.umask(0o077)

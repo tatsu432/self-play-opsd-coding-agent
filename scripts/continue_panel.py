@@ -69,24 +69,43 @@ def verify_history(root: Path, jobs: list) -> dict[str, set[int]]:
     return coverage
 
 
-def headroom(root: Path, jobs: list) -> float:
+def headroom(root: Path, jobs: list, benchmark: Path | None = None) -> float:
     if (
         aws("sts", "get-caller-identity", "--query", "Account", "--output", "text")
         != (root / "archive-auth-account").read_text().strip()
     ):
         raise ValueError("Account mismatch")
-    active = aws(
-        "ec2",
-        "describe-instances",
-        "--filters",
+    project_filters = [
         "Name=tag:Project,Values=repair-selfplay",
         "Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down",
-        "--query",
-        "length(Reservations[].Instances[])",
-        "--output",
-        "text",
-    )
-    if active != "0":
+    ]
+    query = ["ec2", "describe-instances", "--filters", *project_filters, "--query"]
+    benchmark_ceiling = 0.0
+    allowed_ids: set[str] = set()
+    if benchmark is not None:
+        benchmark_ceiling = float(read_json(benchmark / "reservation.json")["gpu_max_usd"]) + 3
+        if not 0 < benchmark_ceiling <= 30:
+            raise ValueError("Invalid benchmark ceiling")
+        pointer = benchmark / "gpu-prepared"
+        if pointer.is_file():
+            run = (benchmark / pointer.read_text().strip()).resolve()
+            if not run.is_relative_to(root):
+                raise ValueError("Benchmark outside the private root")
+            if (run / "deadline-verified.json").is_file():
+                instance = (run / "instance").read_text().strip()
+                cutoff = read_json(run / "deadline-verified.json")
+                if cutoff["State"] != "ENABLED" or json.loads(cutoff["Target"]["Input"]) != {
+                    "InstanceIds": [instance]
+                }:
+                    raise ValueError("Missing independent benchmark cutoff")
+                allowed_ids.add(instance)
+    if allowed_ids:
+        active_ids = set(
+            aws(*query, "Reservations[].Instances[].InstanceId", "--output", "text").split()
+        )
+        if not (active_ids - {"None"}) <= allowed_ids:
+            raise ValueError("Outstanding EC2 allocations")
+    elif aws(*query, "length(Reservations[].Instances[])", "--output", "text") != "0":
         raise ValueError("Outstanding EC2 allocations")
     end = dt.datetime.now(dt.UTC).date() + dt.timedelta(days=1)
     costs = json.loads(
@@ -111,15 +130,20 @@ def headroom(root: Path, jobs: list) -> float:
         for group in period["Groups"]
     )
     # Reserve every panel ceiling again so delayed billing cannot create headroom.
-    available = 5000 - usage - 500 - sum(job["max_usd"] for job in jobs)
+    available = 5000 - usage - 500 - benchmark_ceiling - sum(job["max_usd"] for job in jobs)
     atomic_json(
         root / f"panel-budget-{len(jobs):03d}.json",
-        dict(report=costs, usage=usage, available=available),
+        dict(
+            report=costs,
+            usage=usage,
+            available=available,
+            concurrent_benchmark_ceiling=benchmark_ceiling,
+        ),
     )
     return available
 
 
-def run(root: Path, deadline: dt.datetime, pause_hash: str):
+def run(root: Path, deadline: dt.datetime, pause_hash: str, benchmark: Path | None = None):
     ledger = root / "panel-dispatch.json"
     initial = read_json(ledger)
     if {
@@ -166,7 +190,7 @@ def run(root: Path, deadline: dt.datetime, pause_hash: str):
             return
         if any(len(c) < 20 for c in coverage.values()):
             raise ValueError("Review interrupted timing slices before scaling")
-        remaining = headroom(root, jobs)
+        remaining = headroom(root, jobs, benchmark)
         if remaining < 19.15 * len(arms) or len(jobs) + len(arms) > 80:
             raise ValueError("Insufficient panel headroom")
 
@@ -203,9 +227,17 @@ if __name__ == "__main__":
         help="UTC timestamp with offset",
     )
     parser.add_argument("--pause-sha256", required=True)
+    parser.add_argument(
+        "--benchmark", type=Path, help="Verified single concurrent GPU benchmark reservation"
+    )
     args = parser.parse_args()
     os.umask(0o077)
     os.environ.update(AWS_PROFILE="selfplay-research", AWS_REGION="us-east-1", AWS_PAGER="")
     with (args.root / "panel-follower.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        run(args.root.resolve(), args.dispatch_until, args.pause_sha256)
+        run(
+            args.root.resolve(),
+            args.dispatch_until,
+            args.pause_sha256,
+            args.benchmark.resolve() if args.benchmark else None,
+        )

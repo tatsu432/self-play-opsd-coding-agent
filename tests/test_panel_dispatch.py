@@ -245,3 +245,35 @@ def test_dual_terminal_and_incremental_verification(dispatcher, monkeypatch, tmp
     data["diagnostics"] = {}
     with pytest.raises(ValueError, match="diverged"):
         panel_aws.fetch_telemetry(tmp_path)
+
+
+def test_only_the_verified_benchmark_may_run_alongside_the_panel(dispatcher, tmp_path, monkeypatch):
+    import continue_panel
+
+    (tmp_path / "archive-auth-account").write_text("expected")
+    bench = tmp_path / "bench"
+    run = bench / "run"
+    run.mkdir(parents=True)
+    (bench / "reservation.json").write_text('{"gpu_max_usd":26.25}')
+    (bench / "gpu-prepared").write_text("run")
+    (run / "instance").write_text("i-one")
+    (run / "deadline-verified.json").write_text(
+        json.dumps({"State": "ENABLED", "Target": {"Input": '{"InstanceIds":["i-one"]}'}})
+    )
+    live = "i-one"
+
+    def query(command, *args):
+        if command == "sts":
+            return "expected"
+        if command == "ec2":
+            assert "--filters" in args
+            return live
+        return json.dumps(
+            {"ResultsByTime": [{"Groups": [{"Metrics": {"UnblendedCost": {"Amount": "300"}}}]}]}
+        )
+
+    monkeypatch.setattr(continue_panel, "aws", query)
+    assert continue_panel.headroom(tmp_path, [{"max_usd": 20}], bench) == 4150.75
+    live = "i-one i-unexpected"
+    with pytest.raises(ValueError, match="Outstanding"):
+        continue_panel.headroom(tmp_path, [], bench)
