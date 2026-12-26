@@ -273,7 +273,7 @@ def test_only_the_verified_benchmark_may_run_alongside_the_panel(dispatcher, tmp
         )
 
     monkeypatch.setattr(continue_panel, "aws", query)
-    assert continue_panel.headroom(tmp_path, [{"max_usd": 20}], bench) == 4150.75
+    assert continue_panel.headroom(tmp_path, [{"max_usd": 20}], (bench,)) == 4150.75
     live = "i-one i-unexpected"
     with pytest.raises(ValueError, match="Outstanding"):
-        continue_panel.headroom(tmp_path, [], bench)
+        continue_panel.headroom(tmp_path, [], (bench,))

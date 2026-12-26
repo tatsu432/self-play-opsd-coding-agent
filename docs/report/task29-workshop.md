@@ -56,9 +56,42 @@ paired repair accuracy. Neither trace recorded joint clipping or active
 student support exits. The dynamic coefficient ranged from 0.03885 to
 0.06551. Student generation accounted for 76% of combined committed time.
 The historical UG path computes the RL gradient twice. Sharing the forward
-graph removes this redundancy in local tests. GPU savings remain unmeasured.
+graph removes this redundancy in local tests. Full-update savings remain under measurement.
 The totals exclude startup, checkpoint handling outside updates and failed
 work. An earlier memory failure motivates the full-update regression.
+
+## Generation benchmark
+
+A fixed CUDA microbenchmark used three archived prompt lengths, a
+32-token limit, a warm-up and three timed repeats per setting. All
+settings used the same 24 requests on one L40S. Median time includes
+prefill and decoding. Memory is peak PyTorch allocation over timed repeats.
+
+| Engine | Batch size | Median seconds | Speedup | Peak GiB | Exact sample digest |
+|---|---:|---:|---:|---:|---|
+| Historical | 1 | 74.33 | 1.00× | 21.2 | Reference |
+| Buffered | 1 | 71.44 | 1.04× | 21.2 | Match |
+| Buffered | 2 | 57.89 | 1.28× | 20.5 | Differs |
+| Buffered | 4 | 51.77 | 1.44× | 23.4 | Differs |
+| Buffered | 8 | 48.13 | 1.54× | 29.3 | Differs |
+
+![Decode throughput and allocated memory by batch size](../figures/task29/decode-32.png)
+
+Gray marks the historical reference, blue marks the exact match and orange marks differences.
+
+The profiler's eight-token probe recorded 25 stream synchronization calls
+in the historical path and five in the buffered path. Kernel launches were
+similar at roughly 42,000. At batch size one the measured speedup falls below
+the prespecified 10% promotion gate. The larger batches fail exact sample
+matching, which covers tokens, behavior probabilities, visible output and
+stopping. The short benchmark cannot identify which sample field changed.
+Cold loading took 86.53 seconds. Launch through terminal receipt took 1,552
+seconds, or about $0.84 at the observed Spot rate before staging, storage
+and final billing reconciliation.
+
+Longer generation, compiled decoding and the full archived-update comparison
+are separate qualification workloads. The frozen panel uses the historical
+decoder.
 
 ## Independent outcomes and uncertainty
 

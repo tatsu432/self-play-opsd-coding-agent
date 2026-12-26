@@ -116,6 +116,25 @@ permission and the independent 06:34:35 UTC cutoff were verified.
 An archived context screen cannot establish full OOM, recovery or
 behavioral parity.
 
+The separate archived-gradient benchmark is staged under
+`t29-grad-b001`. It starts only after the decode allocation settles
+and uses the same 32-attempt archived update. It runs one warm-up and
+three timed comparisons per arm, measures complete replayed updates,
+and records gradients, normalization, optimizer moments, adapter
+displacement, support exits and peak GPU memory. Its 480-minute workload
+limit and independent 525-minute cutoff cap GPU exposure at $26.25.
+A $3 ancillary allowance is reserved. The next panel controller permits
+this exact benchmark instance after checking its independent cutoff.
+The current panel jobs settle through their original controller.
+
+The next panel wave includes one `g6e.2xlarge` timing slice. It uses
+the same NVIDIA L40S, frozen protocol, container images and endpoint.
+The smaller host needs 8 Spot vCPUs instead of 16. Record tokens and
+task-seconds by instance type and compare startup, throughput and
+cleanup. Account for different tasks in each slice. The observed
+Spot prices at inspection were $2.0179 and $1.9510 per hour, respectively.
+The established $3/hour ceiling and allocation limits still apply.
+
 For further qualification, run `scripts/benchmark_portable.py --help`
 inside the pinned trainer. Pass a restored `resume/` plus successor
 `iterations/` and `batches/` tree, marker and batch checksums, and the

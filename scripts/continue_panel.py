@@ -69,7 +69,7 @@ def verify_history(root: Path, jobs: list) -> dict[str, set[int]]:
     return coverage
 
 
-def headroom(root: Path, jobs: list, benchmark: Path | None = None) -> float:
+def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float:
     if (
         aws("sts", "get-caller-identity", "--query", "Account", "--output", "text")
         != (root / "archive-auth-account").read_text().strip()
@@ -82,10 +82,13 @@ def headroom(root: Path, jobs: list, benchmark: Path | None = None) -> float:
     query = ["ec2", "describe-instances", "--filters", *project_filters, "--query"]
     benchmark_ceiling = 0.0
     allowed_ids: set[str] = set()
-    if benchmark is not None:
-        benchmark_ceiling = float(read_json(benchmark / "reservation.json")["gpu_max_usd"]) + 3
-        if not 0 < benchmark_ceiling <= 30:
+    if len(benchmarks) > 2 or len(set(benchmarks)) != len(benchmarks):
+        raise ValueError("Too many or duplicate benchmark reservations")
+    for benchmark in benchmarks:
+        ceiling = float(read_json(benchmark / "reservation.json")["gpu_max_usd"]) + 3
+        if not 0 < ceiling <= 30:
             raise ValueError("Invalid benchmark ceiling")
+        benchmark_ceiling += ceiling
         pointer = benchmark / "gpu-prepared"
         if pointer.is_file():
             run = (benchmark / pointer.read_text().strip()).resolve()
@@ -147,7 +150,7 @@ def run(
     root: Path,
     deadline: dt.datetime,
     pause_hash: str,
-    benchmark: Path | None = None,
+    benchmarks: tuple[Path, ...] = (),
     try_smaller_host: bool = False,
 ):
     ledger = root / "panel-dispatch.json"
@@ -196,7 +199,7 @@ def run(
             return
         if any(len(c) < 20 for c in coverage.values()):
             raise ValueError("Review interrupted timing slices before scaling")
-        remaining = headroom(root, jobs, benchmark)
+        remaining = headroom(root, jobs, benchmarks)
         if remaining < 19.15 * len(arms) or len(jobs) + len(arms) > 80:
             raise ValueError("Insufficient panel headroom")
 
@@ -241,7 +244,11 @@ if __name__ == "__main__":
     )
     parser.add_argument("--pause-sha256", required=True)
     parser.add_argument(
-        "--benchmark", type=Path, help="Verified single concurrent GPU benchmark reservation"
+        "--benchmark",
+        type=Path,
+        action="append",
+        default=[],
+        help="Verified concurrent GPU benchmark reservation",
     )
     parser.add_argument("--try-smaller-host", action="store_true")
     args = parser.parse_args()
@@ -253,6 +260,6 @@ if __name__ == "__main__":
             args.root.resolve(),
             args.dispatch_until,
             args.pause_sha256,
-            args.benchmark.resolve() if args.benchmark else None,
+            tuple(path.resolve() for path in args.benchmark),
             args.try_smaller_host,
         )

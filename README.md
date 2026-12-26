@@ -21,9 +21,10 @@ coefficient for A′.
 Generation consumed 60.43 of 79.58 hours in committed seed-2026 updates.
 B and UG spent 5.01 and 10.07 hours on student backward work. The
 [benchmark](scripts/benchmark_portable.py) tests buffered decoding and
-a shared scoring pass for the two auxiliary gradients. The first L40S CUDA benchmark is running on AWS while Yale capacity is
-constrained. GPU speedups and checkpoint compatibility require further
-qualification. See the
+a shared scoring pass for the two auxiliary gradients. On a short AWS L40S test,
+buffered decoding was **1.04× faster** with the same sample digest at batch
+size one. Batch size eight reached **1.54×** with a different digest.
+Longer and full-update qualification is underway. See the
 [execution record](docs/investigations/task29-status.md) for the pinned
 evaluation, allocation limits and recovery instructions.
 
