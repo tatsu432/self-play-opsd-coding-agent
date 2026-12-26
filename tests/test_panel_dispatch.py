@@ -457,12 +457,23 @@ def test_cpu_prefetch_must_recover_its_staging_time(dispatcher, tmp_path, monkey
 
 
 def test_panel_refill_uses_free_vcpus_and_zones(dispatcher):
-    from continue_panel import refill_panel_slots
+    import datetime as dt
+
+    from continue_panel import recent_capacity_rejections, refill_panel_slots
 
     pending = [dict(availability_zone="us-east-1d"), dict(availability_zone="us-east-1a")]
     assert refill_panel_slots(["B"], pending, 8) == [("B", "g6e.2xlarge", "us-east-1c")]
     assert refill_panel_slots(["B"], pending, 0) == []
     assert refill_panel_slots(["B"], [*pending, {}, {}], 24) == []
+    now = dt.datetime(2026, 12, 26, 10, tzinfo=dt.UTC)
+    failed = dict(prior_zone="us-east-1c", prior_gpu_allocations=0, recorded_at=now.isoformat())
+    unavailable = recent_capacity_rejections([dict(capacity_retry=failed)], now)
+    assert refill_panel_slots(["B"], pending, 8, unavailable) == [
+        ("B", "g6e.2xlarge", "us-east-1b")
+    ]
+    assert not recent_capacity_rejections(
+        [dict(capacity_retry=failed)], now + dt.timedelta(hours=5)
+    )
 
 
 def test_panel_controller_refills_without_waiting_for_other_slice(

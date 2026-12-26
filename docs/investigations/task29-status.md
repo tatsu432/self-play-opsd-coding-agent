@@ -75,6 +75,12 @@ gate at 16.74 tokens per second, compared with 16.70 for historical B
 slices. CPU prefetch did not recover its staging time. The controller
 reserved four nonoverlapping slices across four availability zones, with
 B offsets [70, 93) and [93, 116) and UG offsets [60, 80) and [80, 100).
+AWS rejected B [70, 93) for Spot capacity in `us-east-1b`. The exact
+client token returned zero instances and the result prefix had zero
+object versions. The failed role and security group were removed. The
+existing reservation moved to `us-east-1c` with the same task range and
+inputs. The three other GPUs have verified cutoff and role receipts.
+The refill scheduler skips a verified capacity rejection for four hours.
 
 The first receipts in each arm matched the frozen manifests, endpoint
 hashes, evaluator, FP32 L40S runtime, Original budget, tasks and seed

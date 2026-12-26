@@ -354,15 +354,29 @@ def remaining_spot_vcpus() -> int:
 
 
 def refill_panel_slots(
-    arms: list[str], pending: list[dict], spare_vcpus: int
+    arms: list[str],
+    pending: list[dict],
+    spare_vcpus: int,
+    unavailable: frozenset[str] = frozenset(),
 ) -> list[tuple[str, str, str]]:
     occupied = {job.get("availability_zone") for job in pending}
-    available = [zone for zone in SMALL_L40S_ZONES if zone not in occupied]
+    available = [zone for zone in SMALL_L40S_ZONES if zone not in occupied | unavailable]
     slots = max(0, min(4 - len(pending), spare_vcpus // 8))
     return [
         (arms[index % len(arms)], L40S_HOST_TYPES[1], zone)
         for index, zone in enumerate(available[:slots])
     ]
+
+
+def recent_capacity_rejections(jobs: list[dict], now: dt.datetime) -> frozenset[str]:
+    return frozenset(
+        retry["prior_zone"]
+        for job in jobs
+        if (retry := job.get("capacity_retry"))
+        and retry["prior_gpu_allocations"] == 0
+        and retry["prior_zone"] in SMALL_L40S_ZONES
+        and now - dt.timedelta(hours=4) <= dt.datetime.fromisoformat(retry["recorded_at"]) <= now
+    )
 
 
 def run(
@@ -465,7 +479,12 @@ def run(
             trial_arm = arms[0] if trial else None
             spare_vcpus = remaining_spot_vcpus()
             if refill:
-                jobs_to_submit = refill_panel_slots(arms, pending, spare_vcpus)
+                jobs_to_submit = refill_panel_slots(
+                    arms,
+                    pending,
+                    spare_vcpus,
+                    recent_capacity_rejections(jobs, dt.datetime.now(dt.UTC)),
+                )
             else:
                 jobs_to_submit = [
                     (arm, L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0], None)
