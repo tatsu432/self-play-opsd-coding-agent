@@ -37,8 +37,8 @@ hours** versus **38.54 summed GPU-window hours**, a **2.66×** scheduling
 gain. The smaller L40S host sustained 16.74 tokens per second across 24
 attempts and uses half as many regional Spot vCPUs per worker. The six
 remaining training arms use that host with independent shutdown deadlines.
-Later evaluations can refill up to six slots as verified pairs become
-ready and Spot capacity is available.
+Later evaluations share up to six slots across ready pairs as Spot
+capacity becomes available. Each pair keeps its own frozen offsets.
 The five anchor-start training segments committed 120 attempts in
 **2.90 elapsed hours** over **10.74 summed GPU-window hours**, a **3.71×**
 scheduling gain with the historical trainer.

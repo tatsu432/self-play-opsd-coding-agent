@@ -36,12 +36,13 @@ point. Before each launch the controller verified the stage and the
 original reservation. Subsequent continuations wait for terminal GPU,
 volume, cutoff and checkpoint reconciliation. All six instances launched
 with independently verified termination schedules by 17:10 UTC. The wave
-uses 48 regional Spot vCPUs. The paired evaluation follower remains active. Later panels
-can refill up to six of the qualified smaller L40S slots after their
-per-arm timing slices. Dispatch still checks live spare vCPUs, verified
-cutoffs, disjoint offsets and the existing budget and allocation limits.
-It also accounts for the Spot vCPUs already reserved for training whose
-CPU staging or cutoff verification is still in progress.
+uses 48 regional Spot vCPUs. A shared evaluation controller can use up
+to six qualified smaller L40S slots across ready seed pairs. It can start
+the timing slices for a newly verified pair while an earlier panel is
+still running. Each pair retains its own verified offsets and summary.
+Dispatch checks live spare vCPUs, verified cutoffs, disjoint offsets and
+the existing budget and allocation limits. It also accounts for the Spot
+vCPUs already reserved for training in CPU staging or cutoff verification.
 
 The continuation renderer accepts the timing and archival wrappers used in
 the first segment. It restores the exact checkpoint marker and applies
@@ -283,6 +284,8 @@ version, encryption, length and checksum verification. A 64 KiB range
 read verified the archived checkpoint marker and metadata. The separate
 trace matched the metadata's study identity, batch checksum and metrics.
 The update was durably available while the allocation continued.
+UG/2029 subsequently published its own versioned backup at episode 100,
+following a 24-attempt update that took 7,457.02 seconds.
 
 ## CUDA development qualification
 

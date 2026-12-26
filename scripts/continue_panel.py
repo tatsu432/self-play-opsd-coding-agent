@@ -1,4 +1,4 @@
-"""Continue a verified endpoint pair once its timing slices settle."""
+"""Schedule frozen evaluation slices for verified endpoint pairs."""
 
 from __future__ import annotations
 
@@ -378,14 +378,14 @@ def remaining_spot_vcpus() -> int:
     return capacity - sum(by_type[instance] for instance in types)
 
 
-def refill_panel_slots(
-    arms: list[str],
+def refill_panel_slots[SlotTarget](
+    arms: list[SlotTarget],
     pending: list[dict],
     spare_vcpus: int,
     unavailable: frozenset[str] = frozenset(),
     *,
     maximum: int = 4,
-) -> list[tuple[str, str, str]]:
+) -> list[tuple[SlotTarget, str, str]]:
     occupied = Counter(job.get("availability_zone") for job in pending)
     zones = [zone for zone in SMALL_L40S_ZONES if zone not in unavailable]
     available = [zone for zone in zones if not occupied[zone]]
@@ -413,6 +413,24 @@ def recent_capacity_rejections(jobs: list[dict], now: dt.datetime) -> frozenset[
     )
 
 
+def publish_summary(root: Path, seed: int, jobs: list) -> None:
+    slices = [arg for job in jobs for arg in ("--slice", job["result"]["path"])]
+    summary = json.loads(
+        subprocess.check_output(
+            [
+                sys.executable,
+                str(ROOT / "scripts/summarize_independent_panel.py"),
+                "--compare",
+                *ARMS,
+                *slices,
+            ]
+        )
+    )
+    summary["accounting"] = [accounting(root, seed, arm) for arm in ARMS]
+    summary["schedule"] = schedule_measurement(jobs)
+    atomic_json(root / f"panel-{seed}-summary.json", summary)
+
+
 def run(
     root: Path,
     deadline: dt.datetime,
@@ -422,15 +440,17 @@ def run(
     seed: int = 2026,
     prefetch_model: bool = False,
     first_pair_slots: int = 6,
+    *,
+    workshop_pairs: bool = False,
 ):
     ledger = root / "panel-dispatch.json"
-
-    def for_seed(records):
-        return [job for job in records if job["expected"]["training_seed"] == seed]
-
-    initial = for_seed(read_json(ledger))
-    if seed == 2026 and {
-        row["expected"]["method"] for row in initial if row["start"] == 0 and row["stop"] == 20
+    seeds = (2027, 2028, 2029) if workshop_pairs else (seed,)
+    if workshop_pairs and not try_smaller_host:
+        raise ValueError("The workshop pool uses qualified smaller hosts")
+    if seeds == (2026,) and {
+        job["expected"]["method"]
+        for job in read_json(ledger)
+        if job["expected"]["training_seed"] == 2026 and job["start"] == 0 and job["stop"] == 20
     } != set(ARMS):
         raise ValueError("Both timing reservations are required")
 
@@ -441,7 +461,8 @@ def run(
             and file_hash(root / "aws-compute-paused") == pause_hash
         )
 
-    maximum_slots = first_pair_slots if seed == 2026 else 6
+    maximum_slots = first_pair_slots if seeds == (2026,) else 6
+    completed = set()
     with concurrent.futures.ThreadPoolExecutor(max_workers=maximum_slots) as pool:
         workers = []
         while allowed():
@@ -450,104 +471,111 @@ def run(
                     worker.result()
                     workers.remove(worker)
             jobs = read_json(ledger)
-            seed_jobs = for_seed(jobs)
-            pending = [job for job in seed_jobs if "result" not in job]
+            pairs = {}
+            for pair_seed in seeds:
+                if pair_seed in completed:
+                    continue
+                pair = [job for job in jobs if job["expected"]["training_seed"] == pair_seed]
+                if (
+                    not workshop_pairs
+                    or pair
+                    or all((root / f"online-b{pair_seed}-{arm}-endpoint").is_file() for arm in ARMS)
+                ):
+                    pairs[pair_seed] = pair
+            if not pairs:
+                time.sleep(45)
+                continue
+            pending = [job for pair in pairs.values() for job in pair if "result" not in job]
             if len(workers) > len(pending):
                 # A process can be just before reservation or just after settlement.
                 time.sleep(10)
                 continue
-            settled = [job for job in seed_jobs if "result" in job]
-            timing_ready = all(
-                sum(
-                    len(job["result"]["seconds"])
-                    for job in settled
-                    if job["expected"]["method"] == arm
-                )
-                >= 20
-                for arm in ARMS
-            )
             smaller_ready = try_smaller_host and smaller_host_qualified(jobs)
-            refill = smaller_ready and timing_ready
-            later_timing_slices = seed != 2026 and smaller_ready and not timing_ready
-            if pending and (
-                not (refill or later_timing_slices)
-                or any(
-                    cutoff_instance(
-                        root / f"panel-b{seed}-{job['expected']['method']}-i{job['start']:03d}"
-                    )
-                    is None
-                    for job in pending
+            timing = []
+            refill = []
+            standard = []
+            for pair_seed, pair in pairs.items():
+                active = [job for job in pair if "result" not in job]
+                settled = [job for job in pair if "result" in job]
+                coverage = verify_history(root, settled, pair_seed)
+                timing_ready = all(len(coverage[arm]) >= 20 for arm in ARMS)
+                trial = pair_seed != 2026 and smaller_ready and not timing_ready
+                if active and not (smaller_ready and (timing_ready or trial)):
+                    continue
+                for job in active:
+                    coverage[job["expected"]["method"]].update(range(job["start"], job["stop"]))
+                arms = sorted(
+                    (arm for arm in ARMS if len(coverage[arm]) < 200),
+                    key=lambda arm: (len(coverage[arm]), arm),
                 )
+                if not arms:
+                    if not active:
+                        publish_summary(root, pair_seed, pair)
+                        completed.add(pair_seed)
+                    continue
+                if pair and any(len(offsets) < 20 for offsets in coverage.values()) and not trial:
+                    raise ValueError("Review interrupted timing slices before scaling")
+                if trial:
+                    waiting = {job["expected"]["method"] for job in active}
+                    timing.extend(
+                        (pair_seed, arm)
+                        for arm in arms
+                        if len(coverage[arm]) < 20 and arm not in waiting
+                    )
+                elif smaller_ready and timing_ready:
+                    refill.extend((pair_seed, arm) for arm in arms)
+                else:
+                    standard.extend((pair_seed, arm) for arm in arms)
+
+            if len(completed) == len(seeds):
+                return
+            if not (timing or refill or standard):
+                time.sleep(60)
+                continue
+            if workshop_pairs and standard:
+                raise ValueError("The workshop pool requires previously qualified smaller hosts")
+            if pending and any(
+                cutoff_instance(
+                    root
+                    / (
+                        f"panel-b{job['expected']['training_seed']}-{job['expected']['method']}"
+                        f"-i{job['start']:03d}"
+                    )
+                )
+                is None
+                for job in pending
             ):
                 time.sleep(60)
                 continue
-            coverage = verify_history(root, settled, seed)
-            for job in pending:
-                coverage[job["expected"]["method"]].update(range(job["start"], job["stop"]))
-            arms = sorted(
-                (arm for arm in ARMS if len(coverage[arm]) < 200),
-                key=lambda arm: (len(coverage[arm]), arm),
-            )
-            if not arms:
-                if pending:
-                    time.sleep(60)
-                    continue
-                slices = [arg for job in seed_jobs for arg in ["--slice", job["result"]["path"]]]
-                comparison = subprocess.check_output(
-                    [
-                        sys.executable,
-                        str(ROOT / "scripts/summarize_independent_panel.py"),
-                        "--compare",
-                        "B",
-                        "UG",
-                        *slices,
-                    ]
-                )
-                summary = json.loads(comparison)
-                summary["accounting"] = [accounting(root, seed, arm) for arm in ARMS]
-                summary["schedule"] = schedule_measurement(seed_jobs)
-                atomic_json(root / f"panel-{seed}-summary.json", summary)
-                return
-            if (
-                seed_jobs
-                and any(len(c) < 20 for c in coverage.values())
-                and not later_timing_slices
-            ):
-                raise ValueError("Review interrupted timing slices before scaling")
-            trial = try_smaller_host and not any(
-                job.get("instance_type") == L40S_HOST_TYPES[1] for job in jobs
-            )
-            trial_arm = arms[0] if trial else None
+
             staged_vcpus = staged_training_vcpus(root)
             spare_vcpus = remaining_spot_vcpus() - staged_vcpus
-            if refill or later_timing_slices:
-                history_file = root / "panel-spot-capacity-history.json"
-                capacity_history = read_json(history_file) if history_file.is_file() else []
-                eligible = arms
-                if later_timing_slices:
-                    waiting = {job["expected"]["method"] for job in pending}
-                    eligible = [
-                        arm for arm in arms if len(coverage[arm]) < 20 and arm not in waiting
-                    ]
-                jobs_to_submit = (
-                    refill_panel_slots(
-                        eligible,
-                        pending,
-                        spare_vcpus,
-                        recent_capacity_rejections(
-                            jobs + capacity_history, dt.datetime.now(dt.UTC)
-                        ),
-                        maximum=maximum_slots,
-                    )
-                    if eligible
-                    else []
-                )
-                if later_timing_slices:
-                    jobs_to_submit = jobs_to_submit[: len(eligible)]
+            trial_target = (
+                standard[0]
+                if standard
+                and try_smaller_host
+                and not any(job.get("instance_type") == L40S_HOST_TYPES[1] for job in jobs)
+                else None
+            )
+            if smaller_ready and (timing or refill):
+                history = root / "panel-spot-capacity-history.json"
+                rejections = read_json(history) if history.is_file() else []
+                candidates = timing + refill * maximum_slots
+                jobs_to_submit = refill_panel_slots(
+                    candidates,
+                    pending,
+                    spare_vcpus,
+                    recent_capacity_rejections(jobs + rejections, dt.datetime.now(dt.UTC)),
+                    maximum=maximum_slots,
+                )[: len(candidates)]
             else:
                 jobs_to_submit = [
-                    (arm, L40S_HOST_TYPES[1] if arm == trial_arm else L40S_HOST_TYPES[0], None)
-                    for arm in arms
+                    (
+                        target,
+                        L40S_HOST_TYPES[1] if target == trial_target else L40S_HOST_TYPES[0],
+                        None,
+                    )
+                    for target in standard
                 ]
             remaining_allocations = 80 - len(jobs)
             if remaining_allocations <= 0 and not pending:
@@ -564,20 +592,27 @@ def run(
                 raise ValueError("Insufficient panel headroom")
             use_prefetch = prefetch_model and model_prefetch_helps(jobs)
 
-            def launch(job, remaining=remaining, trial_arm=trial_arm, use_prefetch=use_prefetch):
-                arm, host, zone = job
+            def launch(
+                job, remaining=remaining, trial_target=trial_target, use_prefetch=use_prefetch
+            ):
+                target, host, zone = job
+                pair_seed, arm = target
                 if allowed():
                     subprocess.run(
                         [
                             sys.executable,
                             str(ROOT / "scripts/dispatch_panel.py"),
                             str(root),
-                            str(seed),
+                            str(pair_seed),
                             arm,
                             "--instance-type",
                             host,
                             *(["--availability-zone", zone] if zone else []),
-                            *(["--prefetch-model"] if use_prefetch and arm != trial_arm else []),
+                            *(
+                                ["--prefetch-model"]
+                                if use_prefetch and target != trial_target
+                                else []
+                            ),
                             "--remaining-usd",
                             str(remaining),
                             "--runner",
@@ -595,7 +630,13 @@ def run(
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("--seed", type=int, choices=range(2026, 2030), default=2026)
+    cohort = parser.add_mutually_exclusive_group()
+    cohort.add_argument("--seed", type=int, choices=range(2026, 2030), default=2026)
+    cohort.add_argument(
+        "--workshop-pairs",
+        action="store_true",
+        help="Share evaluation slots across ready pairs for training seeds 2027–2029",
+    )
     parser.add_argument(
         "--dispatch-until",
         type=dt.datetime.fromisoformat,
@@ -627,4 +668,5 @@ if __name__ == "__main__":
             args.seed,
             args.prefetch_model,
             args.first_pair_slots,
+            workshop_pairs=args.workshop_pairs,
         )

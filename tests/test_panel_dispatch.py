@@ -641,3 +641,74 @@ def test_panel_controller_refills_with_two_small_host_slots(
         seed=seed,
     )
     assert set(submitted) == expected
+
+
+def test_workshop_scheduler_refills_across_verified_pairs(dispatcher, tmp_path, monkeypatch):
+    import datetime as dt
+    from threading import Lock
+
+    import continue_panel
+
+    from selfplay_opsd.storage import file_hash
+
+    pause = tmp_path / "aws-compute-paused"
+    pause.touch()
+    for seed, arms in [(2027, ("B", "UG")), (2028, ("B", "UG")), (2029, ("B",))]:
+        for arm in arms:
+            (tmp_path / f"online-b{seed}-{arm}-endpoint").touch()
+    records = [
+        dict(
+            expected=dict(method=arm, training_seed=2027),
+            start=0,
+            stop=20,
+            result={"seconds": [1] * 20},
+        )
+        for arm in ("B", "UG")
+    ]
+    records.append(
+        dict(
+            expected=dict(method="B", training_seed=2027),
+            start=20,
+            stop=40,
+            availability_zone="us-east-1d",
+        )
+    )
+    (tmp_path / "panel-dispatch.json").write_text(json.dumps(records))
+    monkeypatch.setattr(
+        continue_panel,
+        "verify_history",
+        lambda root, jobs, seed: {
+            arm: set(range(20 if seed == 2027 else 0)) for arm in ("B", "UG")
+        },
+    )
+    monkeypatch.setattr(continue_panel, "cutoff_instance", lambda cell: "existing-b")
+    monkeypatch.setattr(continue_panel, "smaller_host_qualified", lambda jobs: True)
+    monkeypatch.setattr(continue_panel, "remaining_spot_vcpus", lambda: 32)
+    monkeypatch.setattr(continue_panel, "staged_training_vcpus", lambda root: 8)
+    monkeypatch.setattr(continue_panel, "headroom", lambda *args, **kwargs: 1500)
+    sleep = continue_panel.time.sleep
+    monkeypatch.setattr(continue_panel.time, "sleep", lambda seconds: sleep(0.001))
+    submitted = []
+    lock = Lock()
+
+    def launch(command, *, check):
+        assert check
+        with lock:
+            zone = command[command.index("--availability-zone") + 1]
+            submitted.append((command[3], command[4], zone))
+            if len(submitted) == 3:
+                (tmp_path / "stop-panel").touch()
+
+    monkeypatch.setattr(continue_panel.subprocess, "run", launch)
+    continue_panel.run(
+        tmp_path,
+        dt.datetime.now(dt.UTC) + dt.timedelta(seconds=3),
+        file_hash(pause),
+        try_smaller_host=True,
+        workshop_pairs=True,
+    )
+    assert set(submitted) == {
+        ("2028", "B", "us-east-1c"),
+        ("2028", "UG", "us-east-1a"),
+        ("2027", "UG", "us-east-1d"),
+    }
