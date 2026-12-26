@@ -106,7 +106,19 @@ terminal receipt took 2,524 seconds, about $1.39 at $1.9864/hour before
 CPU staging, storage and final billing. A CPU probe of the same pinned
 trainer image confirmed that no usable C++ compiler was installed.
 The read-only Debian GCC overlay and a separate writable compiler cache
-passed a PyTorch Inductor CPU probe. CUDA validation remains pending.
+passed the CPU probe and ran the CUDA retry. On the same three archived
+contexts used by the graph screen, compilation reduced median steady
+time from 48.31 to 33.14 seconds, or 1.46× throughput. The three repeats
+matched sampled tokens and stopping across all 789 sampled positions
+per repeat. Behavior probabilities differed by at most 0.0000151 nats
+on the common prefixes. The compiled warm-up took 123.85 seconds
+versus 49.07 for eager, so the short workload needs about five comparable
+steady repetitions to recover that warm-up overhead. Launch through
+receipt took 1,529 seconds, about $0.86 at $2.0179/hour before staging,
+storage and billing reconciliation. The allocation and temporary
+relocation copies are reconciled. A final archived screen checks whether
+stricter arithmetic settings preserve the eager probabilities.
+[PyTorch Inductor configuration for the pinned version](https://github.com/pytorch/pytorch/blob/v2.10.0/torch/_inductor/config.py)
 
 A separate static-cache CUDA graph screen used the same three archived
 contexts and up to 512 new tokens. The median fell from 48.24 to 33.08

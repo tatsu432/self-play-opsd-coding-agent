@@ -225,7 +225,14 @@ snapshot after the default waiter expired, and restored a verified copy
 in us-east-1c. The compiler retry launched there with independent cutoff
 at **10:01:36 UTC** on December 26. The cleanup watcher releases the original
 staging disk and relocation snapshot only after the result and cutoff
-are reconciled.
+are reconciled. The allocation exited 0 and those temporary resources
+were removed. Compiled decoding reached 1.46× steady throughput with
+matching tokens and stopping and maximum log-probability difference
+0.0000151 nats. One final numerics screen, `t29-compile-b003`, uses a
+verified clone of the same encrypted snapshot, the same compiler overlay
+and five explicit arithmetic settings. It waits for b002's cutoff
+reconciliation and has a new bounded reservation of $5.45 GPU plus $3
+ancillary. It uses archived development contexts only.
 
 The next panel wave includes one `g6e.2xlarge` timing slice. It uses
 the same NVIDIA L40S, frozen protocol, container images and endpoint.
