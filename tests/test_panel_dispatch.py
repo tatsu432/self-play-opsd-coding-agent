@@ -386,6 +386,34 @@ def test_scaling_uses_token_throughput_and_spot_vcpu_headroom(dispatcher, monkey
     assert continue_panel.remaining_spot_vcpus() == 32
 
 
+def test_panel_headroom_allows_only_registered_benchmark_staging(dispatcher, tmp_path, monkeypatch):
+    import continue_panel
+
+    benchmark = tmp_path / "repair-benchmark"
+    stage = benchmark / "stage"
+    stage.mkdir(parents=True)
+    (tmp_path / "archive-auth-account").write_text("authorized-account")
+    (benchmark / "reservation.json").write_text('{"gpu_max_usd":7}')
+    (benchmark / "stage-pending").write_text("stage")
+    (stage / "launch.json").write_text(
+        '{"Instances":[{"InstanceType":"t3.small","InstanceId":"registered-stage"}]}'
+    )
+    running = "registered-stage"
+
+    def query(command, *args):
+        if command == "sts":
+            return "authorized-account"
+        if command == "ec2":
+            return running
+        return '{"ResultsByTime":[{"Groups":[]}]}'
+
+    monkeypatch.setattr(continue_panel, "aws", query)
+    assert continue_panel.headroom(tmp_path, [], (benchmark,)) == 4490
+    running = "unregistered-stage"
+    with pytest.raises(ValueError, match="Outstanding EC2 allocations"):
+        continue_panel.headroom(tmp_path, [], (benchmark,))
+
+
 def test_model_stage_verifies_hub_bytes_and_weight_index(dispatcher, tmp_path):
     import stage_qwen35_cache
 

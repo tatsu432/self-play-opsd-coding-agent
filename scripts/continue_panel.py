@@ -188,6 +188,7 @@ def headroom(
     query = ["ec2", "describe-instances", "--filters", *project_filters, "--query"]
     benchmark_ceiling = 0.0
     allowed_ids: set[str] = set()
+    benchmark_staging: set[str] = set()
     # Allow a new development benchmark to register its ceiling before submitting,
     # including while this controller is waiting for an existing wave to settle.
     registry = root / "panel-concurrent-benchmarks.json"
@@ -210,8 +211,11 @@ def headroom(
         instance = cutoff_instance(benchmark)
         if instance is not None:
             allowed_ids.add(instance)
+        stage = staging_instance(benchmark)
+        if stage is not None:
+            benchmark_staging.add(stage)
     training_ids, training_ceiling = concurrent_training(root)
-    permitted_ids = allowed_ids | training_ids
+    permitted_ids = allowed_ids | benchmark_staging | training_ids
     if permit_active_panel:
         permitted_ids.update(active_panel_instances(root, jobs))
     if permitted_ids:
