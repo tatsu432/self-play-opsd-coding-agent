@@ -155,6 +155,14 @@ task-seconds by instance type and compare startup, throughput and
 cleanup. Account for different tasks in each slice. The observed
 Spot prices at inspection were $2.0179 and $1.9510 per hour, respectively.
 The established $3/hour ceiling and allocation limits still apply.
+The next ordinary slice also tests CPU staging of the public model
+snapshot. The staging helper verifies the pinned revision, raw file
+sizes, blob checksums and the two weight shards before making the
+cache visible. It uses the standard Hugging Face snapshot layout.
+A seven-minute prefetch limit bounds staging time. If prefetch fails,
+the evaluator fetches the same pinned revision as before. The smaller
+host timing slice keeps its usual model download so the two changes
+can be tracked separately. [Hugging Face cache documentation](https://huggingface.co/docs/huggingface_hub/guides/manage-cache)
 After a comparable smaller-host run with at least ten attempts, the
 controller can schedule up to four disjoint slices within the observed
 Spot vCPU limit. Only generation timing and resource evidence enter the
