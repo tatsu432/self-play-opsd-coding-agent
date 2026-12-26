@@ -37,12 +37,61 @@ def capacity(requests: list[Request], limit: int, free: int, bytes_per_token: in
     return min(limit, len(requests))
 
 
+def graph_cache_state(cache) -> list[tuple[Tensor, Tensor]]:
+    """Save device tensors without replacing objects referenced by a captured graph."""
+    state = []
+    for layer in cache.layers:
+        names = (
+            ("conv_states", "recurrent_states")
+            if hasattr(layer, "conv_states")
+            else ("keys", "values", "cumulative_length")
+        )
+        for name in names:
+            value = getattr(layer, name, None)
+            if not isinstance(value, Tensor) or value.device.type != "cuda":
+                raise RuntimeError(f"Unsupported static CUDA cache tensor: {name}")
+            state.append((value, value.clone()))
+    return state
+
+
+class CapturedDecode:
+    """Own a static cache and replay one CUDA generation step within one turn."""
+
+    def __init__(self, step, tokens: Tensor, positions: Tensor, cache):
+        self.tokens = tokens.clone()
+        self.positions = positions.clone()
+        state = graph_cache_state(cache)
+        main = torch.cuda.current_stream(tokens.device)
+        side = torch.cuda.Stream(device=tokens.device)
+        side.wait_stream(main)
+        with torch.cuda.stream(side):
+            # Initialize lazy backend resources outside capture, then restore the prompt.
+            step(self.tokens, self.positions, None, cache, True)
+            for target, original in state:
+                target.copy_(original)
+        main.wait_stream(side)
+        self.graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(self.graph, stream=side):
+            self.logits, captured_cache = step(self.tokens, self.positions, None, cache, True)
+        if captured_cache is not cache:
+            raise RuntimeError("Captured decoding replaced the static cache")
+        for target, original in state:
+            target.copy_(original)
+
+    def __call__(self, tokens: Tensor, positions: Tensor) -> Tensor:
+        self.tokens.copy_(tokens)
+        self.positions.copy_(positions)
+        self.graph.replay()
+        return self.logits
+
+
 class BufferedPolicy(SharedPolicy):
     """Batch one uses the original unpadded computation. Larger batches are experimental."""
 
     interval = 8
     observe: Callable[[int], None] | None = None
     compiled_step: Callable | None = None
+    cuda_graph: bool = False
 
     def compile_decode(self) -> None:
         self.compiled_step = torch.compile(self._step, dynamic=True, fullgraph=False)
@@ -101,18 +150,31 @@ class BufferedPolicy(SharedPolicy):
         stops = torch.zeros((size, maximum), device=self.device, dtype=torch.bool)
         limits = torch.tensor([r.maximum for r in requests], device=self.device)
         past = None
+        captured = None
+        if self.cuda_graph:
+            if not cached or size != 1 or self.device.type != "cuda" or self.compiled_step:
+                raise ValueError("Static CUDA graphs require one cached CUDA request")
+            from transformers import StaticCache
+
+            past = StaticCache(config=self.base.config, max_cache_len=width + maximum)
         used = 0
         for index in range(maximum):
             end = width + index
-            start = end - 1 if cached and past is not None else 0
+            start = end - 1 if cached and index and past is not None else 0
             step = self.compiled_step if start and self.compiled_step else self._step
-            logits, past = step(
-                tokens[:, start:end],
-                pos[:, start:end],
-                None if mask is None else mask[:, :end],
-                past,
-                cached,
-            )
+            token_chunk, position_chunk = tokens[:, start:end], pos[:, start:end]
+            if self.cuda_graph and start:
+                if captured is None:
+                    captured = CapturedDecode(self._step, token_chunk, position_chunk, past)
+                logits = captured(token_chunk, position_chunk)
+            else:
+                logits, past = step(
+                    token_chunk,
+                    position_chunk,
+                    None if mask is None else mask[:, :end],
+                    past,
+                    cached,
+                )
             finite = torch.isfinite(logits).all(dim=-1, keepdim=True)
             # Invalid logits must never enter multinomial. The sentinel is checked before
             # returning a sample and fed back as a valid dummy token only for discarded tails.

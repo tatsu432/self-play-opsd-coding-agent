@@ -158,3 +158,44 @@ def test_concurrent_tools_refill_without_state_leaks():
     finally:
         scheduler.close()
     assert not scheduler.thread.is_alive()
+
+
+@pytest.mark.gpu
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA graph capture requires a GPU")
+@torch.inference_mode()
+def test_captured_decode_restores_prefill_and_advances_device_state():
+    from selfplay_opsd.accelerated import CapturedDecode
+
+    device = torch.device("cuda:0")
+    cache = SimpleNamespace(
+        layers=[
+            SimpleNamespace(
+                keys=torch.tensor([7], device=device),
+                values=torch.tensor([0], device=device),
+                cumulative_length=torch.tensor(3, device=device),
+            ),
+            SimpleNamespace(
+                conv_states=torch.tensor([5], device=device),
+                recurrent_states=torch.tensor([8], device=device),
+            ),
+        ]
+    )
+
+    def step(token, position, _mask, state, _cached):
+        attn, recurrent = state.layers
+        attn.keys.add_(token)
+        attn.values.add_(position)
+        attn.cumulative_length.add_(1)
+        recurrent.conv_states.add_(token)
+        recurrent.recurrent_states.add_(position)
+        return attn.keys + attn.values + recurrent.conv_states + recurrent.recurrent_states, state
+
+    token = torch.tensor([2], device=device)
+    position = torch.tensor([3], device=device)
+    capture = CapturedDecode(step, token, position, cache)
+    assert cache.layers[0].cumulative_length.item() == 3
+    assert capture(token, position).item() == 30
+    token.fill_(4)
+    position.fill_(2)
+    assert capture(token, position).item() == 42
+    assert cache.layers[0].cumulative_length.item() == 5

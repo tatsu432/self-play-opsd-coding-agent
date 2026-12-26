@@ -380,13 +380,14 @@ def run(args):
                     policy.compile_decode()
                 else:
                     policy.compiled_step = None
+                policy.cuda_graph = engine == "graph"
                 print(f"Benchmarking {args.workload} with {engine}", flush=True)
                 if args.profile and args.workload == "generation":
                     receipt.setdefault("profiles", {})[engine] = profile(
                         policy, requests[0], engine
                     )
                 per_token = 0
-                engine_sizes = [1] if engine == "baseline" else sizes
+                engine_sizes = [1] if engine in {"baseline", "graph"} else sizes
                 if engine == "compile" and args.compile_batch_size is not None:
                     engine_sizes = [args.compile_batch_size]
                 for size in engine_sizes:
@@ -472,7 +473,7 @@ if __name__ == "__main__":
     cli.add_argument(
         "--engines",
         nargs="+",
-        choices=["baseline", "buffered", "compile", "recompute"],
+        choices=["baseline", "buffered", "compile", "graph", "recompute"],
         default=["baseline", "buffered"],
     )
     cli.add_argument("--tokens", type=int, default=64)
@@ -494,7 +495,7 @@ if __name__ == "__main__":
     )
     cli.add_argument("--verify-inputs", action="store_true")
     args = cli.parse_args()
-    if ("compile" in args.engines and args.workload == "update") or (
+    if ({"compile", "graph"}.intersection(args.engines) and args.workload == "update") or (
         "recompute" in args.engines and args.workload != "update"
     ):
         cli.error("Compile applies to decoding and recompute applies to updates")
