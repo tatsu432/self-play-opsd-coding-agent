@@ -82,7 +82,7 @@ def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float
     query = ["ec2", "describe-instances", "--filters", *project_filters, "--query"]
     benchmark_ceiling = 0.0
     allowed_ids: set[str] = set()
-    if len(benchmarks) > 2 or len(set(benchmarks)) != len(benchmarks):
+    if len(benchmarks) > 3 or len(set(benchmarks)) != len(benchmarks):
         raise ValueError("Too many or duplicate benchmark reservations")
     for benchmark in benchmarks:
         ceiling = float(read_json(benchmark / "reservation.json")["gpu_max_usd"]) + 3
@@ -106,7 +106,8 @@ def headroom(root: Path, jobs: list, benchmarks: tuple[Path, ...] = ()) -> float
         active_ids = set(
             aws(*query, "Reservations[].Instances[].InstanceId", "--output", "text").split()
         )
-        if not (active_ids - {"None"}) <= allowed_ids:
+        active_ids.discard("None")
+        if len(active_ids) > 2 or not active_ids <= allowed_ids:
             raise ValueError("Outstanding EC2 allocations")
     elif aws(*query, "length(Reservations[].Instances[])", "--output", "text") != "0":
         raise ValueError("Outstanding EC2 allocations")
