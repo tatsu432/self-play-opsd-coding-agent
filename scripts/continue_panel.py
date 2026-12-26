@@ -1,4 +1,4 @@
-"""Continue just the authorized seed-2026 evaluation once both timing slices settle."""
+"""Continue a verified endpoint pair once its timing slices settle."""
 
 from __future__ import annotations
 
@@ -21,12 +21,12 @@ from selfplay_opsd.core import read_json
 from selfplay_opsd.storage import atomic_json, file_hash
 
 
-def verify_history(root: Path, jobs: list) -> dict[str, set[int]]:
+def verify_history(root: Path, jobs: list, seed: int = 2026) -> dict[str, set[int]]:
     panel = read_json(root / "independent-panel-frozen-v2/panel.json")["records"]
-    identities = {arm: expected_identity(root, 2026, arm) for arm in ARMS}
+    identities = {arm: expected_identity(root, seed, arm) for arm in ARMS}
     coverage: dict[str, set[int]] = {arm: set() for arm in ARMS}
     for job in jobs:
-        if job["expected"]["training_seed"] != 2026:
+        if job["expected"]["training_seed"] != seed:
             continue
         arm = job["expected"]["method"]
         if "result" not in job or job["expected"] != identities[arm]:
@@ -213,14 +213,17 @@ def run(
     pause_hash: str,
     benchmarks: tuple[Path, ...] = (),
     try_smaller_host: bool = False,
+    seed: int = 2026,
 ):
     ledger = root / "panel-dispatch.json"
-    initial = read_json(ledger)
-    if {
-        r["expected"]["method"]
-        for r in initial
-        if r["start"] == 0 and r["stop"] == 20 and r["expected"]["training_seed"] == 2026
-    } != set(ARMS):
+
+    def for_seed(records):
+        return [job for job in records if job["expected"]["training_seed"] == seed]
+
+    initial = for_seed(read_json(ledger))
+    if {r["expected"]["method"] for r in initial if r["start"] == 0 and r["stop"] == 20} != set(
+        ARMS
+    ):
         raise ValueError("Both timing reservations are required")
 
     def allowed():
@@ -232,18 +235,14 @@ def run(
 
     while allowed():
         jobs = read_json(ledger)
-        if any("result" not in job for job in jobs):
+        seed_jobs = for_seed(jobs)
+        if any("result" not in job for job in seed_jobs):
             time.sleep(90)
             continue
-        coverage = verify_history(root, jobs)
+        coverage = verify_history(root, seed_jobs, seed)
         arms = [arm for arm in ARMS if len(coverage[arm]) < 200]
         if not arms:
-            slices = [
-                arg
-                for job in jobs
-                if job["expected"]["training_seed"] == 2026
-                for arg in ["--slice", job["result"]["path"]]
-            ]
+            slices = [arg for job in seed_jobs for arg in ["--slice", job["result"]["path"]]]
             comparison = subprocess.check_output(
                 [
                     sys.executable,
@@ -255,8 +254,8 @@ def run(
                 ]
             )
             summary = json.loads(comparison)
-            summary["accounting"] = [accounting(root, 2026, arm) for arm in ARMS]
-            atomic_json(root / "panel-2026-summary.json", summary)
+            summary["accounting"] = [accounting(root, seed, arm) for arm in ARMS]
+            atomic_json(root / f"panel-{seed}-summary.json", summary)
             return
         if any(len(c) < 20 for c in coverage.values()):
             raise ValueError("Review interrupted timing slices before scaling")
@@ -287,7 +286,7 @@ def run(
                         sys.executable,
                         str(ROOT / "scripts/dispatch_panel.py"),
                         str(root),
-                        "2026",
+                        str(seed),
                         arm,
                         "--instance-type",
                         host,
@@ -301,13 +300,14 @@ def run(
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(jobs_to_submit)) as pool:
             list(pool.map(launch, jobs_to_submit))
-        if len(read_json(ledger)) == len(jobs):
+        if len(for_seed(read_json(ledger))) == len(seed_jobs):
             raise ValueError("No new reservations")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
+    parser.add_argument("--seed", type=int, choices=range(2026, 2030), default=2026)
     parser.add_argument(
         "--dispatch-until",
         type=dt.datetime.fromisoformat,
@@ -334,4 +334,5 @@ if __name__ == "__main__":
             args.pause_sha256,
             tuple(path.resolve() for path in args.benchmark),
             args.try_smaller_host,
+            args.seed,
         )
