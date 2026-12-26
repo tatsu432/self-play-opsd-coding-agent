@@ -154,12 +154,17 @@ def run(args) -> None:
         "data": repository.hash,
     }
     atomic_json(args.output / "frozen.json", frozen)
-    policy = BufferedPolicy(cfg) if decoder == "buffered" else SharedPolicy(cfg)
+    if decoder == "historical":
+        policy = SharedPolicy(cfg)
+    else:
+        policy = BufferedPolicy(cfg)
+        if decoder == "compile":
+            policy.compile_decode()
     historical = None
     historical_batch = None
     historical_state = None
     if args.compare_historical:
-        if decoder == "buffered":
+        if decoder != "historical":
             policy.generate = SharedPolicy.generate.__get__(policy)
         reference_execution = execution | {"decoder": "historical", "gradient": "historical"}
         reference = configure_study(
@@ -182,7 +187,7 @@ def run(args) -> None:
         )
         historical_state = recovery_state(reference.latest)
         del reference
-        if decoder == "buffered":
+        if decoder != "historical":
             del policy.generate
     direct = configure_study(
         study_class,
@@ -265,7 +270,7 @@ def main() -> None:
         parser.add_argument(f"--{name}", required=True, type=Path)
     parser.add_argument("--device-evidence-sha256", required=True)
     parser.add_argument("--candidate", action="store_true")
-    parser.add_argument("--decoder", choices=("historical", "buffered"))
+    parser.add_argument("--decoder", choices=("historical", "buffered", "compile"))
     parser.add_argument("--gradient", choices=("historical", "shared", "recompute"))
     parser.add_argument("--compare-historical", action="store_true")
     parser.add_argument("--objective", choices=("B", "UG"), default="B")
