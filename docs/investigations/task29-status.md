@@ -214,8 +214,16 @@ Seed-2026 observed p90 update times were 204 minutes for B and 221 minutes
 for UG. In a 510-minute workload with 15 minutes reserved for setup and
 archival, two updates fit at both measured p90 values. The longest
 observed UG update took 253 minutes, so a segment approaching its
-cutoff can finish with fewer updates. Resume only after verifying its
-committed checkpoint and reconciling the previous allocation.
+cutoff can finish with fewer updates. The historical timing replay
+projects 44 further segments, including 24 UG segments. Eighteen prior
+allocations leave 46 under the overall 64-allocation ceiling. The
+legacy lane's separate 32-allocation counter leaves 22 AWS UG slots
+after ten prior UG allocations. Under this projection, at least two UG
+segments would need compatible Yale capacity or an improvement in segment
+throughput. This is a one-seed planning estimate with two overall
+allocations of headroom, so record live usage and stop before either
+limit. Resume only after verifying the committed checkpoint and
+reconciling the previous allocation.
 
 For further qualification, run `scripts/benchmark_portable.py --help`
 inside the pinned trainer. Pass a restored `resume/` plus successor

@@ -62,6 +62,34 @@ def prepared_lineage(root: Path, seed: int, arm: str) -> tuple[dict, int, Path]:
     return manifest, episodes, cell
 
 
+def projected_allocations(
+    curve: list[dict], resume: int, window: float, update_margin: float
+) -> int | None:
+    """Replay observed update durations and batch sizes to size the allocation envelope."""
+    if max(row["seconds"] for row in curve) > window:
+        return None
+    remaining = 512 - resume
+    offset = int(resume > 64)
+    first = resume == 64
+    allocations = 0
+    while remaining > 0:
+        allocations += 1
+        elapsed = 0.0
+        for _ in range(1 if first else 3):
+            update = curve[offset % len(curve)]
+            if elapsed and (
+                elapsed >= window - update_margin or elapsed + update["seconds"] > window
+            ):
+                break
+            elapsed += update["seconds"]
+            remaining -= update["batch_attempts"]
+            offset += 1
+            if remaining <= 0:
+                break
+        first = False
+    return allocations
+
+
 def plan(root: Path, workload_minutes: int = 510, overhead_minutes: int = 15) -> dict:
     if not 0 < overhead_minutes < workload_minutes <= 545:
         raise ValueError("Invalid timing window for the existing training worker")
@@ -97,13 +125,30 @@ def plan(root: Path, workload_minutes: int = 510, overhead_minutes: int = 15) ->
                     remaining=remaining,
                     prepared_cell=cell.name,
                     projected_committed_gpu_hours=seconds / 3600,
+                    projected_allocations=projected_allocations(
+                        histories[arm],
+                        episodes,
+                        usable_seconds,
+                        segment_timing[arm]["p90_update_minutes"] * 60,
+                    ),
                 )
             )
         if len(anchors) != 1:
             raise ValueError("B and UG do not share a seed-specific anchor")
+    estimate = [row["projected_allocations"] for row in cases]
+    prior_by_arm = {
+        arm: sum(1 for _ in root.glob(f"online-b*-{arm}-*/gpu-prepared")) for arm in ARMS
+    }
+    limit = read_json(root / "online-capped-allocation-plan.json")["training"]["allocations_max"]
     return dict(
         endpoint=512,
         cases=cases,
+        prior_gpu_allocations=sum(prior_by_arm.values()),
+        prior_gpu_allocations_by_arm=prior_by_arm,
+        allocation_limit=limit,
+        projected_new_allocations=sum(n for n in estimate if n is not None)
+        if all(n is not None for n in estimate)
+        else None,
         segment_timing=segment_timing,
         workload_minutes=workload_minutes,
         setup_and_archive_allowance_minutes=overhead_minutes,
