@@ -218,6 +218,19 @@ The two changes were timed separately. Their combination still requires
 end-to-end timing, trajectory and checkpoint recovery tests. The remaining
 primary runs use the historical trainer.
 
+## Measured training scheduling throughput
+
+The five anchor-start allocations for seed-2027 UG and both arms of
+seeds 2028 and 2029 committed 120 attempts. Their verified GPU windows
+totaled 10.74 hours over 2.90 elapsed hours, for **3.71×** throughput
+relative to the same allocations in sequence. The training runtime was
+the pinned historical implementation. This measurement captures
+concurrency across the five start segments. B/2027 runs separately from
+its existing 96-episode checkpoint. The recorded Spot rates imply
+**$21.33** in GPU charges across these five windows before ancillary
+costs and final billing. The [execution record](../investigations/task29-status.md)
+lists individual checkpoints and update times.
+
 ## Independent outcomes and uncertainty
 
 In the first paired timing wave, two independent workers completed 40 frozen

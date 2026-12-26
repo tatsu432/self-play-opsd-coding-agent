@@ -54,7 +54,7 @@ Before this wave, the 18 settled AWS training launches accounted for
 86.75 GPU launch-to-receipt hours, including interrupted segments.
 Observed Spot prices imply $185.68 over those windows. The tracked
 record excludes CPU staging, storage and final billing. The cost snapshot
-is private at `t29/workshop-training-spot-estimate.json`.
+is private at `t29/workshop-training-spot-estimate-initial.json`.
 
 ## First verified continuations on December 26, 2026
 
@@ -73,6 +73,30 @@ settlement receipts. It can reattach to an abandoned settlement, verify a
 checkpoint with a terminal workload receipt, or restart a controller once
 its previous allocation has been reconciled. Live controllers retain
 ownership of their allocations.
+
+## Measured anchor-start training wave
+
+All five anchor-start allocations exited 0 and passed checkpoint,
+trace archive and cutoff reconciliation. B/2027 continues separately
+from its previously verified 96-episode checkpoint.
+
+| Seed | Arm | Committed attempts | Verified checkpoint | Update seconds | GPU-window seconds |
+|---|---|---:|---:|---:|---:|
+| 2027 | UG | 32 | 96 | 8,674.33 | 9,031 |
+| 2028 | B | 32 | 96 | 8,663.83 | 8,975 |
+| 2028 | UG | 32 | 96 | 9,890.70 | 10,197 |
+| 2029 | B | 12 | 76 | 4,630.49 | 4,945 |
+| 2029 | UG | 12 | 76 | 5,209.13 | 5,527 |
+
+The five windows total 38,675 GPU-seconds over 10,435 elapsed seconds
+from first launch through last terminal receipt. Running these same
+windows concurrently gave **3.71×** elapsed throughput for 120 new
+training attempts. They cost an estimated **$21.33** in GPU Spot charges
+over those windows. The cumulative 23 reconciled AWS training launches
+account for 97.49 GPU-window hours and an estimated $207.01 before CPU
+staging, storage and final billing. Private receipts are
+`t29/workshop-anchor-wave-summary.json` and
+`t29/workshop-training-spot-estimate.json`.
 
 ## Scope on December 25, 2026
 
