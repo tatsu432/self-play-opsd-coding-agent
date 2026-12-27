@@ -109,6 +109,26 @@ the estimate is $216.00 over 102.33 GPU-window hours. The updated private
 records are `t29/workshop-first-wave-summary.json` and
 `t29/workshop-training-spot-estimate.json`.
 
+## Seed-2027 B memory recovery on December 27, 2026 UTC
+
+B/2027 continuation s003 exited 1 in student auxiliary backpropagation.
+The L40S reported 39.09 GiB in active PyTorch allocations, 2.68 GiB reserved
+and unallocated, and 2.16 GiB free when the operation requested 5.37 GiB.
+The allocation and cutoff were reconciled. It consumed 11,709 GPU-window
+seconds and wrote a verified terminal status with zero committed updates.
+Both the prior episode-148 checkpoint and the failure evidence remain
+preserved.
+
+The scoped s004 retry uses that exact checkpoint and keeps the pinned FP32
+trainer. It moves selected contiguous saved activations to CPU between
+forward and backward and uses the expandable allocator already used on the
+UG recovery path. A separate CUDA witness on the restored model must
+reproduce the RL and auxiliary gradients exactly and reduce allocated
+memory before the trainer can start. The retry is bounded to one optimizer
+update. This configuration is specific to B/2027 recovery.
+[PyTorch saved-tensor hooks](https://docs.pytorch.org/docs/stable/autograd.html#torch.autograd.graph.saved_tensors_hooks) ·
+[PyTorch CUDA allocator options](https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-alloc-conf)
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.

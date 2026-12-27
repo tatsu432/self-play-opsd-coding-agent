@@ -730,3 +730,25 @@ def test_retained_checkpoints_outlive_trainer_pruning(tmp_path, monkeypatch):
     (tmp_path / "retained/000004/state.pt").write_text("changed")
     with pytest.raises(ValueError, match="earlier checkpoint payload differs"):
         stage_archive(tmp_path, tmp_path / "corrupt.tar")
+
+
+def test_saved_activation_recovery_preserves_cpu_gradients(monkeypatch):
+    from pathlib import Path
+
+    import torch
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from portable_memory_recovery import SavedActivations
+
+    x = torch.linspace(0.1, 4.0, 64, dtype=torch.float32).reshape(8, 8).requires_grad_()
+    weights = torch.linspace(-1.0, 1.0, 64, dtype=torch.float32).reshape(8, 8)
+
+    def objective():
+        return (x @ weights).sigmoid().square().sum()
+
+    (expected,) = torch.autograd.grad(objective(), x)
+    recovery = SavedActivations()
+    with recovery.hooks():
+        (actual,) = torch.autograd.grad(objective(), x)
+    assert recovery.bytes == 0
+    assert torch.equal(actual, expected)
