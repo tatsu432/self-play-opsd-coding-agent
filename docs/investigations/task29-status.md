@@ -186,6 +186,14 @@ zero GPU allocations. Each successful relocation reused the original
 reservation. The superseded staging volumes were deleted after their
 replacements were verified.
 
+Subsequent smaller-host segments prefer the preceding verified segment's
+eligible zone. For a confirmed zero-allocation Spot refusal, the launcher
+can restage the same reservation once per remaining eligible zone. It
+checks the absence of a GPU and result objects, funding, vCPU capacity
+and the detached staging disk before changing placement. All six local
+continuation recipes and the zone preference were checked offline. Live
+automatic relocation receipts remain pending.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.
