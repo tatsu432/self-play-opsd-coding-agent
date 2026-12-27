@@ -79,7 +79,7 @@ def qualify(arguments: list[str]) -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--resume", type=Path, required=True)
     parser.add_argument("--resume-sha256", required=True)
-    parser.add_argument("--objective", choices=("B",), required=True)
+    parser.add_argument("--objective", choices=("B", "UG"), required=True)
     args, _ = parser.parse_known_args(arguments)
     manifest = read_json(args.manifest)
     cfg, _, _, _ = verified_snapshot(args.root, manifest)
@@ -91,7 +91,7 @@ def qualify(arguments: list[str]) -> None:
         raise ValueError("The recovery batch checksum differs")
     if (
         record["identity"]["execution"]["anchor"] != manifest["identity_sha256"]
-        or record["identity"]["execution"]["objective"] != "B"
+        or record["identity"]["execution"]["objective"] != args.objective
         or record["episodes"] >= 512
     ):
         raise ValueError("Unexpected recovery checkpoint science identity")
@@ -103,35 +103,43 @@ def qualify(arguments: list[str]) -> None:
     study = Study.__new__(Study)
     study.cfg, study.policy = cfg, policy
 
-    def gradients(memory: SavedActivations | None):
+    def gradients(gated: bool, memory: SavedActivations | None):
         torch.cuda.synchronize()
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
         with torch.random.fork_rng(devices=[policy.device.index]):
             torch.manual_seed(29004)
             if memory is None:
-                rl, aux, metrics = study.student_gradient(sample, gated=True, use_sd=True)
+                rl, aux, metrics = study.student_gradient(sample, gated=gated, use_sd=True)
             else:
                 with memory.hooks():
-                    rl, aux, metrics = study.student_gradient(sample, gated=True, use_sd=True)
+                    rl, aux, metrics = study.student_gradient(sample, gated=gated, use_sd=True)
         peak = torch.cuda.max_memory_allocated()
         return [value.detach().cpu() for value in (*rl, *aux)], metrics, peak
 
-    reference, old_metrics, old_peak = gradients(None)
-    memory = SavedActivations()
-    recovered, new_metrics, new_peak = gradients(memory)
-    if (
-        memory.bytes == 0
-        or new_peak >= old_peak
-        or old_metrics != new_metrics
-        or any(
-            not torch.equal(before, after)
-            for before, after in zip(reference, recovered, strict=True)
+    passes = {}
+    for objective in ("gated", "ungated") if args.objective == "UG" else ("gated",):
+        gated = objective == "gated"
+        reference, old_metrics, old_peak = gradients(gated, None)
+        memory = SavedActivations()
+        recovered, new_metrics, new_peak = gradients(gated, memory)
+        if (
+            memory.bytes == 0
+            or new_peak >= old_peak
+            or old_metrics != new_metrics
+            or any(
+                not torch.equal(before, after)
+                for before, after in zip(reference, recovered, strict=True)
+            )
+        ):
+            raise ValueError(f"Saved-activation recovery failed the {objective} CUDA witness")
+        if not any(bool(tensor.count_nonzero()) for tensor in recovered[len(policy.parameters) :]):
+            raise ValueError(f"Recovery witness has zero {objective} auxiliary gradient")
+        passes[objective] = dict(
+            offloaded_bytes=memory.bytes,
+            historical_peak_bytes=old_peak,
+            recovery_peak_bytes=new_peak,
         )
-    ):
-        raise ValueError("Saved-activation recovery failed its CUDA gradient or memory check")
-    if not any(bool(tensor.count_nonzero()) for tensor in recovered[len(policy.parameters) :]):
-        raise ValueError("Recovery witness has zero auxiliary gradient")
     atomic_json(
         args.output.parent / "memory-recovery.json",
         dict(
@@ -140,9 +148,8 @@ def qualify(arguments: list[str]) -> None:
             checkpoint_iteration=record["iteration"],
             exact_student_components=True,
             witness_tokens=tokens,
-            offloaded_bytes=memory.bytes,
-            historical_peak_bytes=old_peak,
-            recovery_peak_bytes=new_peak,
+            objective=args.objective,
+            passes=passes,
             wrapper_sha256=file_hash(Path(__file__)),
         ),
     )

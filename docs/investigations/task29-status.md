@@ -148,6 +148,22 @@ the live update from episode 148.
 [PyTorch saved-tensor hooks](https://docs.pytorch.org/docs/stable/autograd.html#torch.autograd.graph.saved_tensors_hooks) ·
 [PyTorch CUDA allocator options](https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-alloc-conf)
 
+UG/2027 continuation s003 also exited 1 in the gated auxiliary backward
+pass used for norm matching. It requested 5.09 GiB with 3.81 GiB free and
+181.98 MiB reserved but unallocated. The failed launch consumed 11,471
+GPU-window seconds. The terminal status was the only object version and
+there were zero background checkpoint objects. The instance, cutoff and
+volumes were reconciled. Both versioned archives from episode 148 passed
+checksum readback. The failed allocation's resume receipt matched the
+episode-148 checkpoint archive.
+
+The one-update UG retry is scoped to that predecessor. Its CUDA witness
+requires the original and offloaded paths to return identical RL and
+auxiliary gradients with lower peak allocation for each of the gated and
+ungated passes, before starting the historical update. The B retry keeps
+its previously frozen wrapper hash. No objective, coefficient rule or
+episode endpoint changes. The local renders passed for both objectives.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.
