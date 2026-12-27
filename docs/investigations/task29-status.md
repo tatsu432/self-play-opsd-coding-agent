@@ -163,6 +163,13 @@ auxiliary gradients with lower peak allocation for each of the gated and
 ungated passes, before starting the historical update. The B retry keeps
 its previously frozen wrapper hash. No objective, coefficient rule or
 episode endpoint changes. The local renders passed for both objectives.
+Spot capacity requests in the first zone created zero GPU allocations.
+The existing reservation was staged in a second zone, the previous
+temporary volume was deleted after verifying its replacement, and one
+L40S launched with its independent cutoff. On that GPU both witness
+passes reproduced exact gradients on the same 2,053-token archived turn
+with lower peak allocation. The historical update then started from
+episode 148.
 
 ## Scope on December 25, 2026
 
