@@ -230,6 +230,16 @@ its regional Spot quota still full and created zero GPUs. After confirming
 the earlier cutoff cleanup and the released vCPUs, one retry launched the
 exact B/2029 continuation at episode 356 with its own verified cutoff.
 
+The current-lane timing replay projects about nine further UG windows
+after the two active windows, against five remaining AWS allocations for
+UG. This is a sensitivity estimate based on committed update durations.
+The Yale fallback can use the existing UG/2029 stage or prepare a separate
+UG/2028 stage. The transfer signer verified both archived checkpoints
+against their exact S3 versions. An offline restore fixture checked both
+seeds and rejected a wrong-seed transfer. The second stage requires Yale
+authentication and a verified CPU-only setup job. AWS remains active
+under the existing limits while Yale availability is unresolved.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.
