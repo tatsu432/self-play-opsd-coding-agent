@@ -146,6 +146,24 @@ def staged_training_vcpus(root: Path) -> int:
     return pending
 
 
+def aws_training_allocation(pointer: Path) -> bool:
+    run = (pointer.parent / pointer.read_text().strip()).resolve()
+    if run.parent != pointer.parent.resolve():
+        raise ValueError("Training allocation receipt outside its reservation")
+    job = run / "yale-job-id"
+    if not job.is_file():
+        return True
+    job_id = job.read_text().strip()
+    if (
+        not re.fullmatch(r"online-b202[89]-UG-(first|s\d{3})", pointer.parent.name)
+        or not re.fullmatch(r"[1-9][0-9]*", job_id)
+        or run.name != f"yale-{job_id}"
+        or (run / "launch.json").exists()
+    ):
+        raise ValueError("Invalid Yale training allocation receipt")
+    return False
+
+
 def concurrent_training(root: Path) -> tuple[set[str], float]:
     """Allow only the exact, bounded Phase III allocations declared by their launcher."""
     cells = training_reservations(root)
@@ -154,7 +172,9 @@ def concurrent_training(root: Path) -> tuple[set[str], float]:
     bound = read_json(root / "online-capped-allocation-plan.json")
     training = bound["training"]
     previous = sum(
-        1 for pointer in root.glob("online-b*-*/gpu-prepared") if pointer.parent not in cells
+        1
+        for pointer in root.glob("online-b*-*/gpu-prepared")
+        if pointer.parent not in cells and aws_training_allocation(pointer)
     )
     if previous + len(cells) > training["allocations_max"]:
         raise ValueError("Training reservation ceiling exceeded")

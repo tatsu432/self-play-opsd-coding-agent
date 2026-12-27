@@ -304,6 +304,35 @@ def test_panel_keeps_a_slot_for_staging_training(dispatcher, tmp_path, monkeypat
     assert continue_panel.staged_training_vcpus(tmp_path) == 8
 
 
+def test_yale_training_receipt_preserves_aws_reservation_cap(dispatcher, tmp_path):
+    import continue_panel
+
+    cell = "online-b2028-B-first"
+    (tmp_path / "panel-concurrent-training.json").write_text(json.dumps([cell]))
+    (tmp_path / "online-capped-allocation-plan.json").write_text(
+        json.dumps(
+            dict(training=dict(allocations_max=1, minutes_max=558), spot_bid_ceiling_per_hour_usd=3)
+        )
+    )
+    yale = tmp_path / "online-b2029-UG-s007"
+    run = yale / "yale-38699999"
+    run.mkdir(parents=True)
+    (yale / "gpu-prepared").write_text(run.name)
+    (run / "yale-job-id").write_text("38699999\n")
+
+    ids, ceiling = continue_panel.concurrent_training(tmp_path)
+    assert ids == set()
+    assert ceiling == pytest.approx(30.9)
+
+    (run / "launch.json").touch()
+    with pytest.raises(ValueError, match="Invalid Yale"):
+        continue_panel.concurrent_training(tmp_path)
+    (run / "launch.json").unlink()
+    (run / "yale-job-id").unlink()
+    with pytest.raises(ValueError, match="Training reservation ceiling"):
+        continue_panel.concurrent_training(tmp_path)
+
+
 def test_progress_upload_checksum(dispatcher, monkeypatch, tmp_path):
     import panel_progress
 

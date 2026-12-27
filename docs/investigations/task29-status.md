@@ -239,6 +239,10 @@ against their exact S3 versions. An offline restore fixture checked both
 seeds and rejected a wrong-seed transfer. The second stage requires Yale
 authentication and a verified CPU-only setup job. AWS remains active
 under the existing limits while Yale availability is unresolved.
+Both AWS dispatchers verify the platform of continuation receipts when
+checking the Spot allocation ceiling. A regression test covers a Yale
+receipt alongside a fully reserved AWS allowance and rejects conflicting
+AWS and Yale launch records.
 
 At the 20:52 UTC accounting snapshot, the 30 settled Phase III AWS
 allocations covered **1,504 committed attempts** and **139.21 summed
