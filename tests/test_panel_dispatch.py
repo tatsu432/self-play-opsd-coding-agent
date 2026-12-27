@@ -144,6 +144,69 @@ def test_single_seed_pair_needs_every_offset(dispatcher, tmp_path):
     assert result["by_source"]["source"]["verified"] == {"B": 60, "UG": 57}
 
 
+def test_four_seed_analysis_preserves_the_crossed_panel(dispatcher, tmp_path):
+    from summarize_independent_panel import compare, load_cells
+
+    def write_cell(seed, arm, verified):
+        path = tmp_path / f"{seed}-{arm}"
+        path.mkdir()
+        identity = dict(
+            panel_sha256="p",
+            qualification_sha256="q",
+            budget={"turns": 8},
+            runtime="L40S",
+            source_sha256="c",
+            method=arm,
+            training_seed=seed,
+            inference_seed=36001,
+            online_protocol_sha256="study",
+            checkpoint_episodes=512,
+            checkpoint_sha256=f"checkpoint-{seed}-{arm}",
+        )
+        frozen = dict(identity=identity, start=0, stop=200, tasks=list(range(200)))
+        rows = [
+            dict(
+                task=i,
+                family=i,
+                source="codechef" if i < 100 else "codeforces",
+                seed=evaluation_seed(seed, 36001, "evaluation", str(i)),
+                success=i < verified,
+            )
+            for i in frozen["tasks"]
+        ]
+        (path / "frozen.json").write_text(json.dumps(frozen))
+        (path / "diagnostics.json").write_text(
+            json.dumps(dict(identity=digest(frozen), rows=rows, completed=True))
+        )
+        return path
+
+    seeds = (2026, 2027, 2028, 2029)
+    paths = [
+        write_cell(seed, arm, verified)
+        for seed, gated in zip(seeds, (60, 70, 80, 90), strict=True)
+        for arm, verified in (("B", gated), ("UG", 70))
+    ]
+    result = compare(load_cells(paths), "B", "UG")
+    assert result["training_seeds"] == list(seeds)
+    assert result["difference_pp"] == pytest.approx(2.5)
+    assert result["seed_t_interval"] == pytest.approx([-0.077713, 0.127713], abs=1e-6)
+    assert result["crossed_bootstrap_sensitivity"] == pytest.approx([-0.03375, 0.08625])
+    assert result["practical_threshold_pp"] == 5
+    assert result["by_seed"]["2026"]["right_only"] == 10
+    assert result["by_seed"]["2029"]["left_only"] == 20
+    assert result["by_seed"]["2029"]["conditional_family_interval"] == pytest.approx([0.06, 0.145])
+    assert result["by_source"]["codechef"]["attempts_per_arm"] == 400
+    assert result["by_source"]["codechef"]["verified"] == {"B": 300, "UG": 280}
+    assert result["by_source"]["codeforces"]["verified"] == {"B": 0, "UG": 0}
+
+    path = paths[-1] / "diagnostics.json"
+    mismatched = json.loads(path.read_text())
+    mismatched["rows"][199]["seed"] += 1
+    path.write_text(json.dumps(mismatched))
+    with pytest.raises(ValueError, match="inference seed differs"):
+        load_cells(paths)
+
+
 def test_follower_precredit_budget_and_live_guard(dispatcher, tmp_path, monkeypatch):
     import continue_panel
 

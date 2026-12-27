@@ -47,7 +47,7 @@ with exact optimizer evidence in all three repeats. Applying the gain to
 historical UG non-generation time projects **1.067×** whole-training
 throughput, below the 10% threshold for adopting it. See the
 [execution record](docs/investigations/task29-status.md) for the pinned
-evaluation, allocation limits and recovery instructions.
+evaluation, allocation limits, cutoff timing replay and recovery instructions.
 
 ![Training curves and independent seed-2026 endpoint scores](docs/figures/task29/panel-2026.png)
 

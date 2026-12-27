@@ -109,6 +109,20 @@ the estimate is $216.00 over 102.33 GPU-window hours. The updated private
 records are `t29/workshop-first-wave-summary.json` and
 `t29/workshop-training-spot-estimate.json`.
 
+An offline replay tested whether allowing later updates to start would
+reduce AWS allocations. It replayed every cyclic rotation of each seed-2026
+arm's measured update times, allowing up to three commits per allocation
+within the 495-minute planning window. An interrupted update consumed the
+remaining allocation time and was retried. Moving the B soft cutoff 30
+minutes later reduced the simulated mean from 7.00 to 6.12 allocations
+with zero interruptions. Moving it 45 minutes later reduced the mean to
+6.00 but introduced interrupted updates. For UG, increments of 10 through
+60 minutes left the mean at 7.17 allocations. The scenario uses one seed
+and its rotations are dependent. Live windows retain the measured p90
+policy while durations from the later seeds accumulate. The private replay
+and output are `t29/replay-workshop-cutoffs.py` and
+`t29/workshop-segment-cutoff-sensitivity.json`.
+
 ## Seed-2027 B memory recovery on December 27, 2026 UTC
 
 B/2027 continuation s003 exited 1 in student auxiliary backpropagation.
