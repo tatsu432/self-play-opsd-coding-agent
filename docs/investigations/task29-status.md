@@ -172,7 +172,9 @@ temporary volume was deleted after verifying its replacement, and one
 L40S launched with its independent cutoff. On that GPU both witness
 passes reproduced exact gradients on the same 2,053-token archived turn
 with lower peak allocation. The historical update then started from
-episode 148.
+episode 148 and exited 0 with a verified episode-176 checkpoint. It
+committed 28 episodes in 13,403.81 seconds. On both separate gradient
+checks, peak allocated memory fell from 20.62 to 20.01 GiB.
 
 ## December 27 continuation capacity
 
