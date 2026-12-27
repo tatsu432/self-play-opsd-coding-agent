@@ -11,8 +11,8 @@ The [course submission freeze](docs/investigations/submission-freeze.md) records
 ## Does gating help beyond matching gradient magnitude?
 
 The [Task 29 workshop study](docs/report/task29-workshop.md) compares gated
-OPSD (B) with ungated OPSD (UG) scaled to the gated auxiliary gradient norm
-at **each update**. Both seed-2026 policies reached 512 training attempts.
+OPSD (B) with ungated OPSD (UG) scaled at **each update** to the gated
+auxiliary gradient norm computed on UG's own rollout batch. Both seed-2026 policies reached 512 training attempts.
 Both verified **65/200** independent repairs, with 19 families solved
 only by each policy. The seed-2026 effect was **0.0 percentage points**
 with a conditional 95% family interval of **−6.0 to +6.0 points**. The

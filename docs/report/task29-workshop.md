@@ -5,12 +5,12 @@
 An agent repairs Python programs by editing source and using public tests.
 The verifier also checks hidden tests. Gated on-policy self-distillation (B)
 uses a privileged teacher's token-level advantage over the student to
-weight the distillation signal. The ungated comparator (UG) rescales its
-auxiliary gradient to the gated norm across the entire optimizer batch.
-This comparison asks whether a change in direction yields more verified
-repairs when the auxiliary magnitude is held fixed before joint clipping.
-A common proposer still shares the adapter, so the two policies can induce
-different curricula.
+weight the distillation signal. The ungated comparator (UG) computes
+the gated reference on its own rollout batch and rescales its auxiliary
+gradient to that reference norm before joint clipping. The comparison asks
+whether token weighting improves verified repair when this same-batch
+reference controls auxiliary magnitude. The proposer shares the adapter,
+so each arm can induce a different curriculum as training proceeds.
 
 OPSD supplies the privileged teacher context on student-sampled trajectories.
 SDAR uses a detached sigmoid gate for multi-turn agents. The dynamic norm
@@ -45,6 +45,29 @@ The [independent panel](../investigations/independent-panel-sources.md)
 contains 91 CodeChef, 97 Codeforces and 12 HackerRank families. Each arm
 attempts each family once with the Original budget and matched inference
 seed 36001. Training choices remain independent of these outcomes.
+
+### Dynamic same-batch norm control
+
+For each sampled token, the frozen teacher and student log probabilities
+give a detached gap $d_t = \log p_T(t) - \log p_S(t)$. The auxiliary
+loss multiplies the negative current student log probability by
+$\operatorname{clip}(d_t,-5,5)$ and a token weight. B uses the detached
+weight $\sigma(d_t)$ and UG uses 1. Both paths use the same token and
+group normalization. RL separately uses the logged behavior probabilities
+of the sampled trajectory in the importance ratio.
+
+For a UG optimizer batch let $g_g$ and $g_u$ be the averaged auxiliary
+gradients calculated on those same rollouts with gated and ungated weights.
+With the prespecified B coefficient $\lambda$, the update uses the
+auxiliary term $\lambda (\lVert g_g\rVert_2 / \lVert g_u\rVert_2) g_u$.
+When $\lVert g_u\rVert_2 \leq 10^{-12}$, the code uses coefficient zero
+and records whether matching was undefined. The student RL and proposer
+gradients are then combined with that auxiliary term before joint clipping
+and AdamW. The matched norm is a counterfactual quantity on the UG batch.
+The independently collected B batch, the combined gradient and the resulting
+adapter displacement can each have different norms.
+[Token loss at the pinned trainer](https://github.com/tatsu432/self-play-opsd-coding-agent/blob/0eab1ffc4d4f6d77cdadd148c3d27fc7d704a6c8/src/selfplay_opsd/task19.py#L105) ·
+[Batch norm matching at the pinned trainer](https://github.com/tatsu432/self-play-opsd-coding-agent/blob/0eab1ffc4d4f6d77cdadd148c3d27fc7d704a6c8/src/selfplay_opsd/portable_study.py#L30)
 
 ### Completed seed-2026 training
 
