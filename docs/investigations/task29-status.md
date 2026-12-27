@@ -260,6 +260,18 @@ remaining attempts. Both seed-2029 arms reached episode 384. The UG arm
 exited and reconciled at that checkpoint. Its next continuation waits
 for capacity while UG/2028 recovers a Spot placement from episode 308.
 
+UG/2028 exhausted four smaller-host placements without allocating a GPU.
+Its unused slot went to UG/2029, which resumed from 384 with a verified
+independent cutoff. The UG/2028 stage stayed parked until UG/2027 exited
+at 320. A retry in the parked stage's zone was refused without allocating
+a GPU. Restaging the same checkpoint in UG/2029's recently successful
+zone let UG/2028 resume from 308. Its cutoff passed verification and the
+superseded detached disk was removed after the replacement stage passed.
+B/2027 and B/2028 both exited successfully with verified 384 checkpoints.
+The latter released its temporary 16-vCPU L40S reservation. Subsequent
+continuations prefer the qualified eight-vCPU host so six GPU jobs can
+fit under the regional quota when placements are available.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.
