@@ -257,6 +257,12 @@ episode 96 and advanced to episode 148. The
 [execution record](../investigations/task29-status.md) lists individual
 checkpoints and update times.
 
+By December 27 at 20:52 UTC, **30 settled AWS allocations** had committed
+**1,504 attempts** in **27.46 elapsed hours** over **139.21 summed
+GPU-window hours**, a **5.07×** scheduling gain against the same windows
+in sequence. This interim measurement includes gaps and failed allocations
+in the settled cohort. Four launched allocations were still open.
+
 ## Independent outcomes and uncertainty
 
 In the first paired timing wave, two independent workers completed 40 frozen

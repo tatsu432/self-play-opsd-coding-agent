@@ -41,7 +41,9 @@ Later evaluations share up to six slots across ready pairs as Spot
 capacity becomes available. Each pair keeps its own frozen offsets.
 The first six workshop training allocations committed 172 attempts in
 **4.84 elapsed hours** over **15.58 summed GPU-window hours**, a **3.22×**
-scheduling gain with the historical trainer.
+scheduling gain with the historical trainer. The December 27 interim
+measurement covered 1,504 committed attempts across 30 settled AWS
+allocations at **5.07×** the elapsed pace of those allocations in sequence.
 The shared-gradient replay ran a full archived update **1.29×** faster
 with exact optimizer evidence in all three repeats. Applying the gain to
 historical UG non-generation time projects **1.067×** whole-training

@@ -240,6 +240,22 @@ seeds and rejected a wrong-seed transfer. The second stage requires Yale
 authentication and a verified CPU-only setup job. AWS remains active
 under the existing limits while Yale availability is unresolved.
 
+At the 20:52 UTC accounting snapshot, the 30 settled Phase III AWS
+allocations covered **1,504 committed attempts** and **139.21 summed
+GPU-window hours** over **27.46 elapsed hours**, a **5.07×** scheduling
+gain against the same settled windows in sequence. The elapsed span starts
+at the first GPU launch and ends at the last verified terminal receipt.
+It includes scheduling gaps. Four launched windows were still open and
+are outside both timing totals. The private snapshot
+`t29/workshop-training-spot-estimate-20261227T2052Z.json` records the cohort
+under `phase_three_aws`.
+
+Including independently verified commits in those open windows, the
+six Phase III continuations had advanced through 1,640 of their 2,656
+remaining attempts. Both seed-2029 arms reached episode 384. The UG arm
+exited and reconciled at that checkpoint. Its next continuation waits
+for capacity while UG/2028 recovers a Spot placement from episode 308.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.
