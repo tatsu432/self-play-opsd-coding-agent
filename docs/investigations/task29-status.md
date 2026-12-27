@@ -174,6 +174,18 @@ passes reproduced exact gradients on the same 2,053-token archived turn
 with lower peak allocation. The historical update then started from
 episode 148.
 
+## December 27 continuation capacity
+
+B/2029 and UG/2029 reached 220 and 192 episodes, respectively. A local
+AWS session expiration interrupted the first CPU-only stage for UG/2029's
+next segment. After reauthentication, the terminated stage, its detached
+volume and access resources were reconciled, and the reservation was
+staged again from the same checkpoint. Multiple Spot capacity refusals
+for the two 2029 continuations and the next B/2027 continuation created
+zero GPU allocations. Each successful relocation reused the original
+reservation. The superseded staging volumes were deleted after their
+replacements were verified.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.
