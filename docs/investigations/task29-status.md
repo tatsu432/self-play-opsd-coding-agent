@@ -212,8 +212,16 @@ eligible zone. For a confirmed zero-allocation Spot refusal, the launcher
 can restage the same reservation once per remaining eligible zone. It
 checks the absence of a GPU and result objects, funding, vCPU capacity
 and the detached staging disk before changing placement. All six local
-continuation recipes and the zone preference were checked offline. Live
-automatic relocation receipts remain pending.
+continuation recipes and the zone preference were checked offline.
+
+The next B/2028 and B/2029 reservations exercised automatic relocation.
+All four smaller-host zones refused each reservation, and each refusal
+was verified to have created zero GPU allocations. The existing B/2028
+staging disk was reused on the previously qualified `g6e.4xlarge` L40S
+host. Its reservation used 16 vCPUs under the same Spot-price and
+shutdown ceilings. B/2029's reservation and verified staging disk were
+parked pending regional capacity. Relocation logs, failed launch receipts
+and the exact larger-host adjustment remain in the private ledger.
 
 ## Scope on December 25, 2026
 
