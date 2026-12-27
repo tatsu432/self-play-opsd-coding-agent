@@ -134,6 +134,14 @@ offline receipts are `t29/replay-workshop-update-limits.py` and
 `t29/workshop-update-cap-sensitivity.json`. Live allocation savings have
 yet to be measured.
 
+UG/2029 reached episode 256 in three committed updates. Relative to the
+estimated first update start, even its verified terminal receipt fell
+133 seconds inside the existing soft cutoff. Replaying nine verified
+UG/2029 updates reduced mean allocations from 3.33 to 3.00 at a limit of
+four, with zero modeled interruptions. Regular UG/2029 continuations now
+allow a fourth update under the same deadlines. The other UG lanes keep
+three. The private timing receipt is `t29/2029-UG-update-cap-change.json`.
+
 ## Seed-2027 B memory recovery on December 27, 2026 UTC
 
 B/2027 continuation s003 exited 1 in student auxiliary backpropagation.
