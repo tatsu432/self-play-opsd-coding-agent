@@ -126,6 +126,11 @@ UG recovery path. A separate CUDA witness on the restored model must
 reproduce the RL and auxiliary gradients exactly and reduce allocated
 memory before the trainer can start. The retry is bounded to one optimizer
 update. This configuration is specific to B/2027 recovery.
+The first retry render failed locally. The repaired render reused the
+same reservation for its first CPU stage and GPU allocation. The CUDA
+witness then passed the exact student-gradient check on a 2,093-token
+archived turn with lower peak allocated memory. The retry proceeded to
+the live update from episode 148.
 [PyTorch saved-tensor hooks](https://docs.pytorch.org/docs/stable/autograd.html#torch.autograd.graph.saved_tensors_hooks) ·
 [PyTorch CUDA allocator options](https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-alloc-conf)
 
