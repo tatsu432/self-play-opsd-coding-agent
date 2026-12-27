@@ -223,6 +223,13 @@ shutdown ceilings. B/2029's reservation and verified staging disk were
 parked pending regional capacity. Relocation logs, failed launch receipts
 and the exact larger-host adjustment remain in the private ledger.
 
+B/2027 resumed from 320 when another smaller-host placement became
+available. B/2029 reused its verified staging disk once UG/2028 released
+its allocation at episode 308. AWS's first request after release reported
+its regional Spot quota still full and created zero GPUs. After confirming
+the earlier cutoff cleanup and the released vCPUs, one retry launched the
+exact B/2029 continuation at episode 356 with its own verified cutoff.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.
