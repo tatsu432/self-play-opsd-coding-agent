@@ -123,6 +123,17 @@ policy while durations from the later seeds accumulate. The private replay
 and output are `t29/replay-workshop-cutoffs.py` and
 `t29/workshop-segment-cutoff-sensitivity.json`.
 
+Keeping the same soft cutoffs and varying only the number of updates per
+segment reduced the seed-2026 B replay from 7.00 to 6.12 mean allocations
+at a limit of four updates, with no interruptions. A fifth update offered
+no further reduction. The partial B/2027 timings showed a smaller gain.
+The available UG timings showed no change. New ordinary B segments allow
+four updates and UG segments allow three. First segments, one-update
+recovery and the independent deadlines keep their existing limits. The
+offline receipts are `t29/replay-workshop-update-limits.py` and
+`t29/workshop-update-cap-sensitivity.json`. Live allocation savings have
+yet to be measured.
+
 ## Seed-2027 B memory recovery on December 27, 2026 UTC
 
 B/2027 continuation s003 exited 1 in student auxiliary backpropagation.
