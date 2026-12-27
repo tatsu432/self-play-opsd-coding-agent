@@ -144,7 +144,10 @@ The first retry render failed locally. The repaired render reused the
 same reservation for its first CPU stage and GPU allocation. The CUDA
 witness then passed the exact student-gradient check on a 2,093-token
 archived turn with lower peak allocated memory. The retry proceeded to
-the live update from episode 148.
+the live update from episode 148. It exited 0 after 28 new episodes and
+published a checksum-verified episode-176 checkpoint. The update took
+12,300.45 seconds. On the separate gradient witness, peak allocated
+memory fell from 20.65 to 20.03 GiB.
 [PyTorch saved-tensor hooks](https://docs.pytorch.org/docs/stable/autograd.html#torch.autograd.graph.saved_tensors_hooks) ·
 [PyTorch CUDA allocator options](https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-alloc-conf)
 
