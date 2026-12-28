@@ -8,6 +8,7 @@ import torch
 
 from selfplay_opsd.accelerated import BufferedPolicy, IndependentStreams, Request, capacity
 from selfplay_opsd.core import keyed_seed
+from selfplay_opsd.environment import RepairEnvironment
 from selfplay_opsd.portable_study import (
     IndependentRolloutStudy,
     MatchedUngatedStudy,
@@ -117,11 +118,17 @@ def test_independent_streams_bound_and_release_turn_memory(monkeypatch):
     eager = SimpleNamespace(
         device=torch.device("cuda:0"),
         tokenizer=None,
+        is_coordinator=True,
+        broadcast=lambda value: value,
         cuda_graph=False,
         compiled_step=None,
         generate=sample,
     )
     scheduler = IndependentStreams(eager, bytes_per_token=10)
+    env = RepairEnvironment.__new__(RepairEnvironment)
+    env.policy = scheduler
+    env.verify_source = lambda *, public: public
+    assert env.verify(public=True) is True
 
     def generate(seed, maximum=2):
         return scheduler.generate(

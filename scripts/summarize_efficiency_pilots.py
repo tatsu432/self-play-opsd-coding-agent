@@ -104,11 +104,11 @@ def combined(run: Path) -> dict:
     }
 
 
-def repair_summary(run: Path, report: dict) -> dict:
+def repair_summary(run: Path, report: dict, reference: dict | None = None) -> dict:
     if report["workload"] != "repair":
         raise ValueError("Expected a full-repair benchmark")
     baseline: list[dict] = next(
-        (row["timed"] for row in report["rows"] if row["engine"] == "baseline"), []
+        (row["timed"] for row in (reference or report)["rows"] if row["engine"] == "baseline"), []
     )
     candidate: list[dict] = next(
         (row["timed"] for row in report["rows"] if row["engine"] == "streams"), []
@@ -193,14 +193,12 @@ def split_update(historical: Path, candidate: Path) -> dict:
     }
 
 
-def repair_comparison(reference: Path, alternate: Path) -> dict:
-    left, right = (proof(run / "results", "diagnostics") for run in (reference, alternate))
-    if (
-        left["runtime"]["device"] != "NVIDIA L40S"
-        or left["runtime"]["device"] == right["runtime"]["device"]
-        or any(left[field] != right[field] for field in ("marker", "batch", "precision"))
-        or any(
-            left["runtime"][field] != right["runtime"][field]
+def same_repair_inputs(left: dict, right: dict) -> bool:
+    return (
+        left["workload"] == right["workload"] == "repair"
+        and all(left[field] == right[field] for field in ("marker", "batch", "precision"))
+        and all(
+            left["runtime"][field] == right["runtime"][field]
             for field in (
                 "model_revision",
                 "tokenizer_revision",
@@ -209,6 +207,15 @@ def repair_comparison(reference: Path, alternate: Path) -> dict:
                 "packages",
             )
         )
+    )
+
+
+def repair_comparison(reference: Path, alternate: Path) -> dict:
+    left, right = (proof(run / "results", "diagnostics") for run in (reference, alternate))
+    if (
+        not same_repair_inputs(left, right)
+        or left["runtime"]["device"] != "NVIDIA L40S"
+        or left["runtime"]["device"] == right["runtime"]["device"]
     ):
         raise ValueError("The hardware pilots do not share the same workload and software")
     l40s_summary = repair_summary(reference, left)
@@ -232,14 +239,40 @@ def repair_comparison(reference: Path, alternate: Path) -> dict:
     }
 
 
+def resumed_repair(reference: Path, retry: Path) -> dict:
+    left, right = (proof(run / "results", "diagnostics") for run in (reference, retry))
+    if (
+        not same_repair_inputs(left, right)
+        or left["runtime"]["device"] != right["runtime"]["device"]
+        or any(row["engine"] != "streams" for row in right["rows"])
+    ):
+        raise ValueError("The repair retry requires the same device, workload and software")
+    baseline = repair_summary(reference, left)
+    if baseline["baseline_trials"] != 3 or baseline["stream_trials"] != 0:
+        raise ValueError(
+            "The original run must have three baseline trials and no timed stream trials"
+        )
+    return repair_summary(retry, right, left) | {
+        "baseline_gpu_window_seconds": baseline["launch_to_receipt_seconds"],
+        "baseline_status": baseline["status"],
+    }
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--combined", type=Path)
     parser.add_argument("--split-update", type=Path, nargs=2, metavar=("HISTORICAL", "CANDIDATE"))
     parser.add_argument("--repair", type=Path)
     parser.add_argument("--repair-hardware", nargs=2, type=Path, metavar=("L40S", "ALTERNATE"))
+    parser.add_argument("--resumed-repair", nargs=2, type=Path, metavar=("BASELINE", "STREAMS"))
     args = parser.parse_args()
-    if not (args.combined or args.split_update or args.repair or args.repair_hardware):
+    if not (
+        args.combined
+        or args.split_update
+        or args.repair
+        or args.repair_hardware
+        or args.resumed_repair
+    ):
         parser.error("Specify at least one training or repair pilot")
     results = {}
     if args.combined:
@@ -252,4 +285,6 @@ if __name__ == "__main__":
         )
     if args.repair_hardware:
         results["repair_hardware"] = repair_comparison(*args.repair_hardware)
+    if args.resumed_repair:
+        results["resumed_repair"] = resumed_repair(*args.resumed_repair)
     print(json.dumps(results, indent=2, allow_nan=False))

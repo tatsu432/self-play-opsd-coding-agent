@@ -264,6 +264,8 @@ class TurnScheduler:
             )
         self.policy = policy
         self.tokenizer = policy.tokenizer
+        self.is_coordinator = policy.is_coordinator
+        self.broadcast = policy.broadcast
         self.slots = slots
         self.bytes_per_token = bytes_per_token
         self.queue: Queue = Queue()
@@ -344,6 +346,8 @@ class IndependentStreams:
             raise ValueError("Independent streams require an eager CUDA policy and measured memory")
         self.policy = policy
         self.tokenizer = policy.tokenizer
+        self.is_coordinator = policy.is_coordinator
+        self.broadcast = policy.broadcast
         self.bytes_per_token = bytes_per_token
         self.owner = torch.cuda.current_stream(policy.device)
         free, _ = torch.cuda.mem_get_info(policy.device)
