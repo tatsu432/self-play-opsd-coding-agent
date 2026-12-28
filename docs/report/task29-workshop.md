@@ -329,8 +329,11 @@ the observed 95th-percentile task time from 1.15 to 0.90 gave a median
 paired elapsed reduction of 4.6% and cut the median allocation count
 from 18 to 15. At the 95th percentile of paired elapsed changes, it was 5.9%
 slower. Its longest simulated slice took 261.2 minutes of the 275-minute
-workload limit. The live scheduler retains the 1.15 multiplier. The
-private replay is `t29/panel-scheduling-replay-2026.json`.
+workload limit. On seed 2029 the same 0.90 multiplier was 2.7% slower at
+the median and 18.1% slower at the 95th percentile of paired elapsed
+changes. The live scheduler retains the 1.15 multiplier. The private
+replays are `t29/panel-scheduling-replay-2026.json` and
+`t29/panel-scheduling-replay-2029.json`.
 
 ### Seed-2026 paired result
 
@@ -370,10 +373,55 @@ respective allocations. Generation averaged 16.83 and 16.88 tokens per
 second. The three zero-GPU capacity rejections appear in the execution
 record alongside their CPU staging attempts.
 
-The prespecified four-seed analysis reports the mean paired difference,
-a 95% Student t interval across seeds, and crossed seed-family bootstrap
-sensitivity. The seed-2026 interval describes variation across families
-conditional on this training pair.
+### Seed-2029 paired result
+
+Gated OPSD verified **76 of 200** repairs and norm-matched ungated OPSD
+verified **81 of 200**. They shared 58 successes, with 18 families solved
+by B alone and 23 by UG alone. The paired B−UG effect was **−2.5 percentage
+points**, with a conditional 95% family-bootstrap interval of **−9.0 to
++4.0 points**. The interval includes zero and extends below the prespecified
+−5-point practical threshold.
+
+| Source | Families | B verified | UG verified | B−UG, points |
+|---|---:|---:|---:|---:|
+| CodeChef | 91 | 34 | 35 | −1.10 |
+| Codeforces | 97 | 35 | 36 | −1.03 |
+| HackerRank | 12 | 7 | 10 | −25.00 |
+
+![Seed-2029 training trajectory and independent endpoint scores](../figures/task29/panel-2029.png)
+
+![Seed-2029 paired effect and family interval](../figures/task29/panel-2029-effects.png)
+
+Truncation accounted for 120 of B's 124 failures and 113 of UG's 119.
+Three B and six UG attempts passed public tests but failed hidden tests.
+One B attempt failed with a semantic or runtime error after an edit.
+B and UG produced invalid calls on 112 and 91 attempts. They sampled
+907,626 and 866,733 tokens, with median task times of 253.70 and 245.65
+seconds. The 12 HackerRank families contributed three of the five net
+additional UG repairs.
+
+All **400 attempts** used 19 reconciled AWS allocations, including two
+with zero attempts. The **31.13** summed GPU-window hours spanned
+**8.88 elapsed hours**, a **3.50×** scheduling gain against the same
+windows in sequence. This corresponds to 45.02 attempts per elapsed
+hour and 12.85 per summed GPU-window hour. Sampled utilization averaged
+64.8% for B and 64.6% for UG. Generation averaged 16.94 and 16.93 tokens
+per second, respectively. Peak sampled memory was 41,059 MiB for B and
+44,467 MiB for UG. Historical Spot price intervals imply **$60.12** across
+the launch-to-receipt windows ($30.90 for B and $29.22 for UG). CPU staging,
+storage and final billing are separate.
+
+### Interim comparison across the two completed seeds
+
+The two paired effects were 0.0 and −2.5 percentage points. The interim
+mean was **−1.25 points**, with a 95% Student t interval across the two
+training seeds of **−17.13 to +14.63 points**. Crossed seed-family bootstrap
+sensitivity gave **−7.0 to +4.5 points**. Its seed resampling reuses two
+training runs and its family resampling reuses the same 200 task families
+across seeds. The observed effects leave substantial uncertainty about
+the study mean and the ±5-point practical threshold. The UG/2027 and
+UG/2028 continuations require another 208 training attempts before their
+pairs can enter the prespecified four-seed analysis.
 
 ## Reproduction
 
@@ -388,11 +436,13 @@ uv run python scripts/plot_portable_online.py "$p/t29/curves.json" "$p/panel-202
 ```
 
 After coverage verification the follower wrote `panel-2026-summary.json`
-under the private root using `scripts/summarize_independent_panel.py --compare B UG`
-and one `--slice` per verified results directory. Pass the summary between
-the training file and output path to plot both panels. To analyze all four
-seeds once complete, run the same command with `--ledger-root "$p"` in
-place of the slice arguments. It verifies both complete arms for every
-seed. Use `--training-seeds 2026` for the completed first pair alone. Report
-sampled GPU utilization, wall time, actual billed costs and throughput
-separately from reservations.
+and `panel-2029-summary.json` under the private root. To reproduce the
+seed-2029 figures, replace 2026 with 2029 in the commands above. The
+ledger-based analysis verifies both complete arms for every requested
+seed. Use `--training-seeds 2026 2029` for the two completed pairs or
+omit that option when all four pairs have finished.
+
+```bash
+uv run python scripts/summarize_independent_panel.py --ledger-root "$p" --training-seeds 2026 2029 --compare B UG
+uv run python scripts/panel_accounting.py "$p" --seed 2029
+```

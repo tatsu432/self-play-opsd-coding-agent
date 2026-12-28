@@ -26,4 +26,14 @@ computation and exact checks across three repeats. Its projected whole-training
 improvement was 6.7%, below the 10% adoption gate. Static CUDA graphs ran
 development repairs 1.43× faster end to end and changed behavior probabilities.
 Continuation therefore uses the pinned historical runtime. The remaining
-six endpoints and their paired frozen evaluations are in progress.
+authorized training allocations committed 2,448 attempts across 45
+settled GPU allocations. That work occupied 40.48 elapsed hours across
+209.10 summed GPU-window hours, a 5.17× scheduling gain.
+
+The seed-2029 panel reconciled all 400 attempts across 19 allocations in
+8.88 elapsed hours over 31.13 summed GPU-window hours (3.50×). Gated scored
+76/200 and ungated scored 81/200, for −2.5 percentage points with a
+conditional 95% interval of −9.0 to +4.0. Together the completed pairs
+cover 800/1,600 attempts. The full local suite passed 614 tests with 23
+skipped. Ruff lint, format and mypy passed. Two ungated training
+continuations still require authorized capacity at 448 and 368 episodes.

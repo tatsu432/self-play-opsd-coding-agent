@@ -376,6 +376,28 @@ verified cutoff. The controller kept one reservation for those offsets
 and verified the replacement stage before removing the two detached
 staging volumes.
 
+### Seed-2029 panel reconciled on December 28, 2026
+
+All 200 offsets per arm passed the frozen evaluator checks. Gated verified
+76 repairs and ungated verified 81. Their conditional paired difference
+was −2.5 points, with a 95% family-bootstrap interval of −9.0 to +4.0.
+The 19 allocations included one bootstrap failure and one worker reclaimed
+by AWS before publishing results. They used 112,053 summed GPU-window
+seconds over 31,983 elapsed seconds, a 3.50× scheduling gain. Historical
+Spot prices imply $60.12 before CPU staging, storage and final billing.
+No scoped evaluation instances or detached staging disks remained after
+reconciliation. The second pair brings verified coverage to 800 of 1,600
+attempts. Accepted results and all 38 settled evaluation allocations
+remain in the ledger. Do not duplicate either finished panel.
+
+Private receipts include `panel-2029-summary.json`,
+`t29/panel-2029-spot-prices.json`, `t29/panel-2029-final-aws-reconciliation.json`
+and `t29/seed-2029-panel-analysis/`. The [workshop report](../report/task29-workshop.md)
+records both pairs and the interim crossed-bootstrap sensitivity. UG/2027
+and UG/2028 remain held at 448 and 368 episodes under the current AWS
+allocation limit. Resume only from the verified checkpoints once the
+remaining scope is authorized on AWS or accessible on Yale.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.

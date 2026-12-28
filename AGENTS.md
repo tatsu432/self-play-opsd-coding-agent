@@ -17,8 +17,11 @@ historical runtime. Candidate runs retain their research identities. Keep
 training decisions independent of panel outcomes.
 
 All four gated checkpoints and the seed-2026 and seed-2029 ungated
-checkpoints are verified at 512 episodes. The seed-2029 evaluation is
-running. The 32 AWS ungated allocations are reconciled. UG/2027 and
+checkpoints are verified at 512 episodes. Seed 2029 completed all 400
+frozen attempts with 76/200 gated and 81/200 ungated repairs. The paired
+interval is −9.0 to +4.0 points, conditional on the seed. Its 19 settled
+allocations used 31.13 GPU-window hours over 8.88 elapsed hours (3.50×).
+The 32 AWS ungated training allocations are reconciled. UG/2027 and
 UG/2028 wait at 448 and 368 for authorized capacity. Preserve the
 checkpoints and the original per-arm and total AWS limits.
 

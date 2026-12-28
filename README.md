@@ -16,12 +16,14 @@ auxiliary gradient norm computed on UG's own rollout batch. Both seed-2026 polic
 Both verified **65/200** independent repairs, with 19 families solved
 only by each policy. The seed-2026 effect was **0.0 percentage points**
 with a conditional 95% family interval of **−6.0 to +6.0 points**.
-Both seed-2029 policies reached verified 512-attempt endpoints and their
-frozen evaluation has started. All gated endpoints are verified. The
-seed-2027 and seed-2028 ungated runs are checkpointed at 448 and 368
-while they wait for authorized capacity. The target is 1,600 evaluation
-attempts across four training seeds. The original replication below used
-a fixed coefficient for A′.
+At seed 2029, B verified **76/200** repairs and UG verified **81/200**.
+The paired effect was **−2.5 percentage points** with a conditional
+95% family interval of **−9.0 to +4.0 points**. The two completed pairs
+account for **800 of 1,600** planned attempts. Their intervals still
+leave uncertainty about the prespecified ±5-point practical threshold.
+All gated endpoints are verified. The seed-2027 and seed-2028 ungated
+runs are checkpointed at 448 and 368 while they wait for authorized
+capacity. The original replication below used a fixed coefficient for A′.
 
 Generation consumed 60.43 of 79.58 hours in committed seed-2026 updates.
 B and UG spent 5.01 and 10.07 hours on student backward work. The
@@ -43,6 +45,8 @@ attempts and uses half as many regional Spot vCPUs per worker. The six
 workshop continuations use that host with independent shutdown deadlines.
 Later evaluations share up to six slots across ready pairs as Spot
 capacity becomes available. Each pair keeps its own frozen offsets.
+Seed 2029 verified all 400 attempts in **8.88 elapsed hours** over
+**31.13 summed GPU-window hours**, a **3.50×** scheduling gain.
 The first six workshop training allocations committed 172 attempts in
 **4.84 elapsed hours** over **15.58 summed GPU-window hours**, a **3.22×**
 scheduling gain with the historical trainer. The December 27 interim
