@@ -346,6 +346,10 @@ ungated slice based on measured latency. The coordinator reattached to
 the live workers after one reservation changed zones following a verified
 zero-GPU refusal. A sixth reservation produced zero GPUs in both attempted
 zones and was deferred. The same offsets remain available for dispatch.
+The repeated refusal after the initial cooldown also created zero GPUs.
+The coordinator reattached to the five workers with verified cutoffs.
+A 90-minute cooldown on the repeatedly refused zone avoids repeated CPU
+staging while the other zones and the existing workers remain eligible.
 
 ## Scope on December 25, 2026
 

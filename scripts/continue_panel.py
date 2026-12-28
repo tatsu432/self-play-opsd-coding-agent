@@ -430,7 +430,16 @@ def recent_capacity_rejections(jobs: list[dict], now: dt.datetime) -> frozenset[
         if (retry := job.get("capacity_retry"))
         and retry["prior_gpu_allocations"] == 0
         and retry["prior_zone"] in SMALL_L40S_ZONES
-        and now - dt.timedelta(minutes=240 if retry["prior_zone"] == "us-east-1b" else 30)
+        and now
+        - dt.timedelta(
+            minutes=min(
+                240,
+                max(
+                    240 if retry["prior_zone"] == "us-east-1b" else 30,
+                    retry.get("cooldown_minutes", 0),
+                ),
+            )
+        )
         <= dt.datetime.fromisoformat(retry["recorded_at"])
         <= now
     )
