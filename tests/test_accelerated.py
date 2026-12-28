@@ -1,9 +1,12 @@
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
+from threading import Barrier
 from types import SimpleNamespace
 
 import pytest
 import torch
 
-from selfplay_opsd.accelerated import BufferedPolicy, Request, capacity
+from selfplay_opsd.accelerated import BufferedPolicy, IndependentStreams, Request, capacity
 from selfplay_opsd.portable_study import MatchedUngatedStudy, SharedGradientStudy
 from selfplay_opsd.task19_policy import STUDENT_SAMPLING, SharedPolicy
 from selfplay_opsd.task19_train import joint_step
@@ -88,6 +91,47 @@ def test_batched_sampling_and_independent_rng(cached):
     p.base.model.broken = True
     with pytest.raises(FloatingPointError):
         p.batch(requests, STUDENT_SAMPLING)
+
+
+def test_independent_streams_bound_and_release_turn_memory(monkeypatch):
+    barrier = Barrier(2, timeout=2)
+    stream = SimpleNamespace(wait_stream=lambda owner: None, synchronize=lambda: None)
+    monkeypatch.setattr(torch.cuda, "current_stream", lambda device: stream)
+    monkeypatch.setattr(torch.cuda, "Stream", lambda *, device: stream)
+    monkeypatch.setattr(torch.cuda, "stream", lambda current: nullcontext())
+    monkeypatch.setattr(torch.cuda, "mem_get_info", lambda device: (120, 120))
+    monkeypatch.setattr(torch.cuda, "memory_allocated", lambda device: 0)
+    monkeypatch.setattr(torch.cuda, "memory_reserved", lambda device: 0)
+
+    def sample(prompt, maximum, seed, *, thinking, sampling, cached):
+        if seed < 0:
+            raise RuntimeError("sample failed")
+        barrier.wait()
+        return prompt, maximum, seed, thinking, sampling, cached
+
+    eager = SimpleNamespace(
+        device=torch.device("cuda:0"),
+        tokenizer=None,
+        cuda_graph=False,
+        compiled_step=None,
+        generate=sample,
+    )
+    scheduler = IndependentStreams(eager, bytes_per_token=10)
+
+    def generate(seed, maximum=2):
+        return scheduler.generate(
+            [seed, 9], maximum, seed, thinking=True, sampling=STUDENT_SAMPLING, cached=True
+        )
+
+    with pytest.raises(MemoryError):
+        generate(3, maximum=8)
+    with pytest.raises(RuntimeError, match="sample failed"):
+        generate(-1)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outputs = list(pool.map(generate, (1, 2)))
+    assert [item[:3] for item in outputs] == [([1, 9], 2, 1), ([2, 9], 2, 2)]
+    assert scheduler.peak_active_turns == 2
+    assert scheduler.in_use == scheduler.active_turns == 0
 
 
 @pytest.mark.parametrize("successes", [0, 1, 4])

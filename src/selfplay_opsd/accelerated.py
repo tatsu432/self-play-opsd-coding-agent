@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
+from threading import Condition, local
 
 import torch
 from torch import Tensor
@@ -326,3 +327,61 @@ class TurnScheduler:
                 for entry, sample in zip(waiting[:size], outputs, strict=True):
                     entry[-1].set_result(sample)
                 del waiting[:size]
+
+
+class IndependentStreams:
+    """Overlap independent single-request turns without padding their model inputs."""
+
+    def __init__(self, policy: BufferedPolicy, bytes_per_token: int):
+        if (
+            bytes_per_token < 1
+            or policy.device.type != "cuda"
+            or policy.cuda_graph
+            or policy.compiled_step is not None
+        ):
+            raise ValueError("Independent streams require an eager CUDA policy and measured memory")
+        self.policy = policy
+        self.tokenizer = policy.tokenizer
+        self.bytes_per_token = bytes_per_token
+        self.owner = torch.cuda.current_stream(policy.device)
+        free, _ = torch.cuda.mem_get_info(policy.device)
+        reusable = torch.cuda.memory_reserved(policy.device) - torch.cuda.memory_allocated(
+            policy.device
+        )
+        self.limit = int((free + reusable) * 0.75)
+        self.in_use = 0
+        self.active_turns = 0
+        self.peak_active_turns = 0
+        self.admission = Condition()
+        self.streams = local()
+
+    def encode(self, *args, **kwargs):
+        return self.policy.encode(*args, **kwargs)
+
+    def generate(self, prompt, maximum, seed, *, thinking, sampling, cached):
+        estimate = (len(prompt) + maximum) * self.bytes_per_token
+        if estimate > self.limit:
+            raise MemoryError("One turn exceeds the measured independent-stream budget")
+        with self.admission:
+            self.admission.wait_for(lambda: self.in_use + estimate <= self.limit)
+            self.in_use += estimate
+            self.active_turns += 1
+            self.peak_active_turns = max(self.peak_active_turns, self.active_turns)
+        try:
+            stream = getattr(self.streams, "current", None)
+            if stream is None:
+                stream = torch.cuda.Stream(device=self.policy.device)
+                stream.wait_stream(self.owner)
+                self.streams.current = stream
+            with torch.cuda.stream(stream):
+                try:
+                    return self.policy.generate(
+                        prompt, maximum, seed, thinking=thinking, sampling=sampling, cached=cached
+                    )
+                finally:
+                    stream.synchronize()
+        finally:
+            with self.admission:
+                self.in_use -= estimate
+                self.active_turns -= 1
+                self.admission.notify_all()

@@ -8,6 +8,7 @@ import hashlib
 import os
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 from statistics import median, quantiles
@@ -20,6 +21,7 @@ from task23_experiment import check_canary
 
 from selfplay_opsd.accelerated import (
     BufferedPolicy,
+    IndependentStreams,
     Request,
     TurnScheduler,
     capacity,
@@ -262,16 +264,17 @@ def repair_batch_ready(size: int, cases: int, bytes_per_token: int) -> bool:
     return size == 1 or (size <= cases and bytes_per_token > 0)
 
 
-def dev_repairs(policy, cfg, cases, worker, size, memory):
-    from concurrent.futures import ThreadPoolExecutor
-
-    scheduler = TurnScheduler(policy, size, memory) if size > 1 else None
+def dev_repairs(policy, cfg, cases, worker, size, memory, *, independent_streams=False):
+    scheduler = (
+        TurnScheduler(policy, size, memory) if size > 1 and not independent_streams else None
+    )
+    streamed = IndependentStreams(policy, memory) if independent_streams else None
 
     def attempt(pair):
         task, oracle = pair
         events = []
         result = repair(
-            scheduler or policy,
+            streamed or scheduler or policy,
             worker,
             cfg,
             task,
@@ -284,7 +287,7 @@ def dev_repairs(policy, cfg, cases, worker, size, memory):
         return data, [(e["call"], e["result"]) for e in events], result.timings
 
     try:
-        if scheduler:
+        if scheduler or streamed:
             with ThreadPoolExecutor(max_workers=size) as pool:
                 outputs = list(pool.map(attempt, cases))
         else:
@@ -294,6 +297,7 @@ def dev_repairs(policy, cfg, cases, worker, size, memory):
             scheduler.close()
     return dict(
         episodes=len(outputs),
+        concurrent_turns=streamed.peak_active_turns if streamed else None,
         verified=sum(row["success"] for row, _, _ in outputs),
         tokens=sum(len(turn["ids"]) for row, _, _ in outputs for turn in row["turns"]),
         timings={
@@ -442,6 +446,8 @@ def run(args):
                     )
                 per_token = 0
                 engine_sizes = [1] if engine in {"baseline", "graph"} else sizes
+                if engine == "streams":
+                    engine_sizes = [size for size in sizes if size > 1]
                 if engine == "compile" and args.compile_batch_size is not None:
                     engine_sizes = [args.compile_batch_size]
                 for size in engine_sizes:
@@ -471,7 +477,13 @@ def run(args):
                                 policy.generate = SharedPolicy.generate.__get__(policy)
                             try:
                                 return dev_repairs(
-                                    policy, cfg, cases, worker, size, args.bytes_per_token
+                                    policy,
+                                    cfg,
+                                    cases,
+                                    worker,
+                                    size,
+                                    args.bytes_per_token,
+                                    independent_streams=engine == "streams",
                                 )
                             finally:
                                 if engine == "baseline":
@@ -541,7 +553,7 @@ if __name__ == "__main__":
     cli.add_argument(
         "--engines",
         nargs="+",
-        choices=["baseline", "buffered", "compile", "graph", "recompute"],
+        choices=["baseline", "buffered", "compile", "graph", "recompute", "streams"],
         default=["baseline", "buffered"],
     )
     cli.add_argument("--tokens", type=int, default=64)
@@ -574,6 +586,10 @@ if __name__ == "__main__":
         "recompute" in args.engines and args.workload != "update"
     ):
         cli.error("Compile applies to decoding and recompute applies to updates")
+    if "streams" in args.engines and (
+        args.workload != "repair" or args.bytes_per_token < 1 or max(args.batch_sizes) < 2
+    ):
+        cli.error("Independent CUDA streams require concurrent repairs and a measured memory bound")
     if args.compile_batch_size is not None and (
         "compile" not in args.engines or args.compile_batch_size not in {1, *args.batch_sizes}
     ):
