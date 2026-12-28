@@ -428,7 +428,12 @@ checkpoint write. Throughput increased from 13.15 to 15.01 attempts per
 GPU-hour, a 1.142× gain. Peak allocated memory was 27.69 GiB and 27.50 GiB.
 This passes the performance rule at the tested update size. The next
 check uses one historical and one candidate allocation from the same
-anchor with up to eight rollout groups each.
+anchor with up to eight rollout groups each. Each uses one L40S with
+a 275-minute cutoff and a $13.75 GPU ceiling. Both allocations can run
+concurrently with the two repair pilots to reduce elapsed time. The
+cross-region guard verifies the instance and cutoff for each scope and
+accepts up to four active benchmark GPUs within the existing account
+budget. The optional vLLM GPU allocation waits for capacity.
 
 The development repair benchmark compares eager repair turns with
 independent CUDA streams using the same repair tasks, actual behavior

@@ -252,7 +252,7 @@ def headroom(
         ):
             raise ValueError("Invalid benchmark reservation registry")
         benchmarks += tuple((root / name).resolve() for name in registered)
-    if len(benchmarks) > 7 or len(set(benchmarks)) != len(benchmarks):
+    if len(benchmarks) > 8 or len(set(benchmarks)) != len(benchmarks):
         raise ValueError("Too many or duplicate benchmark reservations")
     for benchmark in benchmarks:
         if benchmark.parent != root:
@@ -304,7 +304,7 @@ def headroom(
         if not active_ids <= permitted:
             raise ValueError(f"Outstanding EC2 allocations in {region}")
         active_benchmarks += len(active_ids)
-    if active_benchmarks > 3:
+    if active_benchmarks > 4:
         raise ValueError("Outstanding EC2 allocations exceed the benchmark limit")
     end = dt.datetime.now(dt.UTC).date() + dt.timedelta(days=1)
     costs = json.loads(
