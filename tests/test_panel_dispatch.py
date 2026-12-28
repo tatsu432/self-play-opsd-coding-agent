@@ -641,9 +641,10 @@ def test_cpu_prefetch_must_recover_its_staging_time(dispatcher, tmp_path, monkey
     assert continue_panel.model_prefetch_helps(jobs)
 
 
-def test_panel_refill_uses_free_vcpus_and_zones(dispatcher):
+def test_panel_refill_uses_free_vcpus_and_zones(dispatcher, tmp_path, monkeypatch):
     import datetime as dt
 
+    import continue_panel
     from continue_panel import recent_capacity_rejections, refill_panel_slots
 
     pending = [dict(availability_zone="us-east-1d"), dict(availability_zone="us-east-1a")]
@@ -669,6 +670,22 @@ def test_panel_refill_uses_free_vcpus_and_zones(dispatcher):
     assert not recent_capacity_rejections(
         [dict(capacity_retry=repeated)], now + dt.timedelta(hours=2)
     )
+    (tmp_path / "ec2-final-state.json").write_text('{"State":"terminated"}')
+    monkeypatch.setattr(
+        continue_panel, "launch_and_receipt", lambda path: (now, now + dt.timedelta(minutes=45))
+    )
+    released = dict(
+        availability_zone="us-east-1c",
+        instance_type="g6e.2xlarge",
+        result=dict(seconds=[13.0], path=str(tmp_path / "results")),
+    )
+    assert not recent_capacity_rejections(
+        [dict(capacity_retry=repeated), released], now + dt.timedelta(hours=1)
+    )
+    repeated_later = repeated | {"recorded_at": (now + dt.timedelta(minutes=50)).isoformat()}
+    assert recent_capacity_rejections(
+        [dict(capacity_retry=repeated_later), released], now + dt.timedelta(hours=1)
+    ) == {"us-east-1c"}
     first_zone = failed | {"prior_zone": "us-east-1b"}
     assert recent_capacity_rejections(
         [dict(capacity_retry=first_zone)], now + dt.timedelta(hours=1)

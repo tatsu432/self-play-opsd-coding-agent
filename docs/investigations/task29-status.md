@@ -350,6 +350,12 @@ The repeated refusal after the initial cooldown also created zero GPUs.
 The coordinator reattached to the five workers with verified cutoffs.
 A 90-minute cooldown on the repeatedly refused zone avoids repeated CPU
 staging while the other zones and the existing workers remain eligible.
+The scheduler can reconsider a zone sooner when a qualified smaller L40S
+allocation in that zone subsequently terminates with verified results.
+The reconciled UG slice at offsets 20–44 supplied that evidence for
+`us-east-1d`. A gated slice at offsets 98–125 reused the zone and launched
+**21.4 minutes before** the old cooldown would have expired. Its cutoff
+was verified and the coordinator reattached without repeating offsets.
 
 ## Scope on December 25, 2026
 

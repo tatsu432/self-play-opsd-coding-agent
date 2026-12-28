@@ -25,7 +25,7 @@ from dispatch_panel import (
     proof,
     validate_rows,
 )
-from panel_accounting import accounting, schedule_measurement
+from panel_accounting import accounting, launch_and_receipt, schedule_measurement
 from panel_aws import aws, fetch_telemetry
 
 from selfplay_opsd.core import read_json
@@ -424,25 +424,38 @@ def refill_panel_slots[SlotTarget](
 
 
 def recent_capacity_rejections(jobs: list[dict], now: dt.datetime) -> frozenset[str]:
-    return frozenset(
-        retry["prior_zone"]
-        for job in jobs
-        if (retry := job.get("capacity_retry"))
-        and retry["prior_gpu_allocations"] == 0
-        and retry["prior_zone"] in SMALL_L40S_ZONES
-        and now
-        - dt.timedelta(
-            minutes=min(
-                240,
-                max(
-                    240 if retry["prior_zone"] == "us-east-1b" else 30,
-                    retry.get("cooldown_minutes", 0),
-                ),
-            )
-        )
-        <= dt.datetime.fromisoformat(retry["recorded_at"])
-        <= now
-    )
+    unavailable: dict[str, dt.datetime] = {}
+    for job in jobs:
+        retry = job.get("capacity_retry")
+        if (
+            not retry
+            or retry["prior_gpu_allocations"]
+            or retry["prior_zone"] not in SMALL_L40S_ZONES
+        ):
+            continue
+        zone = retry["prior_zone"]
+        default_minutes = 240 if zone == "us-east-1b" else 30
+        minutes = min(240, max(default_minutes, retry.get("cooldown_minutes", 0)))
+        recorded = dt.datetime.fromisoformat(retry["recorded_at"])
+        if now - dt.timedelta(minutes=minutes) <= recorded <= now:
+            unavailable[zone] = max(recorded, unavailable.get(zone, recorded))
+    for job in jobs:
+        zone = job.get("availability_zone")
+        result = job.get("result", {})
+        if (
+            zone not in unavailable
+            or job.get("instance_type") != L40S_HOST_TYPES[1]
+            or not result.get("seconds")
+            or result.get("bootstrap_failed")
+        ):
+            continue
+        path = Path(result["path"])
+        if read_json(path.parent / "ec2-final-state.json")["State"] != "terminated":
+            continue
+        _, released = launch_and_receipt(path)
+        if unavailable[zone] < released <= now:
+            del unavailable[zone]
+    return frozenset(unavailable)
 
 
 def publish_summary(root: Path, seed: int, jobs: list) -> None:
