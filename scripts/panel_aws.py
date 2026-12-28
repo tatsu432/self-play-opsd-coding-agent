@@ -12,7 +12,14 @@ import sys
 import tarfile
 from pathlib import Path
 
-from dispatch_panel import ARMS, L40S_HOST_TYPES, ROOT, expected_identity, validate_limits
+from dispatch_panel import (
+    ARMS,
+    L40S_HOST_TYPES,
+    ROOT,
+    bootstrap_failure,
+    expected_identity,
+    validate_limits,
+)
 
 from selfplay_opsd.core import read_json
 from selfplay_opsd.storage import file_hash
@@ -367,6 +374,14 @@ def run(ticket: Path):
         configure_smaller_host_zone(
             cell, job.get("availability_zone", "us-east-1d" if arm == "B" else "us-east-1a")
         )
+    boot = cell / "gpu-template-boot.sh"
+    boot_text = boot.read_text()
+    old_lock_wait = "DPkg::Lock::Timeout=90 "
+    new_lock_wait = "DPkg::Lock::Timeout=300 "
+    if boot_text.count(old_lock_wait) == 2 and new_lock_wait not in boot_text:
+        boot.write_text(boot_text.replace(old_lock_wait, new_lock_wait))
+    elif old_lock_wait in boot_text or boot_text.count(new_lock_wait) != 2:
+        raise ValueError("Unexpected GPU package installation template")
     validate_scripts(cell, job)
     archive = read_json(cell / "resume-receipt.json")
     endpoint_path = Path((root / f"online-b{seed}-{arm}-endpoint").read_text().strip())
@@ -394,7 +409,24 @@ def run(ticket: Path):
         "--output",
         "text",
     )
-    if remote.get("Versions") or remote.get("DeleteMarkers") or active != "0":
+    expected_failures = set()
+    for prior in jobs:
+        if (
+            prior["expected"] == expected
+            and prior["start"] == job["start"]
+            and bootstrap_failure(root, prior)
+        ):
+            zero = read_json(Path(prior["result"]["path"]).parent / "bootstrap-zero-attempts.json")
+            if zero["bucket"] != archive["bucket"]:
+                raise ValueError("Bootstrap receipt belongs to a different bucket")
+            expected_failures.add((zero["key"], zero["version"]))
+    if (
+        remote.get("IsTruncated")
+        or {(row["Key"], row["VersionId"]) for row in remote.get("Versions", [])}
+        != expected_failures
+        or remote.get("DeleteMarkers")
+        or active != "0"
+    ):
         raise ValueError("Prior slice on AWS")
     (cell / "dispatch-claim").mkdir()
     pause_hash = file_hash(root / "aws-compute-paused")

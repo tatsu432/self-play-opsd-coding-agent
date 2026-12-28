@@ -72,6 +72,54 @@ def test_deadlines_and_evidence(dispatcher, tmp_path):
         dispatcher.proof(tmp_path, "frozen")
 
 
+def test_bootstrap_failure_counts_as_allocation_and_reopens_offsets(
+    dispatcher, tmp_path, monkeypatch
+):
+    import archive_online_traces
+
+    expected = {"training_seed": 2029, "method": "B"}
+    records = []
+    first = dispatcher.reserve(records, expected, 50)
+    run = tmp_path / "retained-failure" / "run"
+    results = run / "results"
+    results.mkdir(parents=True)
+    status = dict(phase="bootstrap", exit_code=100, artifact_upload_failed=0)
+    status_path = results / "status.json"
+    status_path.write_text(json.dumps(status))
+    (results / "status-proof.json").write_text(
+        json.dumps(
+            dict(
+                VersionId="version",
+                ServerSideEncryption="AES256",
+                ChecksumSHA256=base64.b64encode(
+                    hashlib.sha256(status_path.read_bytes()).digest()
+                ).decode(),
+            )
+        )
+    )
+    for name in ("cleaned-at", "cutoff-cleaned"):
+        (run / name).touch()
+    for name in ("stage-volume-count", "attached-volume-count"):
+        (run / name).write_text("0\n")
+    prefix = "research/diagnostics/selfplay-panel-b2029-b-i000-20261228000000"
+    (run / "identity.json").write_text(json.dumps(dict(bucket="expected", prefix=prefix)))
+    (run / "ec2-final-state.json").write_text(json.dumps(dict(State="terminated")))
+    listing = dict(
+        IsTruncated=False, Versions=[dict(Key=f"{prefix}/status.json", VersionId="version")]
+    )
+    monkeypatch.setattr(archive_online_traces, "s3", lambda *args, **kwargs: listing)
+
+    listing["Versions"].append(dict(Key=f"{prefix}/progress/001.json", VersionId="unexpected"))
+    with pytest.raises(ValueError, match="additional remote evidence"):
+        dispatcher.record_bootstrap_failure(tmp_path, results, records, expected)
+    listing["Versions"].pop()
+    dispatcher.record_bootstrap_failure(tmp_path, results, records, expected)
+    assert dispatcher.bootstrap_failure(tmp_path, first)
+    retry = dispatcher.reserve(records, expected, 50)
+    assert (retry["start"], retry["stop"]) == (0, 20)
+    assert len(records) == 2
+
+
 def test_verify_offset_and_identity(dispatcher):
     expected = {"training_seed": 2026, "runtime": {"device": "L40S"}}
     panel = [

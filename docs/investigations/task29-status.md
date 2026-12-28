@@ -316,6 +316,19 @@ L40S workers have disjoint arm-specific scopes and verified independent
 cutoffs. Follow-up slices use the observed timing and the same frozen
 evaluator, Original inference budget and master seed.
 
+The first gated slice exited during bootstrap because Ubuntu's unattended
+package updater held the installer lock beyond the 90-second wait.
+It produced zero evaluation attempts and consumed 146 GPU-window seconds.
+The terminated allocation, verified status object and disk cleanup remain
+in the panel ledger and count toward the 80-allocation ceiling. The same
+gated offsets were retried once after the bootstrap check verified that
+the failed worker published only its status. The retry uses a 300-second
+package lock wait and passed cutoff and incremental attempt verification.
+The ungated slice continued through the recovery. The pooled controller
+is queued to restart from the reconciled ledger after its original
+ungated worker returns. Local regression validation passed 613 tests,
+with 23 skipped. Ruff checks and mypy also passed.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.

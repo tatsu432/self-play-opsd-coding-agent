@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from statistics import mean
 
-from dispatch_panel import proof, validate_rows
+from dispatch_panel import bootstrap_failure, proof, validate_rows
 
 from selfplay_opsd.core import read_json
 
@@ -55,10 +55,27 @@ def accounting(root: Path, seed: int, arm: str) -> dict:
     times = []
     samples = []
     by_host = defaultdict(list)
+    bootstrap_failures = 0
     for job in jobs:
         if "result" not in job:
             raise ValueError("Unsettled allocation")
         path = Path(job["result"]["path"])
+        start, end = launch_and_receipt(path)
+        elapsed = (end - start).total_seconds()
+        times.append(elapsed)
+        host = job.get("instance_type", "g6e.4xlarge")
+        if bootstrap_failure(root, job):
+            bootstrap_failures += 1
+            by_host[host].append(
+                dict(
+                    attempts=0,
+                    tokens=0,
+                    generation_seconds=0,
+                    task_seconds=0,
+                    allocation_seconds=elapsed,
+                )
+            )
+            continue
         frozen = proof(path, "frozen")
         report = proof(path, "diagnostics")
         rows = validate_rows(frozen, report, job["expected"], panel, job["start"], job["stop"])
@@ -67,10 +84,7 @@ def accounting(root: Path, seed: int, arm: str) -> dict:
             raise ValueError("Duplicate results")
         observed |= offsets
         run = path.parent
-        start, end = launch_and_receipt(path)
-        elapsed = (end - start).total_seconds()
-        times.append(elapsed)
-        by_host[job.get("instance_type", "g6e.4xlarge")].append(
+        by_host[host].append(
             {
                 "attempts": len(rows),
                 "tokens": sum(row["tokens"] for row in rows),
@@ -98,6 +112,7 @@ def accounting(root: Path, seed: int, arm: str) -> dict:
         seed=seed,
         arm=arm,
         allocations=len(jobs),
+        bootstrap_failures=bootstrap_failures,
         by_instance_type={
             host: {key: sum(row[key] for row in records) for key in records[0]}
             for host, records in sorted(by_host.items())

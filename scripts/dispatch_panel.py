@@ -7,6 +7,7 @@ import base64
 import fcntl
 import math
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -46,6 +47,104 @@ def proof(directory: Path, stem: str) -> dict:
     ):
         raise ValueError(f"Invalid version or checksum for {stem}")
     return read_json(data)
+
+
+def terminal_panel_status(root: Path, path: Path) -> dict:
+    run = path.parent
+    status = proof(path, "status")
+    if (
+        not path.is_relative_to(root)
+        or not (run / "cleaned-at").is_file()
+        or not (run / "cutoff-cleaned").is_file()
+        or status["artifact_upload_failed"]
+        or read_json(run / "ec2-final-state.json")["State"] != "terminated"
+        or any(
+            (run / file).read_text().strip() != "0"
+            for file in ("stage-volume-count", "attached-volume-count")
+        )
+    ):
+        raise ValueError("Reconcile termination, disks and uploads first")
+    return status
+
+
+def bootstrap_failure(root: Path, job: dict) -> bool:
+    result = job.get("result", {})
+    if not result.get("bootstrap_failed"):
+        return False
+    path = Path(result["path"])
+    status = terminal_panel_status(root, path)
+    identity = read_json(path.parent / "identity.json")
+    remote = read_json(path.parent / "bootstrap-zero-attempts.json")
+    expected = job["expected"]
+    prefix = (
+        f"research/diagnostics/selfplay-panel-b{expected['training_seed']}-"
+        f"{expected['method'].lower()}-i{job['start']:03d}-"
+    )
+    if (
+        (status["phase"], status["exit_code"]) != ("bootstrap", 100)
+        or not re.fullmatch(re.escape(prefix) + r"\d{14}", identity["prefix"])
+        or remote
+        != {
+            "bucket": identity["bucket"],
+            "key": f"{identity['prefix']}/status.json",
+            "version": read_json(path / "status-proof.json")["VersionId"],
+        }
+        or result["seconds"]
+        or file_hash(path / "status.json") != result["sha256"]
+    ):
+        raise ValueError("Unverified zero-attempt bootstrap failure")
+    return True
+
+
+def record_bootstrap_failure(root: Path, path: Path, records: list, expected: dict) -> None:
+    from archive_online_traces import s3
+
+    status = terminal_panel_status(root, path)
+    if (status["phase"], status["exit_code"]) != ("bootstrap", 100):
+        raise ValueError("Unexpected bootstrap exit")
+    identity = read_json(path.parent / "identity.json")
+    prefix = identity["prefix"]
+    version = read_json(path / "status-proof.json")["VersionId"]
+    listing = s3(
+        "list-object-versions",
+        "--bucket",
+        identity["bucket"],
+        "--prefix",
+        f"{prefix}/",
+        "--no-paginate",
+        timeout=30,
+    )
+    key = f"{prefix}/status.json"
+    if (
+        listing["IsTruncated"]
+        or listing.get("DeleteMarkers")
+        or [(row["Key"], row["VersionId"]) for row in listing.get("Versions", [])]
+        != [(key, version)]
+    ):
+        raise ValueError("The bootstrap failure has additional remote evidence")
+    (job,) = [
+        row
+        for row in records
+        if row["expected"] == expected
+        and "result" not in row
+        and re.fullmatch(
+            rf"research/diagnostics/selfplay-panel-b{expected['training_seed']}-"
+            rf"{expected['method'].lower()}-i{row['start']:03d}-\d{{14}}",
+            prefix,
+        )
+    ]
+    atomic_json(
+        path.parent / "bootstrap-zero-attempts.json",
+        {
+            "bucket": identity["bucket"],
+            "key": key,
+            "version": version,
+        },
+    )
+    job["result"] = dict(
+        path=str(path), sha256=file_hash(path / "status.json"), seconds=[], bootstrap_failed=True
+    )
+    bootstrap_failure(root, job)
 
 
 def endpoint(root: Path, seed: int, arm: str) -> dict:
@@ -257,7 +356,9 @@ def main() -> None:
     parser.add_argument(
         "--runner", type=Path, help="Approved site wrapper receiving a single immutable reservation"
     )
-    parser.add_argument("--settle", type=Path, help="Terminal verified slice results directory")
+    settlement = parser.add_mutually_exclusive_group()
+    settlement.add_argument("--settle", type=Path, help="Terminal verified slice results directory")
+    settlement.add_argument("--settle-bootstrap-failure", type=Path)
     args = parser.parse_args()
     os.umask(0o077)
     root = args.root.resolve()
@@ -267,21 +368,16 @@ def main() -> None:
     with (root / "panel-dispatch.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         records = read_json(ledger) if ledger.exists() else []
+        if args.settle_bootstrap_failure:
+            record_bootstrap_failure(
+                root, args.settle_bootstrap_failure.resolve(strict=True), records, expected
+            )
+            atomic_json(ledger, records)
+            print("Reconciled a zero-attempt bootstrap allocation")
+            return
         if args.settle:
             path = args.settle.resolve(strict=True)
-            status = proof(path, "status")
-            if not (path.parent / "cleaned-at").is_file() or status["artifact_upload_failed"]:
-                raise ValueError("Reconcile termination, disks and uploads first")
-            if (
-                not path.is_relative_to(root)
-                or not (path.parent / "cutoff-cleaned").is_file()
-                or read_json(path.parent / "ec2-final-state.json")["State"] != "terminated"
-                or any(
-                    (path.parent / f).read_text().strip() != "0"
-                    for f in ("stage-volume-count", "attached-volume-count")
-                )
-            ):
-                raise ValueError("Incomplete terminal cleanup")
+            status = terminal_panel_status(root, path)
             frozen = proof(path, "frozen")
             report = proof(path, "diagnostics")
             (job,) = [
@@ -316,6 +412,8 @@ def main() -> None:
             parser.error("Supply reconciled pre-credit headroom")
         for record in records:
             if "result" in record:
+                if bootstrap_failure(root, record):
+                    continue
                 result = record["result"]
                 if file_hash(Path(result["path"]) / "diagnostics.json") != result["sha256"]:
                     raise ValueError("Settled results changed")

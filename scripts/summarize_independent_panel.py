@@ -160,7 +160,11 @@ def verified_ledger_paths(root: Path, seeds: list[int]) -> list[Path]:
         coverage = verify_history(root, records, seed)
         if len(coverage) != 2 or any(offsets != set(range(200)) for offsets in coverage.values()):
             raise ValueError(f"Both 200-attempt panel arms are required for seed {seed}")
-        paths.extend(Path(job["result"]["path"]) for job in records)
+        paths.extend(
+            Path(job["result"]["path"])
+            for job in records
+            if not job["result"].get("bootstrap_failed")
+        )
     return paths
 
 
