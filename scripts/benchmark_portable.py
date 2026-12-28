@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 from statistics import median, quantiles
+from threading import Lock
 
 import torch
 from qualify_portable_training import state_digest
@@ -269,6 +270,16 @@ def dev_repairs(policy, cfg, cases, worker, size, memory, *, independent_streams
         TurnScheduler(policy, size, memory) if size > 1 and not independent_streams else None
     )
     streamed = IndependentStreams(policy, memory) if independent_streams else None
+    execute = worker.execute
+    if streamed:
+        # Slurm provisions a separate execution step per verifier request.
+        worker_lock = Lock()
+
+        def queued_execute(*args, **kwargs):
+            with worker_lock:
+                return execute(*args, **kwargs)
+
+        worker.execute = queued_execute
 
     def attempt(pair):
         task, oracle = pair
@@ -295,6 +306,8 @@ def dev_repairs(policy, cfg, cases, worker, size, memory, *, independent_streams
     finally:
         if scheduler:
             scheduler.close()
+        if streamed:
+            worker.execute = execute
     return dict(
         episodes=len(outputs),
         concurrent_turns=streamed.peak_active_turns if streamed else None,
