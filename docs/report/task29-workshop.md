@@ -382,6 +382,6 @@ and one `--slice` per verified results directory. Pass the summary between
 the training file and output path to plot both panels. To analyze all four
 seeds once complete, run the same command with `--ledger-root "$p"` in
 place of the slice arguments. It verifies both complete arms for every
-seed. Use `--training-seeds 2026` for the completed first pair alone. Report sampled
-GPU utilization, wall time, actual billed costs and throughput separately
-from reservations. The remaining six endpoints are in the training phase.
+seed. Use `--training-seeds 2026` for the completed first pair alone. Report
+sampled GPU utilization, wall time, actual billed costs and throughput
+separately from reservations.

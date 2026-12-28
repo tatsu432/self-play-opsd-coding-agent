@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 import base64
 import fcntl
+import json
 import math
 import os
 import re
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from selfplay_opsd.core import digest, read_json
@@ -49,14 +51,12 @@ def proof(directory: Path, stem: str) -> dict:
     return read_json(data)
 
 
-def terminal_panel_status(root: Path, path: Path) -> dict:
+def terminal_panel_cleanup(root: Path, path: Path) -> None:
     run = path.parent
-    status = proof(path, "status")
     if (
         not path.is_relative_to(root)
         or not (run / "cleaned-at").is_file()
         or not (run / "cutoff-cleaned").is_file()
-        or status["artifact_upload_failed"]
         or read_json(run / "ec2-final-state.json")["State"] != "terminated"
         or any(
             (run / file).read_text().strip() != "0"
@@ -64,6 +64,13 @@ def terminal_panel_status(root: Path, path: Path) -> dict:
         )
     ):
         raise ValueError("Reconcile termination, disks and uploads first")
+
+
+def terminal_panel_status(root: Path, path: Path) -> dict:
+    terminal_panel_cleanup(root, path)
+    status = proof(path, "status")
+    if status["artifact_upload_failed"]:
+        raise ValueError("Reconcile the panel artifact uploads first")
     return status
 
 
@@ -145,6 +152,118 @@ def record_bootstrap_failure(root: Path, path: Path, records: list, expected: di
         path=str(path), sha256=file_hash(path / "status.json"), seconds=[], bootstrap_failed=True
     )
     bootstrap_failure(root, job)
+
+
+def spot_interrupted_without_attempts(root: Path, job: dict) -> bool:
+    result = job.get("result", {})
+    if not result.get("spot_interrupted_without_attempts"):
+        return False
+    path = Path(result["path"])
+    terminal_panel_cleanup(root, path)
+    receipt = path.parent / "spot-zero-attempts.json"
+    data = read_json(receipt)
+    identity = read_json(path.parent / "identity.json")
+    (launch,) = read_json(path.parent / "launch.json")["Instances"]
+    expected = job["expected"]
+    prefix = (
+        f"research/diagnostics/selfplay-panel-b{expected['training_seed']}-"
+        f"{expected['method'].lower()}-i{job['start']:03d}-"
+    )
+    if (
+        result["seconds"]
+        or file_hash(receipt) != result["sha256"]
+        or data["bucket"] != identity["bucket"]
+        or data["prefix"] != identity["prefix"]
+        or data["instance"] != launch["InstanceId"]
+        or data["spot_request"] != launch["SpotInstanceRequestId"]
+        or data["reason"] != "Server.SpotInstanceTermination"
+        or not re.fullmatch(re.escape(prefix) + r"\d{14}", data["prefix"])
+        or datetime.fromisoformat(data["ended_at"]) <= datetime.fromisoformat(launch["LaunchTime"])
+    ):
+        raise ValueError("Unverified zero-attempt Spot interruption")
+    return True
+
+
+def failure_without_attempts(root: Path, job: dict) -> bool:
+    return bootstrap_failure(root, job) or spot_interrupted_without_attempts(root, job)
+
+
+def record_empty_spot_interruption(root: Path, path: Path, records: list, expected: dict) -> None:
+    from archive_online_traces import s3
+    from panel_aws import aws
+
+    terminal_panel_cleanup(root, path)
+    run = path.parent
+    identity = read_json(run / "identity.json")
+    (launch,) = read_json(run / "launch.json")["Instances"]
+    instance_id = launch["InstanceId"]
+    prefix = identity["prefix"]
+    (job,) = [
+        row
+        for row in records
+        if row["expected"] == expected
+        and "result" not in row
+        and re.fullmatch(
+            rf"research/diagnostics/selfplay-panel-b{expected['training_seed']}-"
+            rf"{expected['method'].lower()}-i{row['start']:03d}-\d{{14}}",
+            prefix,
+        )
+    ]
+    instance = json.loads(
+        aws(
+            "ec2",
+            "describe-instances",
+            "--instance-ids",
+            instance_id,
+            "--query",
+            "Reservations[0].Instances[0]",
+            "--output",
+            "json",
+        )
+    )
+    reason = instance.get("StateReason", {}).get("Code")
+    transition = re.fullmatch(
+        r"Service initiated \(([^)]+) GMT\)", instance["StateTransitionReason"]
+    )
+    if (
+        instance["InstanceId"] != instance_id
+        or instance["State"]["Name"] != "terminated"
+        or instance["SpotInstanceRequestId"] != launch["SpotInstanceRequestId"]
+        or reason != "Server.SpotInstanceTermination"
+        or transition is None
+    ):
+        raise ValueError("Expected a terminal AWS Spot interruption")
+    listing = s3(
+        "list-object-versions",
+        "--bucket",
+        identity["bucket"],
+        "--prefix",
+        f"{prefix}/",
+        "--no-paginate",
+        timeout=30,
+    )
+    if listing["IsTruncated"] or listing.get("DeleteMarkers") or listing.get("Versions"):
+        raise ValueError("The interrupted Spot worker has remote evidence requiring reconciliation")
+    ended = datetime.strptime(transition[1], "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC)
+    receipt = run / "spot-zero-attempts.json"
+    atomic_json(
+        receipt,
+        dict(
+            bucket=identity["bucket"],
+            instance=instance_id,
+            prefix=prefix,
+            reason=reason,
+            ended_at=ended.isoformat(),
+            spot_request=launch["SpotInstanceRequestId"],
+        ),
+    )
+    job["result"] = dict(
+        path=str(path),
+        sha256=file_hash(receipt),
+        seconds=[],
+        spot_interrupted_without_attempts=True,
+    )
+    spot_interrupted_without_attempts(root, job)
 
 
 def endpoint(root: Path, seed: int, arm: str) -> dict:
@@ -359,6 +478,7 @@ def main() -> None:
     settlement = parser.add_mutually_exclusive_group()
     settlement.add_argument("--settle", type=Path, help="Terminal verified slice results directory")
     settlement.add_argument("--settle-bootstrap-failure", type=Path)
+    settlement.add_argument("--settle-empty-spot", type=Path)
     args = parser.parse_args()
     os.umask(0o077)
     root = args.root.resolve()
@@ -374,6 +494,13 @@ def main() -> None:
             )
             atomic_json(ledger, records)
             print("Reconciled a zero-attempt bootstrap allocation")
+            return
+        if args.settle_empty_spot:
+            record_empty_spot_interruption(
+                root, args.settle_empty_spot.resolve(strict=True), records, expected
+            )
+            atomic_json(ledger, records)
+            print("Reconciled a Spot interruption before any evaluation attempts")
             return
         if args.settle:
             path = args.settle.resolve(strict=True)
@@ -412,7 +539,7 @@ def main() -> None:
             parser.error("Supply reconciled pre-credit headroom")
         for record in records:
             if "result" in record:
-                if bootstrap_failure(root, record):
+                if failure_without_attempts(root, record):
                     continue
                 result = record["result"]
                 if file_hash(Path(result["path"]) / "diagnostics.json") != result["sha256"]:

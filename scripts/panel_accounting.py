@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from statistics import mean
 
-from dispatch_panel import bootstrap_failure, proof, validate_rows
+from dispatch_panel import failure_without_attempts, proof, validate_rows
 
 from selfplay_opsd.core import read_json
 
@@ -16,7 +16,9 @@ def launch_and_receipt(path: Path) -> tuple[datetime, datetime]:
     run = path.parent
     launch = read_json(run / "launch.json")["Instances"][0]["LaunchTime"]
     start = datetime.fromisoformat(launch)
-    end = datetime.fromisoformat(proof(path, "status")["ended_at"])
+    interruption = run / "spot-zero-attempts.json"
+    status = read_json(interruption) if interruption.is_file() else proof(path, "status")
+    end = datetime.fromisoformat(status["ended_at"])
     if end <= start or not (run / "cutoff-cleaned").is_file():
         raise ValueError("Invalid allocation")
     return start, end
@@ -56,6 +58,7 @@ def accounting(root: Path, seed: int, arm: str) -> dict:
     samples = []
     by_host = defaultdict(list)
     bootstrap_failures = 0
+    spot_interruptions = 0
     for job in jobs:
         if "result" not in job:
             raise ValueError("Unsettled allocation")
@@ -64,8 +67,9 @@ def accounting(root: Path, seed: int, arm: str) -> dict:
         elapsed = (end - start).total_seconds()
         times.append(elapsed)
         host = job.get("instance_type", "g6e.4xlarge")
-        if bootstrap_failure(root, job):
-            bootstrap_failures += 1
+        if failure_without_attempts(root, job):
+            bootstrap_failures += int(job["result"].get("bootstrap_failed", False))
+            spot_interruptions += int(job["result"].get("spot_interrupted_without_attempts", False))
             by_host[host].append(
                 dict(
                     attempts=0,
@@ -113,6 +117,7 @@ def accounting(root: Path, seed: int, arm: str) -> dict:
         arm=arm,
         allocations=len(jobs),
         bootstrap_failures=bootstrap_failures,
+        spot_interruptions_without_attempts=spot_interruptions,
         by_instance_type={
             host: {key: sum(row[key] for row in records) for key in records[0]}
             for host, records in sorted(by_host.items())

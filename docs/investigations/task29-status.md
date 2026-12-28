@@ -357,6 +357,14 @@ The reconciled UG slice at offsets 20–44 supplied that evidence for
 **21.4 minutes before** the old cooldown would have expired. Its cutoff
 was verified and the coordinator reattached without repeating offsets.
 
+AWS reclaimed the gated worker at offsets 151–177 before it published
+any results. The provider's interruption record and an empty version
+listing for that exact result prefix verified the loss. Its 433-second
+GPU window counts as an allocation. The dispatcher retained the receipt
+and reopened those offsets after disk and cutoff cleanup. The coordinator
+reattached to the other workers after verifying their cutoffs. The full
+local suite passed 614 tests with 23 skipped. Ruff checks and mypy passed.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.

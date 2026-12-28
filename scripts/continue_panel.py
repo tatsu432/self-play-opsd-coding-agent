@@ -20,8 +20,8 @@ from dispatch_panel import (
     L40S_HOST_TYPES,
     ROOT,
     SMALL_L40S_ZONES,
-    bootstrap_failure,
     expected_identity,
+    failure_without_attempts,
     proof,
     validate_rows,
 )
@@ -42,7 +42,7 @@ def verify_history(root: Path, jobs: list, seed: int = 2026) -> dict[str, set[in
         arm = job["expected"]["method"]
         if "result" not in job or job["expected"] != identities[arm]:
             raise ValueError("Unsettled allocation or changed identity")
-        if bootstrap_failure(root, job):
+        if failure_without_attempts(root, job):
             continue
         result = job["result"]
         path = Path(result["path"])
@@ -319,7 +319,12 @@ def smaller_host_qualified(jobs: list) -> bool:
     samples = {host: [0, 0.0, 0] for host in L40S_HOST_TYPES}
     for job in jobs:
         host = job.get("instance_type", L40S_HOST_TYPES[0])
-        if host not in samples or "result" not in job or job["result"].get("bootstrap_failed"):
+        if (
+            host not in samples
+            or "result" not in job
+            or job["result"].get("bootstrap_failed")
+            or job["result"].get("spot_interrupted_without_attempts")
+        ):
             continue
         rows = proof(Path(job["result"]["path"]), "diagnostics")["rows"]
         samples[host][0] += sum(row["tokens"] for row in rows)
@@ -341,7 +346,11 @@ def model_prefetch_helps(jobs: list) -> bool:
     previous = {}
     experiments = []
     for job in jobs:
-        if "result" not in job or job["result"].get("bootstrap_failed"):
+        if (
+            "result" not in job
+            or job["result"].get("bootstrap_failed")
+            or job["result"].get("spot_interrupted_without_attempts")
+        ):
             continue
         result = job["result"]
         run = Path(result["path"]).parent
@@ -462,7 +471,7 @@ def publish_summary(root: Path, seed: int, jobs: list) -> None:
     slices = [
         arg
         for job in jobs
-        if not bootstrap_failure(root, job)
+        if not failure_without_attempts(root, job)
         for arg in ("--slice", job["result"]["path"])
     ]
     summary = json.loads(

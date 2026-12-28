@@ -146,6 +146,52 @@ def test_verify_offset_and_identity(dispatcher):
             )
 
 
+def test_empty_spot_interruption_counts_the_allocation_and_reopens_offsets(
+    dispatcher, tmp_path, monkeypatch
+):
+    import archive_online_traces
+    import panel_aws
+    from panel_accounting import schedule_measurement
+
+    expected = {"training_seed": 2029, "method": "B"}
+    records = []
+    first = dispatcher.reserve(records, expected, 50)
+    run = tmp_path / "stop" / "run"
+    path = run / "results"
+    path.mkdir(parents=True)
+    for name in ("cleaned-at", "cutoff-cleaned"):
+        (run / name).touch()
+    for name in ("stage-volume-count", "attached-volume-count"):
+        (run / name).write_text("0\n")
+    (run / "ec2-final-state.json").write_text('{"State":"terminated"}')
+    prefix = "research/diagnostics/selfplay-panel-b2029-b-i000-20261228000000"
+    (run / "identity.json").write_text(json.dumps(dict(bucket="study", prefix=prefix)))
+    launch = dict(
+        InstanceId="instance", SpotInstanceRequestId="spot", LaunchTime="2026-12-28T00:00:00+00:00"
+    )
+    (run / "launch.json").write_text(json.dumps(dict(Instances=[launch])))
+    instance = launch | dict(
+        State={"Name": "terminated"},
+        StateReason={"Code": "Server.SpotInstanceTermination"},
+        StateTransitionReason="Service initiated (2026-12-28 00:07:13 GMT)",
+    )
+    monkeypatch.setattr(panel_aws, "aws", lambda *args: json.dumps(instance))
+    listing = {"IsTruncated": False, "Versions": [{"Key": f"{prefix}/progress/001.json"}]}
+    monkeypatch.setattr(archive_online_traces, "s3", lambda *args, **kwargs: listing)
+    with pytest.raises(ValueError, match="remote evidence"):
+        dispatcher.record_empty_spot_interruption(tmp_path, path, records, expected)
+
+    listing["Versions"].clear()
+    dispatcher.record_empty_spot_interruption(tmp_path, path, records, expected)
+    assert dispatcher.failure_without_attempts(tmp_path, first)
+    accounting = schedule_measurement([first])
+    assert accounting["summed_launch_to_receipt_seconds"] == 433
+    assert accounting["attempts"] == 0
+    assert accounting["allocations"] == 1
+    retry = dispatcher.reserve(records, expected, 50)
+    assert (retry["start"], retry["stop"]) == (0, 20)
+
+
 def test_single_seed_pair_needs_every_offset(dispatcher, tmp_path):
     from summarize_independent_panel import compare, load_cells
 
