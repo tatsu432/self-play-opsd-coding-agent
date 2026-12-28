@@ -409,7 +409,9 @@ The UG/2028 continuation obtained an L40S through provider-selected
 placement after fixed-zone refusals. It used an encrypted copy of the
 verified staging volume and the original trainer, checkpoint and cutoff
 protocol. Its replacement and the earlier UG/2027 worker have verified
-independent shutdown schedules.
+independent shutdown schedules. UG/2027's first new durable commit reached
+476 attempts at iteration 19. Its 28-attempt update took 7,487 seconds.
+Only completed endpoint pairs enter the frozen evaluation dispatch.
 
 The combined-engine benchmark compares buffered generation and shared UG
 gradients with the historical path. It times matched on-policy updates
@@ -417,6 +419,16 @@ from the same anchor, checks sample and optimizer evidence, and compares
 uninterrupted and restored continuation. The qualification records wall
 time through checkpoint writing. Its promotion rule requires three exact
 pairs, exact recovery and at least 10% wall-throughput improvement.
+The L40S allocation completed exit 0 with 7,844 GPU-window seconds.
+Three paired four-attempt updates reproduced the sampled batch and
+optimizer evidence. The uninterrupted and restored next updates matched
+across the adapter, diagnostics and full recovery state. Median update
+time fell from 1,095.26 seconds to 959.16 seconds, through the verified
+checkpoint write. Throughput increased from 13.15 to 15.01 attempts per
+GPU-hour, a 1.142× gain. Peak allocated memory was 27.69 GiB and 27.50 GiB.
+This passes the performance rule at the tested update size. The next
+check uses one historical and one candidate allocation from the same
+anchor with up to eight rollout groups each.
 
 The development repair benchmark compares eager repair turns with
 independent CUDA streams using the same repair tasks, actual behavior
@@ -432,7 +444,13 @@ same staged inputs, with a 21:12:44 UTC cutoff and $10.09 maximum GPU
 charge. Its bootstrap inherited the L40S device-name check and exited
 before measuring a repair. The failed instance, both volumes and its
 cutoff were reconciled. The corrected launch validates a single Blackwell
-device and reuses the verified staging snapshot. A cross-device result requires
+device and reuses the verified staging snapshot. Its cutoff is 22:50:07
+UTC on December 28, with a $14.86 maximum GPU charge. Each warm-up
+generated 27,260 tokens on the same three development repairs. L40S took
+1,615 seconds and Blackwell took 943 seconds, a 1.71× warm-up wall-time
+ratio. All six attempts failed verification and the repair-trace digests
+differed across devices. The repeated timed comparisons are in progress.
+A cross-device result requires
 the actual device identity, three repeats of the same workload, and an
 independent comparison of trace digests. These benchmarks use verified
 available credits and per-instance shutdown schedules.

@@ -58,7 +58,7 @@ def recovery_state(checkpoint: Path) -> str:
     )
 
 
-def update(study: Task21Study, groups: int = 1) -> dict:
+def update(study: Task21Study, groups: int = 1, *, require_all: bool = True) -> dict:
     before = study.episodes
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
@@ -66,12 +66,17 @@ def update(study: Task21Study, groups: int = 1) -> dict:
     metrics = study.update(groups, [])
     torch.cuda.synchronize()
     elapsed = time.perf_counter() - started
+    attempts = study.episodes - before
     if (
         study.latest is None
-        or study.episodes - before != study.student_group_size * groups
+        or not 0 < attempts <= study.student_group_size * groups
+        or attempts % study.student_group_size
+        or (require_all and attempts != study.student_group_size * groups)
         or not metrics["shared"]["optimizer_step"]
     ):
-        raise ValueError("Qualification requires all requested groups and a nonzero optimizer step")
+        raise ValueError(
+            "Qualification requires complete rollout groups and a nonzero optimizer step"
+        )
     record = CheckpointManager.verify(study.latest)
     batch = study.output / "batches" / record["batch"]["path"]
     if file_hash(batch) != record["batch"]["sha256"]:
@@ -238,6 +243,9 @@ def run(args) -> None:
         "worker": worker.identity(),
         "data": repository.hash,
     }
+    if args.timing_only:
+        frozen["purpose"] = "portable-on-policy-training-timing"
+        frozen["groups_requested"] = args.groups
     atomic_json(args.output / "frozen.json", frozen)
     if decoder == "historical":
         policy = SharedPolicy(cfg)
@@ -280,7 +288,17 @@ def run(args) -> None:
         record,
     )
     direct.recompute_auxiliary = gradient == "recompute"
-    first = update(direct, args.groups)
+    first = update(direct, args.groups, require_all=not args.timing_only)
+    if args.timing_only:
+        atomic_json(
+            args.output / "diagnostics.json",
+            {
+                "identity": digest(frozen),
+                "ready": False,
+                "single_update": first | {"evidence": update_evidence(direct)},
+            },
+        )
+        return
     assert direct.latest is not None
     checkpoint = direct.latest
     first_meta = CheckpointManager.verify(checkpoint)
@@ -400,9 +418,12 @@ def main() -> None:
     parser.add_argument("--objective", choices=("B", "UG"), default="B")
     parser.add_argument("--groups", choices=range(1, 9), type=int, default=1)
     parser.add_argument("--timed-pairs", choices=(1, 2, 3), type=int, default=1)
+    parser.add_argument("--timing-only", action="store_true")
     args = parser.parse_args()
     if args.timed_pairs > 1 and not args.compare_historical:
         parser.error("Multiple paired timings require --compare-historical")
+    if args.timing_only and args.compare_historical:
+        parser.error("Single-update timing uses one engine per allocation")
     os.umask(0o077)
     run(args)
 

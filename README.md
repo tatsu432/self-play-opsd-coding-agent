@@ -60,10 +60,11 @@ committed 28 more attempts before handing off to a fresh allocation.
 The shared-gradient replay ran a full archived update **1.29×** faster
 with exact optimizer evidence in all three repeats. Applying the gain to
 historical UG non-generation time projects **1.067×** whole-training
-throughput, below the 10% threshold for adopting it. A matched on-policy
-benchmark times the combined change through checkpoint writing. A separate
-development benchmark measures complete repair turns with independent CUDA
-streams and a serialized tool worker. See the
+throughput. Buffered generation and shared gradients together reached
+**1.142×** end-to-end throughput on three matched four-attempt UG updates,
+with exact sampled and optimizer evidence and exact checkpoint recovery.
+A larger-batch timing check and the separately scoped repair benchmarks
+are in progress. See the
 [execution record](docs/investigations/task29-status.md) for the pinned
 evaluation, allocation limits, cutoff timing replay and recovery instructions.
 

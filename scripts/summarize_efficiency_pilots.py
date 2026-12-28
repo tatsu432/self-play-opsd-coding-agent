@@ -11,7 +11,7 @@ from dispatch_panel import proof
 from panel_accounting import launch_and_receipt
 from summarize_portable_benchmark import summarize
 
-from selfplay_opsd.core import digest
+from selfplay_opsd.core import digest, read_json
 
 
 def combined(run: Path) -> dict:
@@ -107,8 +107,12 @@ def combined(run: Path) -> dict:
 def repair_summary(run: Path, report: dict) -> dict:
     if report["workload"] != "repair":
         raise ValueError("Expected a full-repair benchmark")
-    baseline = next((row["timed"] for row in report["rows"] if row["engine"] == "baseline"), [])
-    candidate = next((row["timed"] for row in report["rows"] if row["engine"] == "streams"), [])
+    baseline: list[dict] = next(
+        (row["timed"] for row in report["rows"] if row["engine"] == "baseline"), []
+    )
+    candidate: list[dict] = next(
+        (row["timed"] for row in report["rows"] if row["engine"] == "streams"), []
+    )
     if any(row["episodes"] != 3 or row["seconds"] <= 0 for row in baseline + candidate):
         raise ValueError("A repair trial has incomplete development coverage or invalid timing")
     result = summarize(run)
@@ -132,6 +136,60 @@ def repair_summary(run: Path, report: dict) -> dict:
         "passes_repair_gate": (
             exact is True and speedup is not None and speedup >= 1.1 and result["status"] == 0
         ),
+    }
+
+
+def split_update(historical: Path, candidate: Path) -> dict:
+    observations = []
+    for run, decoder, gradient in (
+        (historical, "historical", "historical"),
+        (candidate, "buffered", "shared"),
+    ):
+        output = run / "results"
+        frozen = proof(output, "frozen")
+        report = proof(output, "diagnostics")
+        status = proof(output, "status")
+        execution = frozen["execution"]
+        if (
+            frozen["purpose"] != "portable-on-policy-training-timing"
+            or execution["device"] != "NVIDIA L40S"
+            or execution["student_objective"] != "UG"
+            or (execution["decoder"], execution["gradient"]) != (decoder, gradient)
+            or report["identity"] != digest(frozen)
+            or report["ready"] is not False
+            or status["exit_code"] != 0
+            or status["artifact_upload_failed"]
+        ):
+            raise ValueError("Unexpected full-size update inputs or receipts")
+        start, end = launch_and_receipt(output)
+        host = read_json(run / "launch.json")["Instances"][0]["InstanceType"]
+        frozen["execution"] = {
+            k: v for k, v in execution.items() if k not in ("decoder", "gradient")
+        }
+        observations.append((frozen, host, report["single_update"], (end - start).total_seconds()))
+    left, right = observations
+    if left[:2] != right[:2] or historical.resolve() == candidate.resolve():
+        raise ValueError("The full-size updates require matching inputs and distinct allocations")
+    baseline, optimized = left[2], right[2]
+    old_seconds, new_seconds = baseline["wall_seconds"], optimized["wall_seconds"]
+    attempts = baseline["episodes"] - left[0]["anchor_exposure"]
+    if not (attempts > 0 and old_seconds > 0 and new_seconds > 0):
+        raise ValueError("Incomplete full-size update measurement")
+    return {
+        "device": left[0]["execution"]["device"],
+        "instance_type": left[1],
+        "groups_requested": left[0]["groups_requested"],
+        "historical_attempts": attempts,
+        "candidate_attempts": optimized["episodes"] - right[0]["anchor_exposure"],
+        "historical_wall_seconds": old_seconds,
+        "candidate_wall_seconds": new_seconds,
+        "historical_peak_gpu_bytes": baseline["peak_gpu_bytes"],
+        "candidate_peak_gpu_bytes": optimized["peak_gpu_bytes"],
+        "speedup": old_seconds / new_seconds,
+        "matches": all(
+            baseline[key] == optimized[key] for key in ("evidence", "joint", "dynamic_norm_match")
+        ),
+        "gpu_window_seconds": [left[3], right[3]],
     }
 
 
@@ -177,14 +235,17 @@ def repair_comparison(reference: Path, alternate: Path) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--combined", type=Path)
+    parser.add_argument("--split-update", type=Path, nargs=2, metavar=("HISTORICAL", "CANDIDATE"))
     parser.add_argument("--repair", type=Path)
     parser.add_argument("--repair-hardware", nargs=2, type=Path, metavar=("L40S", "ALTERNATE"))
     args = parser.parse_args()
-    if not (args.combined or args.repair or args.repair_hardware):
+    if not (args.combined or args.split_update or args.repair or args.repair_hardware):
         parser.error("Specify at least one training or repair pilot")
     results = {}
     if args.combined:
         results["combined_training"] = combined(args.combined)
+    if args.split_update:
+        results["split_training_update"] = split_update(*args.split_update)
     if args.repair:
         results["repair"] = repair_summary(
             args.repair, proof(args.repair / "results", "diagnostics")

@@ -247,9 +247,29 @@ historical UG run projects **1.067×** whole-training throughput. The
 projection falls below the 10% promotion threshold. Applying the longer
 buffered-decoding speedup (1.078×) to all 31.12 hours of student generation
 as well gives an optimistic **1.13×** combined throughput projection.
-The two changes were timed separately. Their combination still requires
-end-to-end timing, trajectory and checkpoint recovery tests. The remaining
-primary runs use the historical trainer.
+The primary runs use the historical trainer.
+
+### Matched on-policy update timing
+
+From the same verified 64-attempt seed-2026 anchor, we ran three paired
+on-policy UG updates with four student attempts per update. The historical
+runtime used serial generation and separate gradient passes. The candidate
+used buffered serial generation and one shared scoring pass. Each timing
+includes generation, the optimizer step and checkpoint writing.
+
+| Full update with four attempts | Historical | Candidate |
+|---|---:|---:|
+| Wall seconds, three repeats | 1,095.26 · 1,094.91 · 1,095.39 | 959.16 · 957.12 · 959.81 |
+| Median attempts per GPU-hour | 13.15 | 15.01 |
+| Peak allocated GPU memory, GiB | 27.69 | 27.50 |
+
+The candidate delivered **1.142×** throughput and a **12.4%** reduction
+in median update time. Each paired update matched the sampled batch,
+gradient diagnostics, norm coefficient, adapter and optimizer evidence.
+The candidate reproduced the next update after checkpoint restore exactly.
+The allocation used 7,844 GPU-window seconds. This result clears the 10%
+performance gate for the four-attempt benchmark. A check with up to 32
+attempts per update is in progress.
 
 ## Measured training scheduling throughput
 

@@ -11,10 +11,10 @@ the global AWS pause and reconcile the scoped benchmark receipts and panel
 ledger before any retry. Seed 2026 completed all 400 frozen attempts with
 65/200 verified repairs in each arm. The conditional paired interval is
 −6.0 to +6.0 points. Evaluation measured a 2.66× elapsed gain across 19
-reconciled allocations. The smaller L40S passed the timing screen. CUDA
-benchmarking is complete, and the remaining arms are released on the
-historical runtime. Candidate runs retain their research identities. Keep
-training decisions independent of panel outcomes.
+reconciled allocations. The smaller L40S passed the initial timing screen.
+The original workshop continuations use the historical runtime. Candidate
+runs retain their research identities. Keep training decisions independent
+of panel outcomes.
 
 All four gated checkpoints and the seed-2026 and seed-2029 ungated
 checkpoints are verified at 512 episodes. Seed 2029 completed all 400
@@ -24,9 +24,10 @@ allocations used 31.13 GPU-window hours over 8.88 elapsed hours (3.50×).
 UG/2027 and UG/2028 have scoped AWS continuations from 448 and 368.
 Complete and reconcile in-flight allocations. The private
 `t29/optimization-before-scale` marker holds additional training while
-paired end-to-end timing and recovery are verified. Keep H100 benchmark
-evidence under its separate runtime identity. Use available AWS credits
-and preserve the archived allocation records and fixed panel offsets.
+paired end-to-end timing and recovery are verified. Record the actual GPU
+in the development benchmarks. The Ohio trial uses an RTX PRO 6000
+Blackwell and the vLLM screen has its own runtime identity. Use available
+AWS credits and preserve the allocation records and fixed panel offsets.
 
 ## Research follow-up
 
