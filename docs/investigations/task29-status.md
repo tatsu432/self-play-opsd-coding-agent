@@ -339,6 +339,12 @@ over **40.48 elapsed hours** for a **5.17×** scheduling gain. Across all
 63 training allocations, the Spot estimate is **$596.54** for 295.85
 launch-to-receipt GPU hours, before ancillary costs and final billing.
 The private snapshot is `t29/workshop-training-spot-estimate-20261228T0945Z.json`.
+Both held Yale fallbacks passed local input checks and S3 version checks
+for their seed-specific 64-episode anchors and exact AWS checkpoints
+at 448 and 368 episodes. The seed-2027 anchor uses the Task 21 history.
+The Yale restore helper unpacked both checkpoint archives locally and
+verified the checkpoint files, batch and exposure. The verified archives
+remain in S3. The CPU staging is ready for a fresh Yale login.
 
 The 40 seed-2029 timing attempts are reconciled. Five follow-up slices
 cover disjoint ranges, with 26 attempts per gated slice and 24 per
@@ -364,6 +370,11 @@ GPU window counts as an allocation. The dispatcher retained the receipt
 and reopened those offsets after disk and cutoff cleanup. The coordinator
 reattached to the other workers after verifying their cutoffs. The full
 local suite passed 614 tests with 23 skipped. Ruff checks and mypy passed.
+The final ungated range, 190–200, received two zero-GPU capacity refusals
+on the smaller host. It launched on the qualified larger L40S with a
+verified cutoff. The controller kept one reservation for those offsets
+and verified the replacement stage before removing the two detached
+staging volumes.
 
 ## Scope on December 25, 2026
 
