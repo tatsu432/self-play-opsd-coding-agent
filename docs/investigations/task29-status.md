@@ -411,6 +411,8 @@ verified staging volume and the original trainer, checkpoint and cutoff
 protocol. Its replacement and the earlier UG/2027 worker have verified
 independent shutdown schedules. UG/2027's first new durable commit reached
 476 attempts at iteration 19. Its 28-attempt update took 7,487 seconds.
+UG/2028's first new durable commit reached 384 attempts at iteration 16.
+Its 16-attempt update took 6,285 seconds.
 Only completed endpoint pairs enter the frozen evaluation dispatch.
 
 The combined-engine benchmark compares buffered generation and shared UG
@@ -454,11 +456,16 @@ UTC on December 28, with a $14.86 maximum GPU charge. Each warm-up
 generated 27,260 tokens on the same three development repairs. L40S took
 1,615 seconds and Blackwell took 943 seconds, a 1.71× warm-up wall-time
 ratio. All six attempts failed verification and the repair-trace digests
-differed across devices. The repeated timed comparisons are in progress.
-A cross-device result requires
-the actual device identity, three repeats of the same workload, and an
-independent comparison of trace digests. These benchmarks use verified
-available credits and per-instance shutdown schedules.
+differed across devices. All three timed serial repeats per device are
+settled. Median times are 1,604.59 and 927.58 seconds, a 1.730× ratio,
+with 6.73 and 11.64 attempts per GPU-hour. Within-device traces matched.
+Both original stream variants failed on the verifier coordination
+interface before a timed observation. The corrected stream-only scopes
+reuse the original serial measurements and validate the patched source
+checksum on startup. Their independent cutoffs are December 29
+00:03:28 UTC on L40S and December 28 23:09:52 UTC on Blackwell. These
+benchmarks use verified available credits and per-instance shutdown
+schedules.
 The first stream benchmark stopped during worker startup before recording
 any timed repairs. Slurm gives the isolated worker one execution slot.
 The corrected benchmark queues tool requests locally and keeps independent
@@ -475,7 +482,12 @@ checksum-verified archived adapter and the 935-, 2,338- and 4,520-token
 development prompts. It records processed behavior probabilities from
 vLLM 0.34.0 and compares their hashes with the historical engine. The
 screen stages the pinned image on a CPU before requesting a GPU. It has
-its own runtime identity. [Supported model architectures](https://docs.vllm.ai/en/v0.34.0/models/supported_models/) ·
+its own runtime identity. The first allocation archived three PyTorch
+reference timings before both vLLM configurations stopped during startup.
+The terminal logs show a temporary-filesystem capacity error during
+Triton compilation. The bounded retry moves temporary paths and caches
+onto the attached disk and reuses the verified PyTorch results.
+[Supported model architectures](https://docs.vllm.ai/en/v0.34.0/models/supported_models/) ·
 [Behavior-probability semantics](https://docs.vllm.ai/en/latest/training/rollout_artifacts/sampling_mask/)
 
 ## Scope on December 25, 2026

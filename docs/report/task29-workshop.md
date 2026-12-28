@@ -271,6 +271,30 @@ The allocation used 7,844 GPU-window seconds. This result clears the 10%
 performance gate for the four-attempt benchmark. A check with up to 32
 attempts per update is in progress.
 
+### Hardware and complete repair attempts
+
+Serial runs on L40S and RTX PRO 6000 Blackwell each completed three timed
+repeats of the same three development cases after one warm-up. Every
+repeat generated 27,260 tokens. No attempt verified a repair, so the
+comparison measures attempts per GPU-hour.
+
+| Complete serial repair workload | L40S | RTX PRO 6000 |
+|---|---:|---:|
+| Median seconds for three attempts | 1,604.59 | 927.58 |
+| Median generated tokens per second | 16.99 | 29.39 |
+| Median attempts per GPU-hour | 6.73 | 11.64 |
+| Peak allocated memory, GiB | 19.76 | 19.76 |
+
+Blackwell gave **1.730×** serial attempt throughput. Trace digests matched
+within each device and differed across devices, so this timing result
+supports a separate execution identity. The initial concurrent variants
+hit a verifier-interface error after the serial runs. The corrected
+variants reuse those serial measurements and measure only the concurrent
+path. The vLLM screen retained three matched PyTorch reference timings.
+Its first two precision configurations exited during compiler startup,
+with a temporary-filesystem capacity error confirmed in the logs. A
+disk-backed retry retains the same development workload.
+
 ## Measured training scheduling throughput
 
 The first six workshop training allocations committed 172 attempts.
