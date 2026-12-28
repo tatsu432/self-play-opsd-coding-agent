@@ -289,6 +289,24 @@ The latter released its temporary 16-vCPU L40S reservation. Subsequent
 continuations prefer the qualified eight-vCPU host so six GPU jobs can
 fit under the regional quota when placements are available.
 
+The next B/2029 segment resumed from 444 on the qualified larger L40S
+once UG/2029's previous allocation ended at 464. The four smaller-host
+requests and an initial larger-host quota refusal each created zero GPU
+allocations. The successful retry reused the same verified stage and
+passed the independent shutdown check. UG/2029 subsequently resumed from
+464 on the final AWS ungated reservation, with its independent cutoff
+verified. UG/2028 has a reconciled checkpoint at 368. Its next reservation
+waits for additional authorized capacity. The AWS 32-allocation ungated
+limit is fully used. The selected Yale route still requires login and
+scheduler confirmation. Other authorized continuations are active.
+
+At 03:45 UTC on December 28, 38 settled Phase III AWS allocations had
+committed 2,076 attempts. Their GPU windows total **182.24 hours** over
+**34.51 elapsed hours**, a **5.28×** scheduling gain for that settled
+cohort against the same allocations in sequence. Four GPU allocations
+were open. The private snapshot is
+`t29/workshop-training-spot-estimate-20261228T0345Z.json`.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.
