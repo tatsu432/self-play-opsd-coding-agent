@@ -1,6 +1,6 @@
 # Does token-level gating help beyond gradient magnitude?
 
-*Seed-2026 independent evaluation complete. The three remaining seed pairs are underway.*
+*Seed-2026 independent evaluation complete. Seed-2029 training complete and independent evaluation underway.*
 
 An agent repairs Python programs by editing source and using public tests.
 The verifier also checks hidden tests. Gated on-policy self-distillation (B)
@@ -93,6 +93,16 @@ The historical UG path computes the RL gradient twice. Sharing the forward
 graph removes this redundancy.
 The totals exclude startup, checkpoint handling outside updates and failed
 work. An earlier memory failure motivates the full-update regression.
+
+### Completed seed-2029 training
+
+Each seed-2029 arm completed 448 attempted episodes after the shared
+anchor, across 20 updates. B solved 299 training cases and UG solved 305
+on their respective on-policy task streams. Committed update time was
+30.09 hours for B and 34.08 for UG, including 23.86 and 23.45 hours of
+student generation. Peak allocated memory was 37.50 and 42.33 GiB.
+Both arms recorded zero joint clipping and student support exits.
+Their frozen paired evaluation is underway.
 
 ## Generation benchmark
 

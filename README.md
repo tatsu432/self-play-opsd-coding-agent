@@ -15,9 +15,11 @@ OPSD (B) with ungated OPSD (UG) scaled at **each update** to the gated
 auxiliary gradient norm computed on UG's own rollout batch. Both seed-2026 policies reached 512 training attempts.
 Both verified **65/200** independent repairs, with 19 families solved
 only by each policy. The seed-2026 effect was **0.0 percentage points**
-with a conditional 95% family interval of **−6.0 to +6.0 points**. The
-remaining seed pairs are underway toward 1,600 evaluation attempts. The
-original replication below used a fixed coefficient for A′.
+with a conditional 95% family interval of **−6.0 to +6.0 points**.
+Both seed-2029 policies reached verified 512-attempt endpoints and their
+frozen evaluation has started. The target is 1,600 evaluation attempts
+across four training seeds. The original replication below used a fixed
+coefficient for A′.
 
 Generation consumed 60.43 of 79.58 hours in committed seed-2026 updates.
 B and UG spent 5.01 and 10.07 hours on student backward work. The

@@ -307,6 +307,15 @@ cohort against the same allocations in sequence. Four GPU allocations
 were open. The private snapshot is
 `t29/workshop-training-spot-estimate-20261228T0345Z.json`.
 
+Both seed-2029 training runs exited successfully at episode 512 and
+iteration 23. Their terminal receipts, checkpoint archives and frozen
+evaluator identities passed verification. The private learning curves
+are in `t29/learning-curves-2029.json`. The paired evaluator launched
+the first 20 attempts per arm at 07:18 UTC on December 28. The two smaller
+L40S workers have disjoint arm-specific scopes and verified independent
+cutoffs. Follow-up slices use the observed timing and the same frozen
+evaluator, Original inference budget and master seed.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.
