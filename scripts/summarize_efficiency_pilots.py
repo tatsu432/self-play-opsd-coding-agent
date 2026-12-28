@@ -36,6 +36,14 @@ def combined(run: Path) -> dict:
     candidate = [pair["candidate"]["wall_seconds"] for pair in pairs]
     if not pairs or any(seconds <= 0 for seconds in historical + candidate):
         raise ValueError("Missing or nonpositive measured update time")
+    exposures = {
+        pair[engine]["episodes"] - frozen["anchor_exposure"]
+        for pair in pairs
+        for engine in ("historical", "candidate")
+    }
+    if len(exposures) != 1 or min(exposures) <= 0:
+        raise ValueError("Timed updates have different exposure from the same anchor")
+    (attempts,) = exposures
     speedup = median(historical) / median(candidate)
     matching = all(
         pair["historical"][field] == pair["candidate"][field]
@@ -63,8 +71,15 @@ def combined(run: Path) -> dict:
         "device": execution["device"],
         "decoder": execution["decoder"],
         "groups_per_update": benchmark["groups_per_update"],
+        "attempts_per_update": attempts,
         "historical_wall_seconds": historical,
         "candidate_wall_seconds": candidate,
+        "historical_attempts_per_gpu_hour": attempts * 3600 / median(historical),
+        "candidate_attempts_per_gpu_hour": attempts * 3600 / median(candidate),
+        "peak_gpu_bytes": {
+            engine: max(pair[engine]["peak_gpu_bytes"] for pair in pairs)
+            for engine in ("historical", "candidate")
+        },
         "speedup": speedup,
         "matches": matching,
         "exact_recovery": recovery,
@@ -74,14 +89,42 @@ def combined(run: Path) -> dict:
     }
 
 
-def repair_comparison(l40s: Path, h100: Path) -> dict:
-    runs = [l40s, h100]
-    reports = [proof(run / "results", "diagnostics") for run in runs]
-    left, right = reports
+def repair_summary(run: Path, report: dict) -> dict:
+    if report["workload"] != "repair":
+        raise ValueError("Expected a full-repair benchmark")
+    baseline = next((row["timed"] for row in report["rows"] if row["engine"] == "baseline"), [])
+    candidate = next((row["timed"] for row in report["rows"] if row["engine"] == "streams"), [])
+    if any(row["episodes"] != 3 or row["seconds"] <= 0 for row in baseline + candidate):
+        raise ValueError("A repair trial has incomplete development coverage or invalid timing")
+    result = summarize(run)
+    complete = len(baseline) == len(candidate) == 3
+    speedup = (
+        median(row["seconds"] for row in baseline) / median(row["seconds"] for row in candidate)
+        if complete
+        else None
+    )
+    exact = len({row["evidence"] for row in baseline + candidate}) == 1 if complete else None
+    return result | {
+        "device": report["runtime"]["device"],
+        "baseline_trials": len(baseline),
+        "baseline_evidence": sorted({row["evidence"] for row in baseline}),
+        "baseline_wall_seconds": [row["seconds"] for row in baseline],
+        "stream_trials": len(candidate),
+        "stream_concurrency": [row["concurrent_turns"] for row in candidate],
+        "stream_wall_seconds": [row["seconds"] for row in candidate],
+        "stream_wall_speedup": speedup,
+        "stream_exact_trace_match": exact,
+        "passes_repair_gate": (
+            exact is True and speedup is not None and speedup >= 1.1 and result["status"] == 0
+        ),
+    }
+
+
+def repair_comparison(reference: Path, alternate: Path) -> dict:
+    left, right = (proof(run / "results", "diagnostics") for run in (reference, alternate))
     if (
-        any(r["workload"] != "repair" for r in reports)
-        or left["runtime"]["device"] != "NVIDIA L40S"
-        or "H100" not in right["runtime"]["device"]
+        left["runtime"]["device"] != "NVIDIA L40S"
+        or left["runtime"]["device"] == right["runtime"]["device"]
         or any(left[field] != right[field] for field in ("marker", "batch", "precision"))
         or any(
             left["runtime"][field] != right["runtime"][field]
@@ -95,37 +138,21 @@ def repair_comparison(l40s: Path, h100: Path) -> dict:
         )
     ):
         raise ValueError("The hardware pilots do not share the same workload and software")
-    assessments = []
-    for run, report in zip(runs, reports, strict=True):
-        baseline = next(row["timed"] for row in report["rows"] if row["engine"] == "baseline")
-        candidate = next((row["timed"] for row in report["rows"] if row["engine"] == "streams"), [])
-        if any(row["episodes"] != 3 for row in baseline + candidate):
-            raise ValueError("A repair trial has incomplete development coverage")
-        assessments.append(
-            summarize(run)
-            | {
-                "baseline_trials": len(baseline),
-                "baseline_evidence": sorted({row["evidence"] for row in baseline}),
-                "baseline_wall_seconds": [row["seconds"] for row in baseline],
-                "stream_trials": len(candidate),
-                "stream_concurrency": [row["concurrent_turns"] for row in candidate],
-                "stream_wall_seconds": [row["seconds"] for row in candidate],
-            }
-        )
-    l40s_summary, h100_summary = assessments
-    complete = l40s_summary["baseline_trials"] == h100_summary["baseline_trials"] == 3
+    l40s_summary = repair_summary(reference, left)
+    alternate_summary = repair_summary(alternate, right)
+    complete = l40s_summary["baseline_trials"] == alternate_summary["baseline_trials"] == 3
     return {
         "l40s": l40s_summary,
-        "h100": h100_summary,
+        "alternate": alternate_summary,
         "historical_cross_device_traces_match": (
-            l40s_summary["baseline_evidence"] == h100_summary["baseline_evidence"]
+            l40s_summary["baseline_evidence"] == alternate_summary["baseline_evidence"]
             and len(l40s_summary["baseline_evidence"]) == 1
         )
         if complete
         else None,
-        "h100_historical_speedup": (
+        "alternate_historical_speedup": (
             median(l40s_summary["baseline_wall_seconds"])
-            / median(h100_summary["baseline_wall_seconds"])
+            / median(alternate_summary["baseline_wall_seconds"])
         )
         if complete
         else None,
@@ -135,13 +162,18 @@ def repair_comparison(l40s: Path, h100: Path) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--combined", type=Path)
-    parser.add_argument("--repair-hardware", nargs=2, type=Path, metavar=("L40S", "H100"))
+    parser.add_argument("--repair", type=Path)
+    parser.add_argument("--repair-hardware", nargs=2, type=Path, metavar=("L40S", "ALTERNATE"))
     args = parser.parse_args()
-    if not args.combined and not args.repair_hardware:
-        parser.error("Specify the combined update pilot, the paired hardware pilots, or both")
+    if not (args.combined or args.repair or args.repair_hardware):
+        parser.error("Specify at least one training or repair pilot")
     results = {}
     if args.combined:
         results["combined_training"] = combined(args.combined)
+    if args.repair:
+        results["repair"] = repair_summary(
+            args.repair, proof(args.repair / "results", "diagnostics")
+        )
     if args.repair_hardware:
         results["repair_hardware"] = repair_comparison(*args.repair_hardware)
     print(json.dumps(results, indent=2, allow_nan=False))

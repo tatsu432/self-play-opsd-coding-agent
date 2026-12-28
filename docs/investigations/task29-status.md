@@ -418,17 +418,35 @@ uninterrupted and restored continuation. The qualification records wall
 time through checkpoint writing. Its promotion rule requires three exact
 pairs, exact recovery and at least 10% wall-throughput improvement.
 
-Separate development benchmarks compare eager repair turns with
-independent CUDA streams on L40S and H100. They use the same repair tasks,
-actual behavior probabilities, the same tool worker and a bounded cache
-budget. Keep the H100 results under a distinct runtime identity because
-hardware changes can affect FP32 behavior. These benchmarks use verified
-available credits with independent per-instance shutdown deadlines.
+The development repair benchmark compares eager repair turns with
+independent CUDA streams using the same repair tasks, actual behavior
+probabilities, the same tool worker and a bounded cache budget.
+The corrected L40S trial launched on a `g6e.8xlarge` with an independent
+23:17:19 UTC cutoff on December 28 after smaller hosts lacked capacity.
+Its maximum GPU charge is $23.40 at the verified On-Demand rate, with
+the existing $3 allowance for ancillary charges. H100 and RTX PRO 6000
+placement requests returned insufficient capacity in us-east-1. They
+produced no hardware measurements. The RTX PRO 6000 trial then launched
+on a `g7e.2xlarge` in us-east-2 using a verified encrypted copy of the
+same staged inputs, with a 21:12:44 UTC cutoff and $10.09 maximum GPU
+charge. A cross-device result requires
+the actual device identity, three repeats of the same workload, and an
+independent comparison of trace digests. These benchmarks use verified
+available credits and per-instance shutdown schedules.
 The first stream benchmark stopped during worker startup before recording
 any timed repairs. Slurm gives the isolated worker one execution slot.
 The corrected benchmark queues tool requests locally and keeps independent
 GPU turns eligible to overlap. Its benchmark inputs retain the same
 development cases and worker identity.
+
+The repository pins vLLM 0.11.0 for an earlier rollout path. Recent
+versions document Qwen3.5 and LoRA support. A separate qualification
+would need to load the pinned adapter, record the actual post-top-k and
+top-p behavior probabilities, and compare the recurrent cache and sampled
+rollouts. The current helper requests full-support sampling and cannot
+serve as that comparison. The performance results above use the pinned
+PyTorch path. [Supported model architectures](https://docs.vllm.ai/en/v0.34.0/models/supported_models/) ·
+[Behavior-probability semantics](https://docs.vllm.ai/en/latest/training/rollout_artifacts/sampling_mask/)
 
 ## Scope on December 25, 2026
 
