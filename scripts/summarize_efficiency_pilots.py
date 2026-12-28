@@ -24,7 +24,7 @@ def combined(run: Path) -> dict:
     execution = frozen["execution"]
     if (
         report["identity"] != digest(frozen)
-        or execution["decoder"] != "buffered"
+        or execution["decoder"] not in {"buffered", "streams"}
         or execution["gradient"] != "shared"
         or execution["student_objective"] != "UG"
         or status["artifact_upload_failed"]
@@ -61,6 +61,7 @@ def combined(run: Path) -> dict:
     start, end = launch_and_receipt(output)
     return {
         "device": execution["device"],
+        "decoder": execution["decoder"],
         "groups_per_update": benchmark["groups_per_update"],
         "historical_wall_seconds": historical,
         "candidate_wall_seconds": candidate,

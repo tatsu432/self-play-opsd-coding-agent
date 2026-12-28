@@ -7,7 +7,12 @@ import pytest
 import torch
 
 from selfplay_opsd.accelerated import BufferedPolicy, IndependentStreams, Request, capacity
-from selfplay_opsd.portable_study import MatchedUngatedStudy, SharedGradientStudy
+from selfplay_opsd.core import keyed_seed
+from selfplay_opsd.portable_study import (
+    IndependentRolloutStudy,
+    MatchedUngatedStudy,
+    SharedGradientStudy,
+)
 from selfplay_opsd.task19_policy import STUDENT_SAMPLING, SharedPolicy
 from selfplay_opsd.task19_train import joint_step
 
@@ -132,6 +137,48 @@ def test_independent_streams_bound_and_release_turn_memory(monkeypatch):
     assert [item[:3] for item in outputs] == [([1, 9], 2, 1), ([2, 9], 2, 2)]
     assert scheduler.peak_active_turns == 2
     assert scheduler.in_use == scheduler.active_turns == 0
+
+
+def test_stream_study_reassembles_frozen_rollout_order(monkeypatch):
+    from selfplay_opsd import portable_study
+
+    study = IndependentRolloutStudy.__new__(IndependentRolloutStudy)
+    study.policy = policy()
+    study.mode = "shared"
+    study.arm = "B"
+    study.cfg = SimpleNamespace(seed=2027)
+    study.sandbox = SimpleNamespace(execute=lambda: None)
+    study.iteration = 5
+    study.student_group_size = 2
+    teacher_calls = []
+    matches = []
+
+    monkeypatch.setattr(
+        portable_study,
+        "IndependentStreams",
+        lambda policy, memory: SimpleNamespace(peak_active_turns=2),
+    )
+    monkeypatch.setattr(
+        portable_study,
+        "repair",
+        lambda engine, worker, cfg, task, oracle, seed, **kwargs: (task, seed),
+    )
+    monkeypatch.setattr(
+        portable_study,
+        "privilege",
+        lambda policy, cfg, oracle, row: teacher_calls.append((oracle, row)),
+    )
+    study.match_rollouts = matches.append
+    tasks = {"z": ("z", 1), "a": ("a", 2)}
+    rolls, _ = study.rollouts(tasks, distill=True)
+    expected = {
+        key: [(task, keyed_seed(2027, "student", 5, key, slot)) for slot in range(2)]
+        for key, (task, _) in tasks.items()
+    }
+    assert list(rolls.items()) == list(expected.items())
+    assert teacher_calls == [(tasks[key][1], row) for key, rows in expected.items() for row in rows]
+    assert matches == [expected]
+    assert study.peak_student_turns == 2
 
 
 @pytest.mark.parametrize("successes", [0, 1, 4])

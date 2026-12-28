@@ -9,10 +9,10 @@ import os
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import asdict
 from pathlib import Path
 from statistics import median, quantiles
-from threading import Lock
 
 import torch
 from qualify_portable_training import state_digest
@@ -27,6 +27,7 @@ from selfplay_opsd.accelerated import (
     TurnScheduler,
     capacity,
     compiler_arithmetic_environment,
+    queued_worker,
 )
 from selfplay_opsd.core import digest, keyed_seed, read_json
 from selfplay_opsd.mechanism import FLOOR, plus
@@ -270,16 +271,6 @@ def dev_repairs(policy, cfg, cases, worker, size, memory, *, independent_streams
         TurnScheduler(policy, size, memory) if size > 1 and not independent_streams else None
     )
     streamed = IndependentStreams(policy, memory) if independent_streams else None
-    execute = worker.execute
-    if streamed:
-        # Slurm provisions a separate execution step per verifier request.
-        worker_lock = Lock()
-
-        def queued_execute(*args, **kwargs):
-            with worker_lock:
-                return execute(*args, **kwargs)
-
-        worker.execute = queued_execute
 
     def attempt(pair):
         task, oracle = pair
@@ -299,15 +290,14 @@ def dev_repairs(policy, cfg, cases, worker, size, memory, *, independent_streams
 
     try:
         if scheduler or streamed:
-            with ThreadPoolExecutor(max_workers=size) as pool:
-                outputs = list(pool.map(attempt, cases))
+            with queued_worker(worker) if streamed else nullcontext():
+                with ThreadPoolExecutor(max_workers=size) as pool:
+                    outputs = list(pool.map(attempt, cases))
         else:
             outputs = list(map(attempt, cases))
     finally:
         if scheduler:
             scheduler.close()
-        if streamed:
-            worker.execute = execute
     return dict(
         episodes=len(outputs),
         concurrent_turns=streamed.peak_active_turns if streamed else None,

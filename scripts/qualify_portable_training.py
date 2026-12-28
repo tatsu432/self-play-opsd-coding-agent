@@ -19,7 +19,11 @@ from task23_experiment import check_canary
 
 from selfplay_opsd.accelerated import BufferedPolicy, compiler_arithmetic_environment
 from selfplay_opsd.core import digest, read_json
-from selfplay_opsd.portable_study import MatchedUngatedStudy, SharedGradientStudy
+from selfplay_opsd.portable_study import (
+    IndependentRolloutStudy,
+    MatchedUngatedStudy,
+    SharedGradientStudy,
+)
 from selfplay_opsd.sandbox import SandboxBackend
 from selfplay_opsd.storage import CheckpointManager, atomic_json, file_hash
 from selfplay_opsd.task19_policy import SharedPolicy
@@ -204,6 +208,10 @@ def run(args) -> None:
     if gradient != "historical" and args.objective != "UG":
         raise ValueError("Only UG uses gradient norm matching")
     study_class = SharedGradientStudy if gradient != "historical" else baseline_class
+    if decoder == "streams":
+        if args.objective != "UG" or gradient != "shared":
+            raise ValueError("The independent-rollout pilot requires UG and shared gradients")
+        study_class = IndependentRolloutStudy
     execution = identity | {
         "portable_training_qualification_sha256": source_hash,
         "decoder": decoder,
@@ -386,7 +394,7 @@ def main() -> None:
         parser.add_argument(f"--{name}", required=True, type=Path)
     parser.add_argument("--device-evidence-sha256", required=True)
     parser.add_argument("--candidate", action="store_true")
-    parser.add_argument("--decoder", choices=("historical", "buffered", "compile"))
+    parser.add_argument("--decoder", choices=("historical", "buffered", "compile", "streams"))
     parser.add_argument("--gradient", choices=("historical", "shared", "recompute"))
     parser.add_argument("--compare-historical", action="store_true")
     parser.add_argument("--objective", choices=("B", "UG"), default="B")

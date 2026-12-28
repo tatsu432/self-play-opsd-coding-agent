@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import dataclass
-from threading import Condition, local
+from threading import Condition, Lock, local
 
 import torch
 from torch import Tensor
 
+from selfplay_opsd.sandbox import SandboxBackend
 from selfplay_opsd.task19_policy import (
     Sample,
     Sampling,
@@ -385,3 +387,20 @@ class IndependentStreams:
                 self.in_use -= estimate
                 self.active_turns -= 1
                 self.admission.notify_all()
+
+
+@contextmanager
+def queued_worker(worker: SandboxBackend):
+    """Keep the single-slot worker protocol while GPU turns run concurrently."""
+    execute = worker.execute
+    lock = Lock()
+
+    def queued_execute(*args, **kwargs):
+        with lock:
+            return execute(*args, **kwargs)
+
+    worker.execute = queued_execute  # type: ignore[method-assign]
+    try:
+        yield worker
+    finally:
+        worker.execute = execute  # type: ignore[method-assign]

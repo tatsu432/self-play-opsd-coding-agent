@@ -405,6 +405,11 @@ UG checkpoints at 448 and 368 episodes. Additional training reservations
 are held while the efficiency check runs. Keep the fixed panel dispatch
 and the existing scientific identities. The local approval record
 preserves the preceding limits, scope and reservation calculation.
+The UG/2028 continuation obtained an L40S through provider-selected
+placement after fixed-zone refusals. It used an encrypted copy of the
+verified staging volume and the original trainer, checkpoint and cutoff
+protocol. Its replacement and the earlier UG/2027 worker have verified
+independent shutdown schedules.
 
 The combined-engine benchmark compares buffered generation and shared UG
 gradients with the historical path. It times matched on-policy updates
@@ -419,6 +424,11 @@ actual behavior probabilities, the same tool worker and a bounded cache
 budget. Keep the H100 results under a distinct runtime identity because
 hardware changes can affect FP32 behavior. These benchmarks use verified
 available credits with independent per-instance shutdown deadlines.
+The first stream benchmark stopped during worker startup before recording
+any timed repairs. Slurm gives the isolated worker one execution slot.
+The corrected benchmark queues tool requests locally and keeps independent
+GPU turns eligible to overlap. Its benchmark inputs retain the same
+development cases and worker identity.
 
 ## Scope on December 25, 2026
 

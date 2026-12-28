@@ -4,9 +4,15 @@ from __future__ import annotations
 
 import math
 import time
+from concurrent.futures import ThreadPoolExecutor
+from typing import cast
 
+from selfplay_opsd.accelerated import BufferedPolicy, IndependentStreams, queued_worker
+from selfplay_opsd.core import OracleSpec, TaskSpec, keyed_seed
 from selfplay_opsd.mechanism import FLOOR
-from selfplay_opsd.task19_rollout import Repair
+from selfplay_opsd.pdb_verifier import PdbEnvironment
+from selfplay_opsd.task19_policy import SharedPolicy
+from selfplay_opsd.task19_rollout import Repair, privilege, repair
 from selfplay_opsd.task19_train import Grads, add_gradient, norm
 from selfplay_opsd.task21 import Task21Study
 
@@ -22,6 +28,10 @@ class MatchedUngatedStudy(Task21Study):
         if self.arm != "B" or self.mode != "shared" or not distill:
             raise ValueError("Dynamic norm matching requires the shared difficulty proposer")
         rolls, teacher_seconds = super().rollouts(tasks, distill=True)
+        self.match_rollouts(rolls)
+        return rolls, teacher_seconds
+
+    def match_rollouts(self, rolls: dict[str, list[Repair]]) -> None:
         started = time.monotonic()
         self._matched_gradients: dict[int, tuple[Grads, Grads, dict]] = {}
         gated_total, ungated_total = self.zeros(), self.zeros()
@@ -41,7 +51,6 @@ class MatchedUngatedStudy(Task21Study):
             "undefined": scale is None and gated_norm > FLOOR,
             "backward_seconds": time.monotonic() - started,
         }
-        return rolls, teacher_seconds
 
     def components(self, episodes: list[Repair]) -> tuple[Grads, Grads, Grads, dict]:
         rl, gated, gated_signals = super().student_gradient(episodes, gated=True, use_sd=True)
@@ -88,3 +97,59 @@ class SharedGradientStudy(MatchedUngatedStudy):
             episodes, gated=False, use_sd=True, gated_out=gated
         )
         return rl, gated, ungated, signals
+
+
+class IndependentRolloutStudy(SharedGradientStudy):
+    """Experimental shared update with independent, memory-bounded student turns."""
+
+    rollout_slots = 2
+    rollout_bytes_per_token = 850_000
+
+    @property
+    def identity(self) -> dict:
+        return super().identity | {
+            "rollout_engine": "independent-cuda-streams",
+            "rollout_slots": self.rollout_slots,
+            "rollout_bytes_per_token": self.rollout_bytes_per_token,
+        }
+
+    def rollouts(self, tasks: dict, *, distill: bool) -> tuple[dict[str, list[Repair]], float]:
+        if self.arm != "B" or self.mode != "shared" or not distill:
+            raise ValueError("Independent rollouts require the shared difficulty proposer")
+        if not isinstance(self.policy, BufferedPolicy):
+            raise TypeError("Independent rollouts require a buffered policy")
+        streamed = IndependentStreams(self.policy, self.rollout_bytes_per_token)
+        requests = [
+            (task_id, slot, task, oracle)
+            for task_id, (task, oracle) in tasks.items()
+            for slot in range(self.student_group_size)
+        ]
+
+        def attempt(request: tuple[str, int, TaskSpec, OracleSpec]) -> tuple[str, Repair]:
+            task_id, slot, task, oracle = request
+            seed = keyed_seed(self.cfg.seed, "student", self.iteration, task_id, slot)
+            result = repair(
+                cast(SharedPolicy, streamed),
+                self.sandbox,
+                self.cfg,
+                task,
+                oracle,
+                seed,
+                environment=PdbEnvironment,
+            )
+            return task_id, result
+
+        rolls: dict[str, list[Repair]] = {task_id: [] for task_id in tasks}
+        with queued_worker(self.sandbox):
+            with ThreadPoolExecutor(max_workers=self.rollout_slots) as pool:
+                for task_id, episode in pool.map(attempt, requests):
+                    rolls[task_id].append(episode)
+        self.peak_student_turns = streamed.peak_active_turns
+
+        started = time.monotonic()
+        for task_id, episodes in rolls.items():
+            for episode in episodes:
+                privilege(self.policy, self.cfg, tasks[task_id][1], episode)
+        teacher_seconds = time.monotonic() - started
+        self.match_rollouts(rolls)
+        return rolls, teacher_seconds
