@@ -21,16 +21,26 @@ def combined(run: Path) -> dict:
     status = proof(output, "status")
     frozen = proof(output, "frozen")
     report = proof(output, "diagnostics")
+    benchmark = report["benchmark"]
+    complete = "identity" in report
+    if complete:
+        if report["identity"] != digest(frozen):
+            raise ValueError("Training diagnostics do not match the frozen execution")
+    elif (
+        set(report) != {"ready", "benchmark"}
+        or report["ready"] is not False
+        or set(benchmark) != {"timed_pairs"}
+        or status["exit_code"] == 0
+    ):
+        raise ValueError("Unexpected partial training diagnostics")
     execution = frozen["execution"]
     if (
-        report["identity"] != digest(frozen)
-        or execution["decoder"] not in {"buffered", "streams"}
+        execution["decoder"] not in {"buffered", "streams"}
         or execution["gradient"] != "shared"
         or execution["student_objective"] != "UG"
         or status["artifact_upload_failed"]
     ):
         raise ValueError("Unexpected combined benchmark inputs or receipts")
-    benchmark = report["benchmark"]
     pairs = benchmark["timed_pairs"]
     historical = [pair["historical"]["wall_seconds"] for pair in pairs]
     candidate = [pair["candidate"]["wall_seconds"] for pair in pairs]
@@ -50,17 +60,21 @@ def combined(run: Path) -> dict:
         for pair in pairs
         for field in ("evidence", "joint", "dynamic_norm_match")
     )
-    recovery = all(
-        report[key]
-        for key in (
-            "same_semantic_batch",
-            "same_adapter",
-            "same_joint_metrics",
-            "same_recovery_state",
+    recovery = (
+        all(
+            report[key]
+            for key in (
+                "same_semantic_batch",
+                "same_adapter",
+                "same_joint_metrics",
+                "same_recovery_state",
+            )
         )
+        if complete
+        else None
     )
-    passes = matching and recovery and len(pairs) == 3 and speedup >= 1.1
-    if (
+    passes = matching and recovery is True and len(pairs) == 3 and speedup >= 1.1
+    if complete and (
         matching != benchmark["matches"]
         or speedup != benchmark["wall_speedup"]
         or passes != benchmark["passes_performance_gate"]
@@ -70,7 +84,8 @@ def combined(run: Path) -> dict:
     return {
         "device": execution["device"],
         "decoder": execution["decoder"],
-        "groups_per_update": benchmark["groups_per_update"],
+        "benchmark_status": "complete" if complete else "partial",
+        "groups_per_update": benchmark.get("groups_per_update"),
         "attempts_per_update": attempts,
         "historical_wall_seconds": historical,
         "candidate_wall_seconds": candidate,
