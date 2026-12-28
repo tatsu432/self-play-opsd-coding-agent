@@ -321,6 +321,17 @@ summed GPU-window seconds (32.38 hours) over 46,425 elapsed seconds
 per elapsed hour compared with 10.13 per summed GPU-hour. This is a
 scheduling gain for the frozen evaluation protocol.
 
+A scheduling replay tested larger slices on the seed-2026 duration
+records. It rotated both arms through 200 starting offsets, used the
+median measured GPU overhead and 330 seconds of CPU staging per slice,
+and assumed six uninterrupted slots. Reducing the sizing multiplier on
+the observed 95th-percentile task time from 1.15 to 0.90 gave a median
+paired elapsed reduction of 4.6% and cut the median allocation count
+from 18 to 15. At the 95th percentile of paired elapsed changes, it was 5.9%
+slower. Its longest simulated slice took 261.2 minutes of the 275-minute
+workload limit. The live scheduler retains the 1.15 multiplier. The
+private replay is `t29/panel-scheduling-replay-2026.json`.
+
 ### Seed-2026 paired result
 
 Both policies verified **65 of 200** repairs. They shared 46 successes,

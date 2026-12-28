@@ -40,7 +40,7 @@ allocations in sequence. The full 400-attempt panel took **14.47 elapsed
 hours** versus **38.54 summed GPU-window hours**, a **2.66×** scheduling
 gain. The smaller L40S host sustained 16.74 tokens per second across 24
 attempts and uses half as many regional Spot vCPUs per worker. The six
-remaining training arms use that host with independent shutdown deadlines.
+workshop continuations use that host with independent shutdown deadlines.
 Later evaluations share up to six slots across ready pairs as Spot
 capacity becomes available. Each pair keeps its own frozen offsets.
 The first six workshop training allocations committed 172 attempts in
