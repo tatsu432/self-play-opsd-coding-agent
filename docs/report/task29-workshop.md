@@ -273,6 +273,12 @@ GPU-window hours**, a **5.34×** scheduling gain against the same windows
 in sequence. This interim measurement includes gaps and failed allocations
 in the settled cohort. Six launched allocations were still open.
 
+The December 28 reconciliation covered all **45 AWS continuation
+allocations** and **2,448 committed attempts** in **40.48 elapsed hours**
+over **209.10 summed GPU-window hours**, a **5.17×** scheduling gain.
+The cohort includes failed windows and scheduling gaps. Two ungated arms
+have 208 training attempts outstanding under the current allocation limit.
+
 Allowing a fourth update under the same deadlines also reduced handoffs
 in a live B/2029 segment. It verified 88 attempts from episode 356 to 444.
 The fourth update itself committed 28 attempts. Under the previous limit

@@ -329,6 +329,24 @@ is queued to restart from the reconciled ledger after its original
 ungated worker returns. Local regression validation passed 613 tests,
 with 23 skipped. Ruff checks and mypy also passed.
 
+All 63 AWS training allocations were reconciled at 09:45 UTC. The final
+B/2028 continuation committed eight attempts and verified its episode-512
+endpoint. UG/2027 and UG/2028 are held at 448 and 368. Together those two
+arms require 208 further attempts and additional authorized capacity.
+Phase III committed **2,448 of 2,656** planned continuation attempts
+across 45 settled allocations, with **209.10 summed GPU-window hours**
+over **40.48 elapsed hours** for a **5.17×** scheduling gain. Across all
+63 training allocations, the Spot estimate is **$596.54** for 295.85
+launch-to-receipt GPU hours, before ancillary costs and final billing.
+The private snapshot is `t29/workshop-training-spot-estimate-20261228T0945Z.json`.
+
+The 40 seed-2029 timing attempts are reconciled. Five follow-up slices
+cover disjoint ranges, with 26 attempts per gated slice and 24 per
+ungated slice based on measured latency. The coordinator reattached to
+the live workers after one reservation changed zones following a verified
+zero-GPU refusal. A sixth reservation produced zero GPUs in both attempted
+zones and was deferred. The same offsets remain available for dispatch.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.

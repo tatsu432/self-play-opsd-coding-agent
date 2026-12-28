@@ -16,6 +16,12 @@ benchmarking is complete, and the remaining arms are released on the
 historical runtime. Candidate runs retain their research identities. Keep
 training decisions independent of panel outcomes.
 
+All four gated checkpoints and the seed-2026 and seed-2029 ungated
+checkpoints are verified at 512 episodes. The seed-2029 evaluation is
+running. The 32 AWS ungated allocations are reconciled. UG/2027 and
+UG/2028 wait at 448 and 368 for authorized capacity. Preserve the
+checkpoints and the original per-arm and total AWS limits.
+
 ## Research follow-up
 
 Preserve the [submission](docs/investigations/submission-freeze.md) and partial seed 2030. Use authorized Yale allocations for Task 29. Record the cost basis for each paid compute phase and stay within the user's approved AWS ceiling. Keep private manifests, bundles, PDFs and traces under ignored storage.

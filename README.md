@@ -17,9 +17,11 @@ Both verified **65/200** independent repairs, with 19 families solved
 only by each policy. The seed-2026 effect was **0.0 percentage points**
 with a conditional 95% family interval of **−6.0 to +6.0 points**.
 Both seed-2029 policies reached verified 512-attempt endpoints and their
-frozen evaluation has started. The target is 1,600 evaluation attempts
-across four training seeds. The original replication below used a fixed
-coefficient for A′.
+frozen evaluation has started. All gated endpoints are verified. The
+seed-2027 and seed-2028 ungated runs are checkpointed at 448 and 368
+while they wait for authorized capacity. The target is 1,600 evaluation
+attempts across four training seeds. The original replication below used
+a fixed coefficient for A′.
 
 Generation consumed 60.43 of 79.58 hours in committed seed-2026 updates.
 B and UG spent 5.01 and 10.07 hours on student backward work. The
@@ -46,6 +48,8 @@ The first six workshop training allocations committed 172 attempts in
 scheduling gain with the historical trainer. The December 27 interim
 measurement covered 1,720 committed attempts across 33 settled AWS
 allocations at **5.34×** the elapsed pace of those allocations in sequence.
+The 45 reconciled continuation allocations committed **2,448 attempts**
+at **5.17×** the elapsed pace of the same windows in sequence.
 The four-update scheduling window was verified live on B/2029, where it
 committed 28 more attempts before handing off to a fresh allocation.
 The shared-gradient replay ran a full archived update **1.29×** faster
