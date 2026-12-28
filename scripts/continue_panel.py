@@ -236,10 +236,12 @@ def headroom(
         "Name=tag:Project,Values=repair-selfplay",
         "Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down",
     ]
-    query = ["ec2", "describe-instances", "--filters", *project_filters, "--query"]
+    query = ["ec2", "describe-instances", "--filters", *project_filters]
+    primary = [*query, "--region", "us-east-1", "--query"]
     benchmark_ceiling = 0.0
     allowed_ids: set[str] = set()
     benchmark_staging: set[str] = set()
+    secondary_benchmarks: dict[str, set[str]] = {}
     # Allow a new development benchmark to register its ceiling before submitting,
     # including while this controller is waiting for an existing wave to settle.
     registry = root / "panel-concurrent-benchmarks.json"
@@ -255,13 +257,20 @@ def headroom(
     for benchmark in benchmarks:
         if benchmark.parent != root:
             raise ValueError("Benchmark reservation outside the private root")
-        ceiling = float(read_json(benchmark / "reservation.json")["gpu_max_usd"]) + 3
+        reservation = read_json(benchmark / "reservation.json")
+        ceiling = float(reservation["gpu_max_usd"]) + 3
         if not 0 < ceiling <= 30:
             raise ValueError("Invalid benchmark ceiling")
         benchmark_ceiling += ceiling
+        region = reservation.get("region", "us-east-1")
+        if region not in ("us-east-1", "us-east-2"):
+            raise ValueError("Unexpected region in the benchmark reservation")
         instance = cutoff_instance(benchmark)
+        permitted_benchmarks = (
+            allowed_ids if region == "us-east-1" else secondary_benchmarks.setdefault(region, set())
+        )
         if instance is not None:
-            allowed_ids.add(instance)
+            permitted_benchmarks.add(instance)
         stage = staging_instance(benchmark)
         if stage is not None:
             benchmark_staging.add(stage)
@@ -269,15 +278,34 @@ def headroom(
     permitted_ids = allowed_ids | benchmark_staging | training_ids
     if permit_active_panel:
         permitted_ids.update(active_panel_instances(root, jobs))
+    active_benchmarks = 0
     if permitted_ids:
         active_ids = set(
-            aws(*query, "Reservations[].Instances[].InstanceId", "--output", "text").split()
+            aws(*primary, "Reservations[].Instances[].InstanceId", "--output", "text").split()
         )
         active_ids.discard("None")
-        if len(active_ids & allowed_ids) > 3 or not active_ids <= permitted_ids:
+        if not active_ids <= permitted_ids:
             raise ValueError("Outstanding EC2 allocations")
-    elif aws(*query, "length(Reservations[].Instances[])", "--output", "text") != "0":
+        active_benchmarks += len(active_ids & allowed_ids)
+    elif aws(*primary, "length(Reservations[].Instances[])", "--output", "text") != "0":
         raise ValueError("Outstanding EC2 allocations")
+    for region, permitted in secondary_benchmarks.items():
+        active_ids = set(
+            aws(
+                *query,
+                "--region",
+                region,
+                "--query",
+                "Reservations[].Instances[].InstanceId",
+                "--output",
+                "text",
+            ).split()
+        ) - {"None"}
+        if not active_ids <= permitted:
+            raise ValueError(f"Outstanding EC2 allocations in {region}")
+        active_benchmarks += len(active_ids)
+    if active_benchmarks > 3:
+        raise ValueError("Outstanding EC2 allocations exceed the benchmark limit")
     end = dt.datetime.now(dt.UTC).date() + dt.timedelta(days=1)
     costs = json.loads(
         aws(

@@ -380,6 +380,29 @@ def test_follower_precredit_budget_and_live_guard(dispatcher, tmp_path, monkeypa
     with pytest.raises(ValueError, match="Outstanding"):
         continue_panel.headroom(tmp_path, [])
 
+    # Scoped secondary-region benchmarks count toward the same allocation guard.
+    registry.write_text(json.dumps([benchmark.name]))
+    (benchmark / "reservation.json").write_text('{"region":"us-east-2","gpu_max_usd":11.25}')
+    allocation = benchmark / "gpu"
+    allocation.mkdir()
+    (benchmark / "gpu-prepared").write_text(allocation.name)
+    (allocation / "instance").write_text("ohio-benchmark")
+    (allocation / "deadline-verified.json").write_text(
+        '{"State":"ENABLED","Target":{"Input":"{\\"InstanceIds\\":[\\"ohio-benchmark\\"]}"}}'
+    )
+    ohio_instances = "ohio-benchmark"
+
+    def both_regions(command, *args):
+        if command == "ec2" and "us-east-2" in args:
+            return ohio_instances
+        return query(command, *args)
+
+    monkeypatch.setattr(continue_panel, "aws", both_regions)
+    assert continue_panel.headroom(tmp_path, [{"max_usd": 20}]) == 4215.75
+    ohio_instances += "\tunexpected-ohio-instance"
+    with pytest.raises(ValueError, match="Outstanding EC2 allocations in us-east-2"):
+        continue_panel.headroom(tmp_path, [])
+
 
 def test_panel_keeps_a_slot_for_staging_training(dispatcher, tmp_path, monkeypatch):
     import continue_panel

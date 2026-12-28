@@ -429,7 +429,10 @@ placement requests returned insufficient capacity in us-east-1. They
 produced no hardware measurements. The RTX PRO 6000 trial then launched
 on a `g7e.2xlarge` in us-east-2 using a verified encrypted copy of the
 same staged inputs, with a 21:12:44 UTC cutoff and $10.09 maximum GPU
-charge. A cross-device result requires
+charge. Its bootstrap inherited the L40S device-name check and exited
+before measuring a repair. The failed instance, both volumes and its
+cutoff were reconciled. The corrected launch validates a single Blackwell
+device and reuses the verified staging snapshot. A cross-device result requires
 the actual device identity, three repeats of the same workload, and an
 independent comparison of trace digests. These benchmarks use verified
 available credits and per-instance shutdown schedules.
@@ -443,9 +446,13 @@ The repository pins vLLM 0.11.0 for an earlier rollout path. Recent
 versions document Qwen3.5 and LoRA support. A separate qualification
 would need to load the pinned adapter, record the actual post-top-k and
 top-p behavior probabilities, and compare the recurrent cache and sampled
-rollouts. The current helper requests full-support sampling and cannot
-serve as that comparison. The performance results above use the pinned
-PyTorch path. [Supported model architectures](https://docs.vllm.ai/en/v0.34.0/models/supported_models/) ·
+rollouts. The existing rollout helper requests full-support sampling.
+The separate `scripts/benchmark_portable_vllm.py` screen exports the
+checksum-verified archived adapter and the 935-, 2,338- and 4,520-token
+development prompts. It records processed behavior probabilities from
+vLLM 0.34.0 and compares their hashes with the historical engine. The
+screen stages the pinned image on a CPU before requesting a GPU. It has
+its own runtime identity. [Supported model architectures](https://docs.vllm.ai/en/v0.34.0/models/supported_models/) ·
 [Behavior-probability semantics](https://docs.vllm.ai/en/latest/training/rollout_artifacts/sampling_mask/)
 
 ## Scope on December 25, 2026
