@@ -131,8 +131,7 @@ The available UG timings showed no change. New ordinary B segments allow
 four updates and UG segments allow three. First segments, one-update
 recovery and the independent deadlines keep their existing limits. The
 offline receipts are `t29/replay-workshop-update-limits.py` and
-`t29/workshop-update-cap-sensitivity.json`. Live allocation savings have
-yet to be measured.
+`t29/workshop-update-cap-sensitivity.json`.
 
 UG/2029 reached episode 256 in three committed updates. Relative to the
 estimated first update start, even its verified terminal receipt fell
@@ -141,6 +140,16 @@ UG/2029 updates reduced mean allocations from 3.33 to 3.00 at a limit of
 four, with zero modeled interruptions. Regular UG/2029 continuations now
 allow a fourth update under the same deadlines. The other UG lanes keep
 three. The private timing receipt is `t29/2029-UG-update-cap-change.json`.
+
+B/2029 subsequently exited successfully from the first live four-update
+segment and verified its checkpoint and archives at episode 444. The
+segment started at 356. Its first three updates advanced to 416 in
+10,049.18 committed seconds, inside the 17,446-second admission cutoff.
+The fourth took 8,595.36 seconds and committed 28 attempts that would
+have needed a fresh allocation under the three-update rule. A replay of
+all 17 measured B/2029 updates gave 6.00, 5.00 and 5.00 mean allocations
+under caps of three, four and five, with zero simulated interruptions.
+Keep the four-update cap and the original deadlines.
 
 ## Seed-2027 B memory recovery on December 27, 2026 UTC
 
@@ -253,6 +262,14 @@ It includes scheduling gaps. Four launched windows were still open and
 are outside both timing totals. The private snapshot
 `t29/workshop-training-spot-estimate-20261227T2052Z.json` records the cohort
 under `phase_three_aws`.
+
+At the 23:05 UTC snapshot, 33 settled Phase III AWS allocations covered
+**1,720 committed attempts** in **29.29 elapsed hours** over **156.49
+summed GPU-window hours**, or **5.34×** the elapsed throughput of the
+same windows in sequence. The private snapshot is
+`t29/workshop-training-spot-estimate-20261227T2305Z.json`. The six open
+allocations were on eight-vCPU L40S hosts with individually verified
+shutdown cutoffs. They occupied the full 48-vCPU regional Spot quota.
 
 Including independently verified commits in those open windows, the
 six Phase III continuations had advanced through 1,640 of their 2,656
