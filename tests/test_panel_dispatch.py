@@ -405,7 +405,11 @@ def test_yale_training_receipt_preserves_aws_reservation_cap(dispatcher, tmp_pat
     (tmp_path / "panel-concurrent-training.json").write_text(json.dumps([cell]))
     (tmp_path / "online-capped-allocation-plan.json").write_text(
         json.dumps(
-            dict(training=dict(allocations_max=1, minutes_max=558), spot_bid_ceiling_per_hour_usd=3)
+            dict(
+                training=dict(allocations_max=1, minutes_max=558),
+                spot_bid_ceiling_per_hour_usd=3,
+                approval_before_credits_usd=5000,
+            )
         )
     )
     yale = tmp_path / "online-b2029-UG-s007"
@@ -417,6 +421,11 @@ def test_yale_training_receipt_preserves_aws_reservation_cap(dispatcher, tmp_pat
     ids, ceiling = continue_panel.concurrent_training(tmp_path)
     assert ids == set()
     assert ceiling == pytest.approx(30.9)
+
+    receipts = tmp_path / "t29/training-reservations"
+    receipts.mkdir(parents=True)
+    (receipts / f"{cell}.json").write_text('{"max_usd": 45.12}')
+    assert continue_panel.concurrent_training(tmp_path) == (set(), 45.12)
 
     (run / "launch.json").touch()
     with pytest.raises(ValueError, match="Invalid Yale"):

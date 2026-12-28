@@ -183,11 +183,19 @@ def concurrent_training(root: Path) -> tuple[set[str], float]:
         raise ValueError("Training reservation ceiling exceeded")
     ceiling = training["minutes_max"] * bound["spot_bid_ceiling_per_hour_usd"] / 60 + 3
     permitted = set()
+    reserved_usd = 0.0
     for cell in cells:
+        receipt = root / "t29" / "training-reservations" / f"{cell.name}.json"
+        declared = ceiling
+        if receipt.is_file():
+            declared = float(read_json(receipt)["max_usd"])
+            if not 0 < declared <= bound["approval_before_credits_usd"]:
+                raise ValueError("Invalid scoped training reservation ceiling")
+        reserved_usd += max(ceiling, declared)
         permitted.update(
             instance for instance in (cutoff_instance(cell), staging_instance(cell)) if instance
         )
-    return permitted, len(cells) * ceiling
+    return permitted, reserved_usd
 
 
 def active_panel_instances(root: Path, jobs: list) -> set[str]:
