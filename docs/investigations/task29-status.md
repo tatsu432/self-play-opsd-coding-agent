@@ -398,6 +398,28 @@ and UG/2028 remain held at 448 and 368 episodes under the current AWS
 allocation limit. Resume only from the verified checkpoints once the
 remaining scope is authorized on AWS or accessible on Yale.
 
+## Efficiency qualification before additional training
+
+The two exact workshop continuation reservations start from the verified
+UG checkpoints at 448 and 368 episodes. Additional training reservations
+are held while the efficiency check runs. Keep the fixed panel dispatch
+and the existing scientific identities. The local approval record
+preserves the preceding limits, scope and reservation calculation.
+
+The combined-engine benchmark compares buffered generation and shared UG
+gradients with the historical path. It times matched on-policy updates
+from the same anchor, checks sample and optimizer evidence, and compares
+uninterrupted and restored continuation. The qualification records wall
+time through checkpoint writing. Its promotion rule requires three exact
+pairs, exact recovery and at least 10% wall-throughput improvement.
+
+Separate development benchmarks compare eager repair turns with
+independent CUDA streams on L40S and H100. They use the same repair tasks,
+actual behavior probabilities, the same tool worker and a bounded cache
+budget. Keep the H100 results under a distinct runtime identity because
+hardware changes can affect FP32 behavior. These benchmarks use verified
+available credits with independent per-instance shutdown deadlines.
+
 ## Scope on December 25, 2026
 
 The seed-2026 B and UG endpoints are complete at 512 attempted episodes.

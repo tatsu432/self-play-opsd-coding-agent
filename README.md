@@ -22,8 +22,9 @@ The paired effect was **−2.5 percentage points** with a conditional
 account for **800 of 1,600** planned attempts. Their intervals still
 leave uncertainty about the prespecified ±5-point practical threshold.
 All gated endpoints are verified. The seed-2027 and seed-2028 ungated
-runs are checkpointed at 448 and 368 while they wait for authorized
-capacity. The original replication below used a fixed coefficient for A′.
+continuations start from verified checkpoints at 448 and 368 episodes.
+Further training allocations wait for end-to-end efficiency checks. The
+original replication below used a fixed coefficient for A′.
 
 Generation consumed 60.43 of 79.58 hours in committed seed-2026 updates.
 B and UG spent 5.01 and 10.07 hours on student backward work. The

@@ -1,6 +1,6 @@
 # Does token-level gating help beyond gradient magnitude?
 
-*Seed-2026 independent evaluation complete. Seed-2029 training complete and independent evaluation underway.*
+*Seed-2026 and seed-2029 independent evaluations complete. Their pairs account for 800 of 1,600 planned attempts.*
 
 An agent repairs Python programs by editing source and using public tests.
 The verifier also checks hidden tests. Gated on-policy self-distillation (B)
@@ -102,7 +102,7 @@ on their respective on-policy task streams. Committed update time was
 30.09 hours for B and 34.08 for UG, including 23.86 and 23.45 hours of
 student generation. Peak allocated memory was 37.50 and 42.33 GiB.
 Both arms recorded zero joint clipping and student support exits.
-Their frozen paired evaluation is underway.
+Their frozen paired evaluation is reported below.
 
 ## Generation benchmark
 
