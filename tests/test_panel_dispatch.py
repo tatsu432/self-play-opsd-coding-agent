@@ -625,6 +625,9 @@ vpc=$(jq -er '.Instances[0].VpcId' "$old")
         ),
     )
     panel_aws.configure_smaller_host_zone(cell, "us-east-1d")
+    rendered = {entry.name: entry.read_bytes() for entry in cell.glob("*.sh")}
+    panel_aws.configure_smaller_host_zone(cell, "us-east-1d")
+    assert {entry.name: entry.read_bytes() for entry in cell.glob("*.sh")} == rendered
     for entry in ("stage-aws.sh", "gpu-aws.sh"):
         assert 'jq -er .SubnetId "$p/target-subnet.json"' in (cell / entry).read_text()
     assert '.AvailabilityZone=="us-east-1d"' in (cell / "gpu-aws.sh").read_text()

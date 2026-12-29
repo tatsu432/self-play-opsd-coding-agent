@@ -32,6 +32,19 @@ CPU staging volumes were deleted after their replacements passed verification.
 Local CPU checks passed 615 tests, with 19 skipped and 5 deselected.
 Ruff lint and format checks and mypy also passed.
 
+The pooled dispatcher can start disjoint follow-up slices before the new
+seed's first slices settle, after verifying the live cutoffs and finding
+matching timing evidence from both completed panels. On the same smaller
+L40S host and evaluator, the slower of the two seed-specific p95 task
+latencies was 594.20 seconds for B and 572.49 seconds for UG. The existing
+wall-time margin yields 23 and 24 tasks per slice. Seed-2027 tickets
+041–044 already reserve those four disjoint slices. The AWS CLI session
+expired during preflight. The four tickets have no local CPU or GPU
+launch receipts and must be resumed in place. An authentication watcher
+verifies the account, spend headroom and free regional vCPUs before
+restarting the four reservations. The three already running GPU jobs
+retain independent cutoffs.
+
 ## Seed-2026 panel complete on December 26, 2026
 
 All 400 offsets reconciled across 19 AWS GPU allocations. Both arms verified

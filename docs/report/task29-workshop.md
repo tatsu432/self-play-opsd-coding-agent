@@ -274,7 +274,9 @@ attempts per engine. Wall time fell from 7,387.21 to 6,600.79 seconds,
 a **1.119×** throughput gain and **10.6%** less update time. The sampled
 batch, adapter, optimizer state and update diagnostics matched. This
 larger comparison used one timing per engine on separate L40S
-allocations of the same instance type.
+allocations of the same instance type. The exact candidate cleared the
+10% promotion threshold on these workloads. Measured on-policy throughput
+remained below the 2× engineering target.
 
 ### Hardware and complete repair attempts
 

@@ -22,7 +22,7 @@ from dispatch_panel import (
 )
 
 from selfplay_opsd.core import read_json
-from selfplay_opsd.storage import file_hash
+from selfplay_opsd.storage import atomic_json, file_hash
 
 
 def aws(*args):
@@ -77,20 +77,26 @@ def configure_smaller_host_zone(cell: Path, zone: str) -> None:
     if subnet["VpcId"] != vpc or subnet["Zone"] != zone:
         raise ValueError("Unexpected alternate subnet")
     path = cell / "target-subnet.json"
-    path.write_text(json.dumps(subnet))
+    if path.is_file() and read_json(path) != subnet:
+        raise ValueError("Prepared subnet differs from the reserved host zone")
+    atomic_json(path, subnet)
     for filename in ("stage-aws.sh", "gpu-aws.sh"):
         script = cell / filename
         text = script.read_text()
         for var, key in (("subnet", "SubnetId"), ("vpc", "VpcId")):
             original = f"""{var}=$(jq -er '.Instances[0].{key}' "$old")"""
-            if text.count(original) != 1:
+            configured = f'{var}=$(jq -er .{key} "$p/target-subnet.json")'
+            if text.count(original) == 1 and configured not in text:
+                text = text.replace(original, configured)
+            elif original in text or text.count(configured) != 1:
                 raise ValueError("Unexpected private subnet recipe")
-            text = text.replace(original, f'{var}=$(jq -er .{key} "$p/target-subnet.json")')
         if filename == "gpu-aws.sh":
             before = '.AvailabilityZone=="us-east-1b"'
-            if text.count(before) != 1:
+            after = f'.AvailabilityZone=="{zone}"'
+            if text.count(before) == 1:
+                text = text.replace(before, after)
+            elif before in text or text.count(after) != 1:
                 raise ValueError("Unexpected private volume check")
-            text = text.replace(before, f'.AvailabilityZone=="{zone}"')
         script.write_text(text)
         subprocess.run(["bash", "-n", str(script)], check=True)
 
