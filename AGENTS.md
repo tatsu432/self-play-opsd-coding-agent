@@ -21,13 +21,14 @@ checkpoints are verified at 512 episodes. Seed 2029 completed all 400
 frozen attempts with 76/200 gated and 81/200 ungated repairs. The paired
 interval is −9.0 to +4.0 points, conditional on the seed. Its 19 settled
 allocations used 31.13 GPU-window hours over 8.88 elapsed hours (3.50×).
-UG/2027 and UG/2028 have scoped AWS continuations from 448 and 368.
-Complete and reconcile in-flight allocations. The private
-`t29/optimization-before-scale` marker holds additional training while
-paired end-to-end timing and recovery are verified. Record the actual GPU
-in the development benchmarks. The Ohio trial uses an RTX PRO 6000
-Blackwell and the vLLM screen has its own runtime identity. Use available
-AWS credits and preserve the allocation records and fixed panel offsets.
+UG/2027 has reached its verified 512-attempt endpoint. UG/2028 has
+reached 448 attempts and its next allocation was reserved. The larger
+24-attempt update benchmark verified a 1.119× time ratio with matching
+scientific evidence. The additional-training hold was released. The
+original workshop retains its historical runtime. Record the actual GPU
+and separate runtime identity for the development benchmarks. Use
+available AWS credits and preserve the allocation records and fixed
+panel offsets.
 
 ## Research follow-up
 
