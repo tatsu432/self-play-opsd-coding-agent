@@ -63,8 +63,11 @@ historical UG non-generation time projects **1.067×** whole-training
 throughput. Buffered generation and shared gradients together reached
 **1.142×** end-to-end throughput on three matched four-attempt UG updates,
 with exact sampled and optimizer evidence and exact checkpoint recovery.
-A larger-batch timing check and the separately scoped repair benchmarks
-are in progress. See the
+The larger matched update completed 24 attempts per engine with exact
+evidence and **1.119×** throughput. On the three-case development repair
+benchmark, Blackwell reached **1.730×** serial attempt throughput versus
+L40S. Overlapping turns improved Blackwell throughput a further 15.4%
+and slowed the L40S workload. See the
 [execution record](docs/investigations/task29-status.md) for the pinned
 evaluation, allocation limits, cutoff timing replay and recovery instructions.
 

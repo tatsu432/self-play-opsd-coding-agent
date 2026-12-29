@@ -428,11 +428,13 @@ across the adapter, diagnostics and full recovery state. Median update
 time fell from 1,095.26 seconds to 959.16 seconds, through the verified
 checkpoint write. Throughput increased from 13.15 to 15.01 attempts per
 GPU-hour, a 1.142× gain. Peak allocated memory was 27.69 GiB and 27.50 GiB.
-This passes the performance rule at the tested update size. The next
-check uses one historical and one candidate allocation from the same
-anchor with up to eight rollout groups each. Each uses one L40S with
-a 275-minute cutoff and a $13.75 GPU ceiling. Both allocations can run
-concurrently with the two repair pilots to reduce elapsed time. The
+This passes the performance rule at the tested update size. The larger
+check used one historical and one candidate allocation from the same
+anchor. Each requested eight rollout groups and completed 24 attempts.
+Wall times were 7,387.21 and 6,600.79 seconds, a 1.119× gain. The paired
+benchmark evidence matched. Both allocations and their cutoffs were
+reconciled. The additional-training gate was released for the frozen
+workshop continuation on its historical execution identity. The
 cross-region guard verifies the instance and cutoff for each scope and
 accepts up to four active benchmark GPUs within the existing account
 budget. The optional vLLM GPU allocation waits for capacity.
@@ -461,11 +463,11 @@ settled. Median times are 1,604.59 and 927.58 seconds, a 1.730× ratio,
 with 6.73 and 11.64 attempts per GPU-hour. Within-device traces matched.
 Both original stream variants failed on the verifier coordination
 interface before a timed observation. The corrected stream-only scopes
-reuse the original serial measurements and validate the patched source
-checksum on startup. Their independent cutoffs are December 29
-00:03:28 UTC on L40S and December 28 23:09:52 UTC on Blackwell. These
-benchmarks use verified available credits and per-instance shutdown
-schedules.
+reused the serial measurements and validated the patched source
+checksum. Across three repeats, the concurrent traces matched the
+serial traces within each device. Median concurrent wall times were
+1,763.91 seconds on L40S (0.910× throughput) and 803.73 seconds on
+Blackwell (1.154×). The two corrected allocations and cutoffs are settled.
 The first stream benchmark stopped during worker startup before recording
 any timed repairs. Slurm gives the isolated worker one execution slot.
 The corrected benchmark queues tool requests locally and keeps independent

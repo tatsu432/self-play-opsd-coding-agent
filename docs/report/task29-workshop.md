@@ -268,8 +268,13 @@ in median update time. Each paired update matched the sampled batch,
 gradient diagnostics, norm coefficient, adapter and optimizer evidence.
 The candidate reproduced the next update after checkpoint restore exactly.
 The allocation used 7,844 GPU-window seconds. This result clears the 10%
-performance gate for the four-attempt benchmark. A check with up to 32
-attempts per update is in progress.
+performance gate for the four-attempt benchmark. A separate matched
+update requested eight rollout groups and completed six, for 24
+attempts per engine. Wall time fell from 7,387.21 to 6,600.79 seconds,
+a **1.119×** throughput gain and **10.6%** less update time. The sampled
+batch, adapter, optimizer state and update diagnostics matched. This
+larger comparison used one timing per engine on separate L40S
+allocations of the same instance type.
 
 ### Hardware and complete repair attempts
 
@@ -289,8 +294,13 @@ Blackwell gave **1.730×** serial attempt throughput. Trace digests matched
 within each device and differed across devices, so this timing result
 supports a separate execution identity. The initial concurrent variants
 hit a verifier-interface error after the serial runs. The corrected
-variants reuse those serial measurements and measure only the concurrent
-path. The vLLM screen retained three matched PyTorch reference timings.
+variants reused those serial measurements. Across three repeats, two
+overlapping turns matched each device's original serial traces. The
+L40S median rose to 1,763.91 seconds (0.910× throughput). The Blackwell
+median fell to 803.73 seconds (1.154× throughput on that device). The
+fastest measured repair configuration achieved 2.00× the L40S serial
+attempt throughput on these development cases. The vLLM screen retained
+three matched PyTorch reference timings.
 Its first two precision configurations exited during compiler startup,
 with a temporary-filesystem capacity error confirmed in the logs. A
 disk-backed retry retains the same development workload.
