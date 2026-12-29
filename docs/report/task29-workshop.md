@@ -473,9 +473,10 @@ training seeds of **−17.13 to +14.63 points**. Crossed seed-family bootstrap
 sensitivity gave **−7.0 to +4.5 points**. Its seed resampling reuses two
 training runs and its family resampling reuses the same 200 task families
 across seeds. The observed effects leave substantial uncertainty about
-the study mean and the ±5-point practical threshold. The UG/2027 and
-UG/2028 continuations require another 208 training attempts before their
-pairs can enter the prespecified four-seed analysis.
+the study mean and the ±5-point practical threshold. The seed-2027
+checkpoints have both reached 512 training attempts and their frozen
+evaluation is underway. Seed-2028 UG has committed 448 attempts and
+requires 64 more before the last pair can enter evaluation.
 
 ## Reproduction
 

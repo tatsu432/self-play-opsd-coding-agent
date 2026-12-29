@@ -1,5 +1,29 @@
 # Task 29 execution record
 
+## Seven verified endpoints on December 29, 2026 UTC
+
+The training summaries reconstructed the complete curves at 512 attempts
+for both 2027 arms. UG/2028 reached 448 attempts at iteration 18. The two
+latest settled continuations raised the new training total to 2,592 of
+2,656 planned attempts. Their exact checkpoints, trace archives and
+terminal receipts passed verification before the next dispatch.
+
+The 47 settled workshop continuations used 221.24 summed GPU-window
+hours over 56.48 elapsed hours, a 3.92× scheduling gain. Across all 65
+settled training allocations, including the pre-study recovery work,
+307.99 GPU-window hours cost an estimated $618.79 at the observed
+Spot rates and the booked on-demand price. That includes $14.75 for
+one on-demand continuation. These estimates cover launch through the
+verified workload receipt. CPU staging, storage and final billing are
+separate. The private accounting receipt is
+`t29/workshop-training-cost-20261229T0446Z.json`.
+
+Seed 2027 entered frozen evaluation after verifying both endpoints.
+After a network interruption during CPU staging, the first gated slice
+reused its verified staging disk and launched. The first ungated slice
+restaged the same reserved offsets from its verified endpoint. Neither
+CPU-only interruption created a GPU allocation or result object.
+
 ## Seed-2026 panel complete on December 26, 2026
 
 All 400 offsets reconciled across 19 AWS GPU allocations. Both arms verified
