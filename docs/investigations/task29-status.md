@@ -11,18 +11,26 @@ terminal receipts passed verification before the next dispatch.
 The 47 settled workshop continuations used 221.24 summed GPU-window
 hours over 56.48 elapsed hours, a 3.92× scheduling gain. Across all 65
 settled training allocations, including the pre-study recovery work,
-307.99 GPU-window hours cost an estimated $618.79 at the observed
-Spot rates and the booked on-demand price. That includes $14.75 for
-one on-demand continuation. These estimates cover launch through the
+307.99 GPU-window hours cost an estimated $621.81 at the observed
+Spot rates and AWS's published rate for the launched on-demand host.
+That includes $17.76 for one on-demand continuation. The original
+reservation quoted a smaller host. These estimates cover launch through the
 verified workload receipt. CPU staging, storage and final billing are
 separate. The private accounting receipt is
-`t29/workshop-training-cost-20261229T0446Z.json`.
+`t29/workshop-training-cost-20261229T0500Z.json`.
 
 Seed 2027 entered frozen evaluation after verifying both endpoints.
 After a network interruption during CPU staging, the first gated slice
 reused its verified staging disk and launched. The first ungated slice
 restaged the same reserved offsets from its verified endpoint. Neither
 CPU-only interruption created a GPU allocation or result object.
+Both replacement workers began writing incremental evaluation receipts.
+The final UG/2028 continuation restored its verified staging snapshot and
+launched once at 04:50 UTC on an on-demand L40S with an independent cutoff.
+It resumes from 448 attempts under the original trainer. The two incomplete
+CPU staging volumes were deleted after their replacements passed verification.
+Local CPU checks passed 615 tests, with 19 skipped and 5 deselected.
+Ruff lint and format checks and mypy also passed.
 
 ## Seed-2026 panel complete on December 26, 2026
 
