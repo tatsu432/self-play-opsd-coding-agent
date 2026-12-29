@@ -20,6 +20,7 @@ from dispatch_panel import (
     L40S_HOST_TYPES,
     ROOT,
     SMALL_L40S_ZONES,
+    WORKSHOP_TIMING_SEEDS,
     expected_identity,
     failure_without_attempts,
     proof,
@@ -589,6 +590,10 @@ def run(
             timing = []
             refill = []
             standard = []
+            early_refill = set()
+            references_ready = workshop_pairs and all(
+                (root / f"panel-{seed}-summary.json").is_file() for seed in WORKSHOP_TIMING_SEEDS
+            )
             for pair_seed, pair in pairs.items():
                 active = [job for job in pair if "result" not in job]
                 settled = [job for job in pair if "result" in job]
@@ -617,6 +622,15 @@ def run(
                         for arm in arms
                         if len(coverage[arm]) < 20 and arm not in waiting
                     )
+                    if references_ready and pair_seed not in WORKSHOP_TIMING_SEEDS:
+                        initial = {
+                            job["expected"]["method"]
+                            for job in active
+                            if job["start"] == 0 and job["stop"] == 20
+                        }
+                        candidates = [(pair_seed, arm) for arm in arms if arm in initial]
+                        refill.extend(candidates)
+                        early_refill.update(candidates)
                 elif smaller_ready and timing_ready:
                     refill.extend((pair_seed, arm) for arm in arms)
                 else:
@@ -688,7 +702,11 @@ def run(
             use_prefetch = prefetch_model and model_prefetch_helps(jobs)
 
             def launch(
-                job, remaining=remaining, trial_target=trial_target, use_prefetch=use_prefetch
+                job,
+                remaining=remaining,
+                trial_target=trial_target,
+                use_prefetch=use_prefetch,
+                early_refill=early_refill,
             ):
                 target, host, zone = job
                 pair_seed, arm = target
@@ -706,6 +724,11 @@ def run(
                             *(
                                 ["--prefetch-model"]
                                 if use_prefetch and target != trial_target
+                                else []
+                            ),
+                            *(
+                                ["--reuse-completed-workshop-timing"]
+                                if target in early_refill
                                 else []
                             ),
                             "--remaining-usd",

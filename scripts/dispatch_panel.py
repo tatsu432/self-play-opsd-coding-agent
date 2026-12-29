@@ -24,6 +24,7 @@ EVALUATOR = ROOT / "scripts/evaluate_independent_panel.py"
 ARMS = ("B", "UG")
 L40S_HOST_TYPES = ("g6e.4xlarge", "g6e.2xlarge")
 SMALL_L40S_ZONES = ("us-east-1d", "us-east-1c", "us-east-1a", "us-east-1b")
+WORKSHOP_TIMING_SEEDS = (2026, 2029)
 
 
 def validate_limits(
@@ -299,6 +300,42 @@ def endpoint(root: Path, seed: int, arm: str) -> dict:
     }
 
 
+def p95_latency(latencies: list[float]) -> float:
+    if not latencies or any(not math.isfinite(value) or value <= 0 for value in latencies):
+        raise ValueError("Invalid task timing")
+    return sorted(latencies)[math.ceil(0.95 * len(latencies)) - 1]
+
+
+def workshop_timing_reference(records: list, expected: dict) -> dict | None:
+    """Take the slower p95 from two completed panels on the same host and evaluator."""
+    checkpoint_fields = {"training_seed", "checkpoint_sha256", "manifest"}
+    evaluator = {key: value for key, value in expected.items() if key not in checkpoint_fields}
+    timings: dict[int, list[float]] = {seed: [] for seed in WORKSHOP_TIMING_SEEDS}
+    for record in records:
+        identity = record["expected"]
+        seed = identity["training_seed"]
+        result = record.get("result", {})
+        if (
+            seed not in timings
+            or record.get("instance_type") != L40S_HOST_TYPES[1]
+            or not result.get("seconds")
+            or {key: value for key, value in identity.items() if key not in checkpoint_fields}
+            != evaluator
+        ):
+            continue
+        rows = proof(Path(result["path"]), "diagnostics")["rows"]
+        durations = [row["wall_seconds"] for row in rows]
+        if durations != result["seconds"]:
+            raise ValueError("Reference timing differs from its verified receipt")
+        timings[seed].extend(durations)
+    if any(len(durations) < 20 for durations in timings.values()):
+        return None
+    return {
+        "training_seeds": list(timings),
+        "p95_seconds": max(p95_latency(durations) for durations in timings.values()),
+    }
+
+
 def next_slice(
     completed: set[int], pending: set[int], latencies: list[float], seconds: int
 ) -> tuple[int, int] | None:
@@ -309,10 +346,7 @@ def next_slice(
     if not latencies:
         count = 20
     else:
-        p95 = sorted(latencies)[math.ceil(0.95 * len(latencies)) - 1]
-        if not math.isfinite(p95) or p95 <= 0:
-            raise ValueError("Invalid task timing")
-        count = min(200, int((seconds - 600) / (p95 * 1.15)))
+        count = min(200, int((seconds - 600) / (p95_latency(latencies) * 1.15)))
         if count < 1:
             raise ValueError("Insufficient wall time for another attempt")
     stop = start
@@ -359,6 +393,7 @@ def reserve(
     instance_type: str = L40S_HOST_TYPES[0],
     prefetch_model: bool = False,
     availability_zone: str | None = None,
+    timing_reference: dict | None = None,
 ) -> dict | None:
     if instance_type not in L40S_HOST_TYPES:
         raise ValueError("Unsupported L40S host type")
@@ -394,8 +429,15 @@ def reserve(
         if offsets & (completed | pending):
             raise ValueError("Panel slices overlap")
         (completed if "result" in record else pending).update(offsets)
-    if pending and not completed:
-        return None
+    use_reference = bool(pending and not completed)
+    if use_reference:
+        if (
+            timing_reference is None
+            or instance_type != L40S_HOST_TYPES[1]
+            or not set(range(20)) <= pending
+        ):
+            return None
+        latency = [timing_reference["p95_seconds"]]
     span = next_slice(completed, pending, latency, 275 * 60)
     if not span:
         return None
@@ -410,6 +452,8 @@ def reserve(
     )
     if availability_zone is not None:
         job["availability_zone"] = availability_zone
+    if use_reference:
+        job["timing_reference"] = timing_reference
     records.append(job)
     return job
 
@@ -470,6 +514,7 @@ def main() -> None:
     parser.add_argument("arm", choices=ARMS)
     parser.add_argument("--remaining-usd", type=float)
     parser.add_argument("--prefetch-model", action="store_true")
+    parser.add_argument("--reuse-completed-workshop-timing", action="store_true")
     parser.add_argument("--instance-type", choices=L40S_HOST_TYPES, default=L40S_HOST_TYPES[0])
     parser.add_argument("--availability-zone", choices=SMALL_L40S_ZONES)
     parser.add_argument(
@@ -545,6 +590,20 @@ def main() -> None:
                 if file_hash(Path(result["path"]) / "diagnostics.json") != result["sha256"]:
                     raise ValueError("Settled results changed")
         pending = sum(r["max_usd"] for r in records if "result" not in r)
+        timing_reference = None
+        if args.reuse_completed_workshop_timing:
+            if (
+                args.seed in WORKSHOP_TIMING_SEEDS
+                or args.instance_type != L40S_HOST_TYPES[1]
+                or not all(
+                    (root / f"panel-{seed}-summary.json").is_file()
+                    for seed in WORKSHOP_TIMING_SEEDS
+                )
+            ):
+                parser.error(
+                    "Workshop timing reuse requires two completed reference panels and the smaller host"
+                )
+            timing_reference = workshop_timing_reference(records, expected)
         job = reserve(
             records,
             expected,
@@ -552,6 +611,7 @@ def main() -> None:
             instance_type=args.instance_type,
             prefetch_model=args.prefetch_model,
             availability_zone=args.availability_zone,
+            timing_reference=timing_reference,
         )
         if job is None:
             print("No unreserved work")

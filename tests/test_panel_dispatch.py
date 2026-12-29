@@ -47,6 +47,44 @@ def test_reservations_and_interruption(dispatcher):
     assert dispatcher.next_slice(set(range(200)), set(), [], 5000) is None
 
 
+def test_workshop_timing_reuses_only_compatible_verified_receipts(dispatcher, monkeypatch):
+    evaluation = dict(method="UG", panel_sha256="panel", runtime={"device": "L40S"})
+    current = evaluation | dict(training_seed=2027, checkpoint_sha256="current", manifest="anchor")
+    older = [
+        dict(
+            expected=evaluation
+            | dict(training_seed=seed, checkpoint_sha256=str(seed), manifest="a"),
+            instance_type="g6e.2xlarge",
+            result=dict(path=f"{seed}", seconds=[seconds] * 20),
+        )
+        for seed, seconds in ((2026, 570), (2029, 500))
+    ]
+    monkeypatch.setattr(
+        dispatcher,
+        "proof",
+        lambda path, stem: {"rows": [dict(wall_seconds=570 if path.name == "2026" else 500)] * 20},
+    )
+    assert dispatcher.workshop_timing_reference(older[:1], current) is None
+    assert dispatcher.workshop_timing_reference(older, current | {"panel_sha256": "other"}) is None
+    reference = dispatcher.workshop_timing_reference(older, current)
+    assert reference == {"training_seeds": [2026, 2029], "p95_seconds": 570}
+    records = []
+    first = dispatcher.reserve(records, current, 50, timing_reference=reference)
+    assert (first["start"], first["stop"]) == (0, 20)
+    assert "timing_reference" not in first
+    second = dispatcher.reserve(
+        records, current, 50, instance_type="g6e.2xlarge", timing_reference=reference
+    )
+    third = dispatcher.reserve(
+        records, current, 50, instance_type="g6e.2xlarge", timing_reference=reference
+    )
+    assert (second["start"], second["stop"], third["start"], third["stop"]) == (20, 44, 44, 68)
+    assert second["timing_reference"] == reference
+    older[1]["result"]["seconds"][0] = 499
+    with pytest.raises(ValueError, match="verified receipt"):
+        dispatcher.workshop_timing_reference(older, current)
+
+
 def test_deadlines_and_evidence(dispatcher, tmp_path):
     dispatcher.validate_limits(275, 290, 300, 295, 323)
     for args in [
@@ -954,3 +992,70 @@ def test_workshop_scheduler_refills_across_verified_pairs(dispatcher, tmp_path, 
         ("2028", "UG", "us-east-1a"),
         ("2027", "UG", "us-east-1d"),
     }
+
+
+def test_workshop_scheduler_refills_before_new_timing_slices_settle(
+    dispatcher, tmp_path, monkeypatch
+):
+    import datetime as dt
+    from collections import Counter
+    from threading import Lock
+
+    import continue_panel
+
+    from selfplay_opsd.storage import file_hash
+
+    pause = tmp_path / "aws-compute-paused"
+    pause.touch()
+    for seed in (2026, 2029):
+        (tmp_path / f"panel-{seed}-summary.json").touch()
+    records = [
+        dict(
+            expected=dict(method=arm, training_seed=2027),
+            start=0,
+            stop=20,
+            availability_zone=zone,
+        )
+        for arm, zone in (("B", "us-east-1d"), ("UG", "us-east-1c"))
+    ]
+    (tmp_path / "panel-dispatch.json").write_text(json.dumps(records))
+    monkeypatch.setattr(
+        continue_panel, "verify_history", lambda root, jobs, seed: {"B": set(), "UG": set()}
+    )
+    ug_checks = iter([None, "existing-ug"])
+    cutoff_checks = []
+
+    def cutoff(cell):
+        if "-UG-" in cell.name:
+            current = next(ug_checks, "existing-ug")
+            cutoff_checks.append(current)
+            return current
+        return "existing-b"
+
+    monkeypatch.setattr(continue_panel, "cutoff_instance", cutoff)
+    monkeypatch.setattr(continue_panel, "smaller_host_qualified", lambda jobs: True)
+    monkeypatch.setattr(continue_panel, "remaining_spot_vcpus", lambda: 32)
+    monkeypatch.setattr(continue_panel, "staged_training_vcpus", lambda root: 0)
+    monkeypatch.setattr(continue_panel, "headroom", lambda *args, **kwargs: 1500)
+    sleep = continue_panel.time.sleep
+    monkeypatch.setattr(continue_panel.time, "sleep", lambda seconds: sleep(0.001))
+    submitted = []
+    lock = Lock()
+
+    def launch(command, *, check):
+        assert check and "--reuse-completed-workshop-timing" in command
+        assert cutoff_checks == [None, "existing-ug"]
+        with lock:
+            submitted.append(command[4])
+            if len(submitted) == 4:
+                (tmp_path / "stop-panel").touch()
+
+    monkeypatch.setattr(continue_panel.subprocess, "run", launch)
+    continue_panel.run(
+        tmp_path,
+        dt.datetime.now(dt.UTC) + dt.timedelta(seconds=3),
+        file_hash(pause),
+        try_smaller_host=True,
+        workshop_pairs=True,
+    )
+    assert Counter(submitted) == {"B": 2, "UG": 2}
