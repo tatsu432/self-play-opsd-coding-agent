@@ -575,6 +575,7 @@ def run(
     workshop_pairs: bool = False,
     on_demand_slots: int = 0,
     workshop_spot_slots: int = 6,
+    on_demand_region: str = "us-east-1",
 ):
     ledger = root / "panel-dispatch.json"
     seeds = (2027, 2028, 2029) if workshop_pairs else (seed,)
@@ -586,14 +587,16 @@ def run(
         if job["expected"]["training_seed"] == 2026 and job["start"] == 0 and job["stop"] == 20
     } != set(ARMS):
         raise ValueError("Both timing reservations are required")
-    if on_demand_slots and (not workshop_pairs or not 1 <= on_demand_slots <= 6):
+    if on_demand_slots and (not workshop_pairs or not 1 <= on_demand_slots <= 10):
         raise ValueError("On-demand capacity is scoped to the workshop pool")
+    if on_demand_region != "us-east-1" and (on_demand_region != "us-east-2" or not on_demand_slots):
+        raise ValueError("The second region requires on-demand workshop capacity")
     if not 0 <= workshop_spot_slots <= 6 or (
         workshop_spot_slots != 6
         and (not workshop_pairs or not workshop_spot_slots + on_demand_slots)
     ):
         raise ValueError("Invalid workshop Spot slot limit")
-    on_demand_rate = on_demand_panel_rate() if on_demand_slots else None
+    on_demand_rate = on_demand_panel_rate(on_demand_region) if on_demand_slots else None
 
     def allowed():
         return (
@@ -730,7 +733,7 @@ def run(
                     on_demand_jobs = refill_panel_slots(
                         unassigned,
                         on_demand_pending,
-                        remaining_panel_vcpus("on-demand"),
+                        remaining_panel_vcpus("on-demand", region=on_demand_region),
                         maximum=on_demand_slots,
                     )[: len(unassigned)]
                     jobs_to_submit.extend(
@@ -794,7 +797,11 @@ def run(
                                 if target in early_refill
                                 else []
                             ),
-                            *(["--on-demand-rate", str(rate)] if rate is not None else []),
+                            *(
+                                ["--on-demand-rate", str(rate), "--region", on_demand_region]
+                                if rate is not None
+                                else []
+                            ),
                             "--remaining-usd",
                             str(remaining),
                             "--runner",
@@ -836,8 +843,11 @@ if __name__ == "__main__":
     parser.add_argument("--try-smaller-host", action="store_true")
     parser.add_argument("--prefetch-model", action="store_true")
     parser.add_argument("--first-pair-slots", type=int, choices=(4, 5, 6), default=6)
-    parser.add_argument("--on-demand-slots", type=int, choices=range(7), default=0)
+    parser.add_argument("--on-demand-slots", type=int, choices=range(11), default=0)
     parser.add_argument("--workshop-spot-slots", type=int, choices=range(7), default=6)
+    parser.add_argument(
+        "--on-demand-region", choices=("us-east-1", "us-east-2"), default="us-east-1"
+    )
     args = parser.parse_args()
     os.umask(0o077)
     os.environ.update(AWS_PROFILE="selfplay-research", AWS_REGION="us-east-1", AWS_PAGER="")
@@ -855,4 +865,5 @@ if __name__ == "__main__":
             workshop_pairs=args.workshop_pairs,
             on_demand_slots=args.on_demand_slots,
             workshop_spot_slots=args.workshop_spot_slots,
+            on_demand_region=args.on_demand_region,
         )

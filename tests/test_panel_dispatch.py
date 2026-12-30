@@ -1139,8 +1139,8 @@ def test_workshop_scheduler_refills_before_new_timing_slices_settle(
     monkeypatch.setattr(
         continue_panel, "remaining_spot_vcpus", lambda: 0 if on_demand_slots else 32
     )
-    monkeypatch.setattr(continue_panel, "remaining_panel_vcpus", lambda market: 32)
-    monkeypatch.setattr(continue_panel, "on_demand_panel_rate", lambda: 2.24208)
+    monkeypatch.setattr(continue_panel, "remaining_panel_vcpus", lambda market, *, region: 32)
+    monkeypatch.setattr(continue_panel, "on_demand_panel_rate", lambda region: 2.24208)
     monkeypatch.setattr(continue_panel, "staged_training_vcpus", lambda root: 0)
     monkeypatch.setattr(continue_panel, "headroom", lambda *args, **kwargs: 1500)
     sleep = continue_panel.time.sleep
@@ -1151,6 +1151,8 @@ def test_workshop_scheduler_refills_before_new_timing_slices_settle(
     def launch(command, *, check):
         assert check and "--reuse-completed-workshop-timing" in command
         assert ("--on-demand-rate" in command) == bool(on_demand_slots)
+        if on_demand_slots:
+            assert command[command.index("--region") + 1] == "us-east-2"
         assert cutoff_checks == [None, "existing-ug"]
         with lock:
             submitted.append(command[4])
@@ -1166,5 +1168,6 @@ def test_workshop_scheduler_refills_before_new_timing_slices_settle(
         workshop_pairs=True,
         on_demand_slots=on_demand_slots,
         workshop_spot_slots=0 if on_demand_slots else 6,
+        on_demand_region="us-east-2" if on_demand_slots else "us-east-1",
     )
     assert Counter(submitted) == {"B": 2, "UG": 2}

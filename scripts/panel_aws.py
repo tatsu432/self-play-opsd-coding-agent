@@ -31,7 +31,8 @@ def aws(*args):
     return subprocess.check_output(["aws", *args], text=True, timeout=60).strip()
 
 
-def on_demand_panel_rate() -> float:
+def on_demand_panel_rate(region: str = "us-east-1") -> float:
+    location = {"us-east-1": "US East (N. Virginia)", "us-east-2": "US East (Ohio)"}[region]
     catalog = json.loads(
         aws(
             "pricing",
@@ -42,7 +43,7 @@ def on_demand_panel_rate() -> float:
             "AmazonEC2",
             "--filters",
             "Type=TERM_MATCH,Field=instanceType,Value=g6e.2xlarge",
-            "Type=TERM_MATCH,Field=location,Value=US East (N. Virginia)",
+            f"Type=TERM_MATCH,Field=location,Value={location}",
             "Type=TERM_MATCH,Field=operatingSystem,Value=Linux",
             "Type=TERM_MATCH,Field=tenancy,Value=Shared",
             "Type=TERM_MATCH,Field=preInstalledSw,Value=NA",
@@ -231,7 +232,7 @@ def fetch_telemetry(run_dir: Path):
         raise ValueError("Progress diverged from terminal evidence")
 
 
-def prepare_provider_selected_launch(cell: Path, stage: Path) -> Path:
+def prepare_provider_selected_launch(cell: Path, stage: Path, *, region: str = "us-east-1") -> Path:
     """Make a portable copy of the verified CPU stage before allocating a GPU."""
     helper = cell.parent / "t29/prepare-flex-workshop-launch.py"
     source = (stage / "volume").read_text().strip()
@@ -282,6 +283,71 @@ def prepare_provider_selected_launch(cell: Path, stage: Path) -> Path:
     ) != (snapshot, source, "completed", True, 35):
         raise ValueError("Unexpected portable staging snapshot")
     atomic_json(cell / "placement-snapshot-verified.json", receipt)
+    if region == "us-east-2":
+        destination = aws(
+            "ec2",
+            "copy-snapshot",
+            "--region",
+            region,
+            "--source-region",
+            "us-east-1",
+            "--source-snapshot-id",
+            snapshot,
+            "--encrypted",
+            "--description",
+            f"Frozen panel input for {cell.name}",
+            "--tag-specifications",
+            f"ResourceType=snapshot,Tags=[{{Key=Project,Value=repair-selfplay}},{{Key=Name,Value={cell.name}-ohio-placement}}]",
+            "--query",
+            "SnapshotId",
+            "--output",
+            "text",
+        )
+        (cell / "ohio-snapshot").write_text(destination + "\n")
+        subprocess.run(
+            [
+                "aws",
+                "ec2",
+                "wait",
+                "snapshot-completed",
+                "--region",
+                region,
+                "--snapshot-ids",
+                destination,
+            ],
+            check=True,
+            timeout=2400,
+        )
+        copy = json.loads(
+            aws(
+                "ec2",
+                "describe-snapshots",
+                "--region",
+                region,
+                "--snapshot-ids",
+                destination,
+                "--query",
+                "Snapshots[0]",
+            )
+        )
+        if (copy["SnapshotId"], copy["State"], copy["Encrypted"], copy["VolumeSize"]) != (
+            destination,
+            "completed",
+            True,
+            35,
+        ) or {"Key": "Name", "Value": f"{cell.name}-ohio-placement"} not in copy["Tags"]:
+            raise ValueError("Unexpected regional staging snapshot")
+        atomic_json(cell / "ohio-snapshot-verified.json", copy)
+        subprocess.run(
+            [
+                sys.executable,
+                str(helper.with_name("recover-panel-ohio.py")),
+                "--render-only",
+                str(cell),
+            ],
+            check=True,
+        )
+        launch = cell / "gpu-aws-flex-ohio.sh"
     return launch
 
 
@@ -451,6 +517,7 @@ def run(ticket: Path):
     job = read_json(ticket)
     root = ticket.parent
     expected = job["expected"]
+    region = job.get("region", "us-east-1")
     arm = expected["method"]
     seed = expected["training_seed"]
     jobs = read_json(root / "panel-dispatch.json")
@@ -480,7 +547,10 @@ def run(ticket: Path):
     account = aws("sts", "get-caller-identity", "--query", "Account", "--output", "text")
     if account != (root / "archive-auth-account").read_text().strip():
         raise ValueError("Unexpected account")
-    if job.get("market") == "on-demand" and on_demand_panel_rate() != job["quoted_hourly_usd"]:
+    if (
+        job.get("market") == "on-demand"
+        and on_demand_panel_rate(region) != job["quoted_hourly_usd"]
+    ):
         raise ValueError("The on-demand quote changed before launch")
     if job.get("instance_type") == L40S_HOST_TYPES[1]:
         configure_smaller_host_zone(
@@ -521,6 +591,22 @@ def run(ticket: Path):
         "--output",
         "text",
     )
+    if region == "us-east-2":
+        ohio_active = aws(
+            "ec2",
+            "describe-instances",
+            "--region",
+            region,
+            "--filters",
+            f"Name=tag:Name,Values={prefix}*",
+            "Name=instance-state-name,Values=pending,running,shutting-down,stopping,stopped",
+            "--query",
+            "length(Reservations[].Instances[])",
+            "--output",
+            "text",
+        )
+        if ohio_active != "0":
+            raise ValueError("Prior slice in the secondary AWS region")
     expected_failures = set()
     for prior in jobs:
         if (
@@ -557,7 +643,7 @@ def run(ticket: Path):
             ):
                 raise ValueError("CPU staging is not reconciled")
             if job.get("placement") == "provider-selected":
-                script = prepare_provider_selected_launch(cell, stage)
+                script = prepare_provider_selected_launch(cell, stage, region=region)
                 if (
                     file_hash(root / "aws-compute-paused") != pause_hash
                     or (root / "stop-panel").exists()
@@ -569,12 +655,18 @@ def run(ticket: Path):
             result.check_returncode()
     run_dir = cell / (cell / "gpu-prepared").read_text().strip()
     if (run_dir / "cleaned-at").is_file():
-        subprocess.run(["bash", str(root / "clean-replay-cutoff.sh"), str(run_dir)], check=True)
+        cleanup = {
+            "us-east-1": "clean-replay-cutoff.sh",
+            "us-east-2": "clean-replay-cutoff-ohio.sh",
+        }[region]
+        subprocess.run(["bash", str(root / cleanup), str(run_dir)], check=True)
         observed = read_json(run_dir / "attached-instance.json").get("Type")
         if observed != job.get("instance_type", L40S_HOST_TYPES[0]):
             raise ValueError("The observed host differs from the reserved L40S type")
         if job.get("availability_zone"):
             (instance,) = read_json(run_dir / "launch.json")["Instances"]
+            if instance["Placement"]["AvailabilityZone"][:-1] != region:
+                raise ValueError("The observed region differs from the reservation")
             if (
                 job.get("placement") != "provider-selected"
                 and instance["Placement"]["AvailabilityZone"] != job["availability_zone"]
