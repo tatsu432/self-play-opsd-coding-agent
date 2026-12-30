@@ -108,6 +108,9 @@ The counts measure verification on the arm's own on-policy task stream.
 | 2029 | 20 / 20 | 299 / 305 | 30.09 / 34.08 | 23.86 / 23.45 | 37.50 / 42.33 |
 
 All eight traces recorded zero joint clipping and zero student support exits.
+The UG coefficient remained positive across all 74 committed updates and
+ranged from 0.03720 to 0.06551. Its realized AdamW displacement norm ranged
+from 0.01695 to 0.03243.
 The 48 new continuation allocations completed 2,656 training attempts
 and used 226.52 GPU-window hours over 65.06 elapsed hours, a **3.48×**
 scheduling gain relative to the same windows in sequence.
@@ -314,8 +317,10 @@ fastest measured repair configuration achieved 2.00× the L40S serial
 attempt throughput on these development cases. The vLLM screen retained
 three matched PyTorch reference timings.
 Its first two precision configurations exited during compiler startup,
-with a temporary-filesystem capacity error confirmed in the logs. A
-disk-backed retry retains the same development workload.
+with a temporary-filesystem capacity error confirmed in the logs. The
+disk-backed retry retained the same development workload. AWS refused
+the requested placements before allocating a GPU, so the benchmark
+has PyTorch reference timings and no comparable vLLM measurement.
 
 ## Measured training scheduling throughput
 
@@ -488,6 +493,20 @@ across seeds. The observed effects leave substantial uncertainty about
 the study mean and the ±5-point practical threshold. Both remaining
 pairs have verified 512-attempt endpoints. Seed 2027 completed its first
 40 frozen attempts and seed 2028 entered evaluation.
+
+### Evaluation startup on copied staging disks
+
+Four Ohio L40S workers launched from verified input snapshots in the same
+wave. Each initialization setting included one B and one UG worker.
+The two workers with normal snapshot initialization took an estimated
+709.10 and 749.89 seconds to start their first attempts. The two workers
+with 300 MiB/s initialization took 292.72 and 322.17 seconds. The median
+fell from **729.49 to 307.44 seconds**, a **2.37× startup gain**. We
+estimated startup from the versioned first progress upload minus launch
+time and the recorded first attempt duration. The estimate includes the
+upload delay. Each setting had two observations, and the gain applies
+to startup on this snapshot path. Later Ohio slices use the faster
+initialization. [AWS EBS initialization](https://docs.aws.amazon.com/ebs/latest/userguide/initalize-volume.html)
 
 ## Reproduction
 

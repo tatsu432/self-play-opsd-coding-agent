@@ -34,8 +34,16 @@ cutoffs. No evaluator identity or disjoint task range changed.
 Two of the four new Ohio workers requested 300 MiB/s initialization on
 their 35 GiB input volumes. The other two use normal snapshot restore.
 The catalog rate is $0.0036 per GB of snapshot data in Ohio, within the
-existing ancillary reservation. The timing readout separates startup
-from the first attempt duration. [AWS EBS initialization](https://docs.aws.amazon.com/ebs/latest/userguide/initalize-volume.html)
+existing ancillary reservation. The median estimated startup was
+729.49 seconds under normal restore and 307.44 seconds with provisioned
+initialization. Each setting contributed one B and one UG worker. Later
+Ohio slices reuse the provisioned setting. The private acceptance receipt
+is `t29/panel-ohio-provisioned-initialization-release.json`. [AWS EBS initialization](https://docs.aws.amazon.com/ebs/latest/userguide/initalize-volume.html)
+
+The supplemental Ohio Spot request for ticket 051 created zero GPU
+allocations. Its detached staging copy is ready, its temporary access
+resources were removed, and the original offsets are reserved for the
+next Ohio on-demand slot.
 
 The separate disk-backed vLLM retry received a Virginia on-demand
 capacity refusal. Its exact EC2 request and versioned object prefix
