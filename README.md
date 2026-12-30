@@ -10,64 +10,52 @@ The [course submission freeze](docs/investigations/submission-freeze.md) records
 
 ## Does gating help beyond matching gradient magnitude?
 
-The [Task 29 workshop study](docs/report/task29-workshop.md) compares gated
-OPSD (B) with ungated OPSD (UG) scaled at **each update** to the gated
-auxiliary gradient norm computed on UG's own rollout batch. Both seed-2026 policies reached 512 training attempts.
-Both verified **65/200** independent repairs, with 19 families solved
-only by each policy. The seed-2026 effect was **0.0 percentage points**
-with a conditional 95% family interval of **−6.0 to +6.0 points**.
-At seed 2029, B verified **76/200** repairs and UG verified **81/200**.
-The paired effect was **−2.5 percentage points** with a conditional
-95% family interval of **−9.0 to +4.0 points**. The two completed pairs
-account for **800 of 1,600** planned attempts. Their intervals still
-leave uncertainty about the prespecified ±5-point practical threshold.
-All eight 512-attempt endpoints are verified. Seed 2027 completed its
-first 40 frozen attempts, and seed 2028 entered frozen evaluation.
-The original replication below used a fixed coefficient for A′.
+The [workshop study](docs/report/task29-workshop.md) compares gated
+OPSD (B) with ungated OPSD (UG) scaled at each update to match the gated
+auxiliary gradient norm on UG's own rollout batch. Four paired training
+seeds reached 512 attempts per arm. Each checkpoint attempted the same
+200 independent repair families from CodeChef, Codeforces and HackerRank
+under the Original inference budget.
 
-Generation consumed 60.43 of 79.58 hours in committed seed-2026 updates.
-B and UG spent 5.01 and 10.07 hours on student backward work. The
-[benchmark](scripts/benchmark_portable.py) tests buffered decoding and
-a shared scoring pass for the two auxiliary gradients. On a short AWS L40S test,
-buffered decoding was **1.04× faster** with the same sample digest at batch
-size one. A longer repeat measured **1.08×** with matching samples.
-A CUDA graph screen reached **1.46×** with matching sampled tokens and
-stopping but different behavior probabilities.
-Across three timed repeats, graphs also ran three development attempts
-through tools and verification **1.43×** faster. Both paths verified zero
-repairs on those cases and produced different trace digests.
-Dispatching the first two frozen slices concurrently finished 40 attempts
-in 1.95 elapsed GPU-window hours, **1.90×** the pace of the same two
-allocations in sequence. The full 400-attempt panel took **14.47 elapsed
-hours** versus **38.54 summed GPU-window hours**, a **2.66×** scheduling
-gain. The smaller L40S host sustained 16.74 tokens per second across 24
-attempts and uses half as many regional Spot vCPUs per worker. The six
-workshop continuations use that host with independent shutdown deadlines.
-Later evaluations share up to six slots across ready pairs as Spot
-capacity becomes available. Each pair keeps its own frozen offsets.
-Seed 2029 verified all 400 attempts in **8.88 elapsed hours** over
-**31.13 summed GPU-window hours**, a **3.50×** scheduling gain.
-The completed Phase III training used 48 AWS continuation allocations
-to run 2,656 attempts in **65.06 elapsed hours** over **226.52 summed
-GPU-window hours**, a **3.48×** scheduling gain with the pinned trainer.
-Copying staged inputs and initializing their EBS volumes at 300 MiB/s
-reduced median estimated evaluation startup from **729 to 307 seconds**
-across four matched-region L40S workers.
-The shared-gradient replay ran a full archived update **1.29×** faster
-with exact optimizer evidence in all three repeats. Applying the gain to
-historical UG non-generation time projects **1.067×** whole-training
-throughput. Buffered generation and shared gradients together reached
-**1.142×** end-to-end throughput on three matched four-attempt UG updates,
-with exact sampled and optimizer evidence and exact checkpoint recovery.
-The larger matched update completed 24 attempts per engine with exact
-evidence and **1.119×** throughput. On the three-case development repair
-benchmark, Blackwell reached **1.730×** serial attempt throughput versus
-L40S. Overlapping turns improved Blackwell throughput a further 15.4%
-and slowed the L40S workload. See the
-[execution record](docs/investigations/task29-status.md) for the pinned
-evaluation, allocation limits, cutoff timing replay and recovery instructions.
+| Seed | Gated verified | Norm-matched ungated verified | B−UG, percentage points |
+|---|---:|---:|---:|
+| 2026 | 65/200 | 65/200 | 0.0 |
+| 2027 | 63/200 | 70/200 | −3.5 |
+| 2028 | 65/200 | 69/200 | −2.0 |
+| 2029 | 76/200 | 81/200 | −2.5 |
 
-![Training curves and independent seed-2026 endpoint scores](docs/figures/task29/panel-2026.png)
+Across **1,600 verified attempts**, the mean paired effect was
+**−2.00 percentage points** with a 95% training-seed interval of
+**−4.34 to +0.34**. The crossed seed–family sensitivity interval was
+**−6.50 to +2.50**. The seed interval sits inside the prespecified
+±5-point practical range. Family variability leaves a practically
+meaningful ungated advantage possible. The study leaves the value of
+gating unresolved for this model and inference budget. Truncation
+accounted for 990 of the 1,046 failed attempts.
+
+![Four paired seed effects with 95% intervals and the ±5-point practical range](docs/figures/task29/workshop-effects.png)
+
+Generation consumed 76% of committed seed-2026 training time. Buffered
+decoding and a shared gradient pass improved on-policy throughput by
+**14.2%** over three four-attempt repeats and **11.9%** in a matched
+24-attempt update, preserving sampled trajectories and optimizer evidence.
+The study used the pinned historical trainer. Concurrent scheduling
+committed 2,656 Phase III attempts in **65.06 elapsed hours** over
+**226.52 summed GPU-window hours**, a **3.48×** scheduling gain. Seed 2028
+evaluated 400 attempts in **8.07 elapsed hours** over **35.53 summed
+GPU-window hours**, a **4.40×** gain. A four-worker Ohio comparison
+measured **2.37×** faster median snapshot startup using provisioned
+initialization.
+
+![Training trajectories and independent endpoint outcomes](docs/figures/task29/workshop-panel.png)
+
+See the [workshop report](docs/report/task29-workshop.md) for source
+results, failure analysis, training curves, separate hardware and
+CUDA-graph screens, cost and reproduction. The
+[execution record](docs/investigations/task29-status.md) describes the
+bounded dispatch and checksum-verified evidence. Public task families,
+one model and four training seeds limit transfer. More seeds and
+held-out families would improve precision around the practical threshold.
 
 ## Historical replication results (December 2026)
 

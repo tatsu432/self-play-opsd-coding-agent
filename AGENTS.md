@@ -1,24 +1,25 @@
 # Project and operating instructions
 
-## Task 29 in progress
+## Task 29 completed on December 30, 2026
 
-All eight original B and dynamic UG endpoints are verified at 512 training
-attempts. Preserve the historical trainer, evaluator and frozen 200-family
-panel with matched inference seed 36001. Never redo a verified endpoint or
-settled offset. Seed 2026 scored 65/200 in both arms. Seed 2029 scored
-76/200 B and 81/200 UG. Continue only the remaining frozen seed-2027 and
-seed-2028 evaluation under the existing bounds. Keep training decisions
-independent of panel outcomes and preserve separate development identities.
+All eight B and dynamic UG checkpoints reached 512 training attempts.
+The frozen panel reconciled all 1,600 offsets. B and UG verified
+269/800 and 285/800 repairs, with a paired mean of −2.00 percentage
+points and a 95% seed interval of −4.34 to +0.34. Preserve the historical
+trainer, evaluator, frozen 200-family panel and inference seed 36001.
+Keep development execution identities separate, and never redo a settled
+offset or release Yale jobs 38384058, 38384068 or 38645213.
 
-Read the [execution record](docs/investigations/task29-status.md) and private
-ledger before dispatch. Keep the global AWS pause active outside permitted
-scope. Reconcile regional reservations, verified receipts and independent
-cloud cutoffs before retries. Never release Yale jobs 38384058, 38384068
-or 38645213. Keep datasets, traces, checkpoints and private receipts ignored.
+The [report](docs/report/task29-workshop.md), [execution record](docs/investigations/task29-status.md)
+and [completion record](docs/task_completion/29-workshop-study-complete.md)
+document the results and AWS accounting. Both regions reported zero
+active project allocations. Keep the global AWS pause active outside
+authorized scope and keep datasets, traces, checkpoints and receipts
+ignored.
 
 ## Research follow-up
 
-Preserve the [submission](docs/investigations/submission-freeze.md) and partial seed 2030. Use authorized Yale allocations for Task 29. Record the cost basis for each paid compute phase and stay within the user's approved AWS ceiling. Keep private manifests, bundles, PDFs and traces under ignored storage.
+Preserve the [submission](docs/investigations/submission-freeze.md) and partial seed 2030. Prefer promptly available authorized Yale allocations. Record the cost basis for each paid compute phase and stay within the user's approved AWS ceiling. Keep private manifests, bundles, PDFs and traces under ignored storage.
 
 See [portable recovery](docs/investigations/recovery.md) for the verified archive and remaining CUDA checks. Keep the trusted receipt outside Git.
 

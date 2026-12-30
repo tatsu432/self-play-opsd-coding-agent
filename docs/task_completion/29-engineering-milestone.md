@@ -1,6 +1,8 @@
 # Task 29 engineering milestone
 
-**Task 29 remains open.** The first implementation milestone covers the
+This record describes the first implementation milestone. See the
+[completed study](29-workshop-study-complete.md) for final results. The
+milestone covers the
 pair dispatcher, versioned progress observer, shared-gradient and buffered
 decoding candidates, benchmark harness, training reconstruction and
 single-seed analysis. See the [execution record](../investigations/task29-status.md)
@@ -35,5 +37,5 @@ The seed-2029 panel reconciled all 400 attempts across 19 allocations in
 76/200 and ungated scored 81/200, for −2.5 percentage points with a
 conditional 95% interval of −9.0 to +4.0. Together the completed pairs
 cover 800/1,600 attempts. The full local suite passed 614 tests with 23
-skipped. Ruff lint, format and mypy passed. Two ungated training
-continuations still require authorized capacity at 448 and 368 episodes.
+skipped. Ruff lint, format and mypy passed. At this milestone, two ungated training
+continuations still needed capacity at 448 and 368 episodes.

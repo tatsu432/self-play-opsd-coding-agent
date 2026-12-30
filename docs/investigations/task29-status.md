@@ -1,5 +1,36 @@
 # Task 29 execution record
 
+## Four-seed study reconciled on December 30, 2026 UTC
+
+The final seed-2028 UG slice completed offsets 176–199. All eight frozen
+arms reconciled exactly 200 offsets; all eight training endpoints reached
+512 attempts. The panel ledger contains 71 settled evaluation allocations
+and 1,600 verified attempts. B and UG passed 65/65, 63/70, 65/69 and
+76/81 repairs out of 200 per arm, ordered by seed 2026–2029. The mean
+B−UG effect is −2.00 percentage points, with 95% intervals of −4.34 to
++0.34 across training seeds and −6.50 to +2.50 under crossed seed–family
+resampling. The prespecified practical range was ±5 points. See the
+[workshop report](../report/task29-workshop.md).
+
+The final three Virginia slots reused verified input snapshots from the
+same frozen reservations. They ran on single-L40S hosts in the zones
+released by verified prior workers. Ohio replacements preserved the
+original offsets after zero-allocation refusals. Each paid worker had an
+independent exact-instance cutoff. The last allocation exited and its
+versioned artifacts, shutdown and temporary staging cleanup passed
+verification. Independent queries returned zero active project instances
+in both regions. The global AWS pause remains active.
+
+The private directory `t29/workshop-four-seed-analysis/` retains
+`independent-panel.json`, `learning-curves.json` and
+`verified-resource-reconciliation.json`. Verified launch-to-receipt
+windows total 137.34 evaluation and 313.27 training GPU-hours. The
+combined GPU-window estimate is $950.74 before ancillary charges,
+credits and final billing. Zero-GPU rejected placements remain in
+the operational record. The final local regression run passed 620 tests
+with 19 skipped and five deselected. Ruff lint, Ruff formatting and
+mypy for 77 source files passed.
+
 ## All training endpoints verified on December 30, 2026 UTC
 
 Restored AWS access and reconciled the three elapsed GPU allocations.

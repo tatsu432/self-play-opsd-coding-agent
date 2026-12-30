@@ -1,7 +1,15 @@
 # Does token-level gating help beyond gradient magnitude?
 
-*All eight training endpoints are verified. Seeds 2026 and 2029 completed
-their independent evaluations. Seed 2027 verified its first 40 attempts.*
+**Abstract.** We evaluated token-level gating against ungated OPSD with
+its auxiliary gradient norm matched on every update. Four paired training
+seeds reached 512 attempts per arm and completed 1,600 evaluations on
+200 fixed repair families. Ungated verified 285/800 repairs and gated
+verified 269/800. The mean paired gated-minus-ungated effect was −2.00
+percentage points. The 95% training-seed interval was −4.34 to +0.34
+points and the crossed seed–family interval was −6.50 to +2.50.
+The experiment leaves the benefit of gating unresolved. A matched
+24-attempt engineering benchmark improved on-policy throughput by 11.9%
+with identical sampled trajectories and optimizer evidence.
 
 An agent repairs Python programs by editing source and using public tests.
 The verifier also checks hidden tests. Gated on-policy self-distillation (B)
@@ -362,142 +370,88 @@ those 28 attempts would have required a new allocation.
 
 ## Independent outcomes and uncertainty
 
-In the first paired timing wave, two independent workers completed 40 frozen
-attempts. The window from first GPU launch to last verified receipt was
-7,034 seconds. The two allocation windows totaled 13,376 seconds. This
-is a 1.90× elapsed throughput gain versus running those same windows
-in sequence, from 10.77 to 20.47 attempts per hour. The sum of GPU time
-was 3.72 hours. At the observed $1.951/hour Spot rate it corresponds to
-an estimated $7.25, plus CPU staging, storage and transfer. The estimate
-uses verified launch and terminal receipt times and excludes later
-termination overhead. Across the first two waves, 86 verified attempts
-used 28,838 summed GPU-window seconds over an 18,809-second elapsed span.
-Including the gap between waves, observed throughput was 16.46 attempts
-per elapsed hour versus 10.74 per summed GPU-hour, a 1.53× elapsed gain.
+Each arm attempted all 200 frozen families after training. Discordances
+count families verified by exactly one arm of the matched seed.
 
-After three waves, 130 verified attempts used 45,468 summed GPU-window
-seconds (12.63 hours) over 28,053 elapsed seconds. Throughput was 16.68
-attempts per elapsed hour versus 10.29 per summed GPU-hour, a 1.62× elapsed
-gain. The smaller L40S host decoded 16.74 tokens per second across its 24
-B attempts, compared with 16.70 across 46 B attempts on the original host.
-It passed the throughput screen and uses eight regional Spot vCPUs per
-allocation, allowing more parallel workers under the same service quota.
-CPU model prefetch saved less GPU loading time than it added to staging.
-Subsequent slices use the ordinary loading path.
+| Training seed | B verified | UG verified | Both verified | B only | UG only | B−UG, pp | Conditional family 95% interval, pp |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2026 | 65/200 | 65/200 | 46 | 19 | 19 | 0.00 | −6.00 to +6.00 |
+| 2027 | 63/200 | 70/200 | 44 | 19 | 26 | −3.50 | −10.00 to +3.00 |
+| 2028 | 65/200 | 69/200 | 44 | 21 | 25 | −2.00 | −8.50 to +5.00 |
+| 2029 | 76/200 | 81/200 | 58 | 18 | 23 | −2.50 | −9.00 to +4.00 |
 
-Across the first ten reconciled allocations, 216 attempts used 74,131
-summed GPU-window seconds (20.59 hours) over 36,650 elapsed seconds
-(10.18 hours). The measured throughput rose to 21.22 attempts per elapsed
-hour versus 10.49 per summed GPU-hour, a **2.02×** elapsed gain. This
-includes time between waves and the capacity rejection's scheduling delay.
+![Training trajectories and independent endpoint scores for all four seeds](../figures/task29/workshop-panel.png)
 
-The first 328 reconciled attempts across 15 allocations used 116,579
-summed GPU-window seconds (32.38 hours) over 46,425 elapsed seconds
-(12.90 hours). The observed gain reached **2.51×**, or 25.43 attempts
-per elapsed hour compared with 10.13 per summed GPU-hour. This is a
-scheduling gain for the frozen evaluation protocol.
+The mean paired B−UG effect was **−2.00 points**. The 95% Student t
+interval across the four seeds was **−4.34 to +0.34 points**. The
+crossed seed–family bootstrap sensitivity interval was **−6.50 to
++2.50 points**. Both include zero. The seed interval lies inside the
+prespecified ±5-point practical range, while the crossed interval
+extends below it. The evidence leaves practical equivalence across
+training seeds and tasks unresolved.
 
-A scheduling replay tested larger slices on the seed-2026 duration
-records. It rotated both arms through 200 starting offsets, used the
-median measured GPU overhead and 330 seconds of CPU staging per slice,
-and assumed six uninterrupted slots. Reducing the sizing multiplier on
-the observed 95th-percentile task time from 1.15 to 0.90 gave a median
-paired elapsed reduction of 4.6% and cut the median allocation count
-from 18 to 15. At the 95th percentile of paired elapsed changes, it was 5.9%
-slower. Its longest simulated slice took 261.2 minutes of the 275-minute
-workload limit. On seed 2029 the same 0.90 multiplier was 2.7% slower at
-the median and 18.1% slower at the 95th percentile of paired elapsed
-changes. The live scheduler retains the 1.15 multiplier. The private
-replays are `t29/panel-scheduling-replay-2026.json` and
-`t29/panel-scheduling-replay-2029.json`.
+![Paired B minus UG effects and the prespecified practical range](../figures/task29/workshop-effects.png)
 
-### Seed-2026 paired result
+| Source | Families | Attempts per arm | B verified | UG verified | B−UG, pp |
+|---|---:|---:|---:|---:|---:|
+| CodeChef | 91 | 364 | 123 | 131 | −2.20 |
+| Codeforces | 97 | 388 | 121 | 125 | −1.03 |
+| HackerRank | 12 | 48 | 25 | 29 | −8.33 |
 
-Both policies verified **65 of 200** repairs. They shared 46 successes,
-with 19 families solved by B alone and 19 solved by UG alone. The paired
-effect was **0.0 percentage points**. A 10,000-draw family bootstrap gave
-a conditional 95% interval of **−6.0 to +6.0 points**. This interval
-extends beyond the prespecified ±5-point practical range. Training-seed
-variability will be assessed across the full four-seed cohort.
+The source totals reuse the same families across seeds. The HackerRank
+estimate comes from 12 distinct families.
 
-| Source | Families | B verified | UG verified | B−UG, points |
-|---|---:|---:|---:|---:|
-| CodeChef | 91 | 29 | 33 | −4.40 |
-| Codeforces | 97 | 29 | 28 | +1.03 |
-| HackerRank | 12 | 7 | 4 | +25.00 |
-| Total | 200 | 65 | 65 | 0.00 |
+| Seed | Truncation B / UG | Public pass, hidden fail B / UG | Other failures B / UG | Invalid calls on B / UG attempts | Generated tokens B / UG | Median task seconds B / UG |
+|---|---:|---:|---:|---:|---:|---:|
+| 2026 | 130 / 129 | 5 / 6 | 0 / 0 | 119 / 118 | 1,071,911 / 1,142,432 | 306.4 / 339.0 |
+| 2027 | 130 / 120 | 7 / 9 | 0 / 1 | 100 / 86 | 976,914 / 790,575 | 296.0 / 228.0 |
+| 2028 | 124 / 124 | 9 / 6 | 2 / 1 | 89 / 105 | 1,032,433 / 1,011,905 | 294.2 / 299.6 |
+| 2029 | 120 / 113 | 3 / 6 | 1 / 0 | 112 / 91 | 907,626 / 866,733 | 253.7 / 245.7 |
 
-![Seed-2026 training trajectory and independent endpoint scores](../figures/task29/panel-2026.png)
+Truncation accounted for 990 of the 1,046 failures. Another 51 attempts
+passed public tests and failed hidden tests, and five had a semantic or
+runtime error after an edit. Invalid calls can occur on attempts in any
+outcome category.
 
-![Seed-2026 paired effect and family interval](../figures/task29/panel-2026-effects.png)
+## Evaluation throughput and cost
 
-Truncation accounted for 130 of B's 135 failures and 129 of UG's 135.
-The remaining 5 and 6 passed public tests and failed hidden tests. B and
-UG produced invalid calls on 119 and 118 attempts. They sampled 1,071,911
-and 1,142,432 tokens, respectively. Median per-task wall time was 306.40
-and 338.96 seconds. The small HackerRank subset limits source-specific
-inference. Pretraining exposure to public tasks remains uncertain.
+In the first timing wave, two independent workers verified 40 attempt
+receipts in 1.95 elapsed hours over 3.72 summed GPU-window hours, a
+**1.90×** scheduling gain. The smaller L40S host sustained 16.74 tokens
+per second across 24 B attempts and used half as many regional vCPUs as
+the original host. The dispatcher kept the 1.15 slice-sizing multiplier
+because relaxing it saved time in some seed-2026 replays and increased
+slow-tail risk on seed 2029. The [execution record](../investigations/task29-status.md)
+preserves the slice-timing and recovery evidence.
 
-All **400 attempts** used 19 reconciled allocations. The GPU-window sum
-was 38.54 hours over 14.47 elapsed hours, a full-panel scheduling gain of
-**2.66×**. This corresponds to 27.64 attempts per elapsed hour versus
-10.38 per summed GPU-hour. Historical Spot price intervals give an
-estimated $36.31 for B and $38.67 for UG, **$74.98** combined for the
-launch-to-receipt windows. CPU staging, storage, and final billing are
-separate. Sampled GPU utilization averaged 64.4% and 64.1% across the
-respective allocations. Generation averaged 16.83 and 16.88 tokens per
-second. The three zero-GPU capacity rejections appear in the execution
-record alongside their CPU staging attempts.
+| Seed | Allocations | Summed GPU-window hours | Elapsed hours | Scheduling gain | GPU-window estimate |
+|---|---:|---:|---:|---:|---:|
+| 2026 | 19 | 38.54 | 14.47 | 2.66× | $74.98 |
+| 2027 | 16 | 32.15 | 27.17 | 1.18× | $84.20 |
+| 2028 | 17 | 35.53 | 8.07 | 4.40× | $97.81 |
+| 2029 | 19 | 31.13 | 8.88 | 3.50× | $60.12 |
 
-### Seed-2029 paired result
+The full seed-2027 elapsed span includes the pause after the first 40
+attempts. Its remaining 360 attempts used 14 allocations and 28.63 summed
+GPU-window hours over 7.11 elapsed hours, for a **4.03×** scheduling gain
+after AWS access resumed. Each speed ratio divides summed
+launch-to-receipt windows by the elapsed span of those same windows.
 
-Gated OPSD verified **76 of 200** repairs and norm-matched ungated OPSD
-verified **81 of 200**. They shared 58 successes, with 18 families solved
-by B alone and 23 by UG alone. The paired B−UG effect was **−2.5 percentage
-points**, with a conditional 95% family-bootstrap interval of **−9.0 to
-+4.0 points**. The interval includes zero and extends below the prespecified
-−5-point practical threshold.
+| Seed | Sampled GPU utilization % B / UG | Peak sampled GPU memory MiB B / UG | Generation tokens/s B / UG |
+|---|---:|---:|---:|
+| 2026 | 64.4 / 64.1 | 43,387 / 45,433 | 16.83 / 16.88 |
+| 2027 | 64.4 / 63.5 | 45,309 / 45,379 | 16.75 / 16.45 |
+| 2028 | 65.1 / 63.9 | 44,777 / 43,811 | 17.11 / 16.97 |
+| 2029 | 64.8 / 64.6 | 41,059 / 44,467 | 16.94 / 16.93 |
 
-| Source | Families | B verified | UG verified | B−UG, points |
-|---|---:|---:|---:|---:|
-| CodeChef | 91 | 34 | 35 | −1.10 |
-| Codeforces | 97 | 35 | 36 | −1.03 |
-| HackerRank | 12 | 7 | 10 | −25.00 |
-
-![Seed-2029 training trajectory and independent endpoint scores](../figures/task29/panel-2029.png)
-
-![Seed-2029 paired effect and family interval](../figures/task29/panel-2029-effects.png)
-
-Truncation accounted for 120 of B's 124 failures and 113 of UG's 119.
-Three B and six UG attempts passed public tests but failed hidden tests.
-One B attempt failed with a semantic or runtime error after an edit.
-B and UG produced invalid calls on 112 and 91 attempts. They sampled
-907,626 and 866,733 tokens, with median task times of 253.70 and 245.65
-seconds. The 12 HackerRank families contributed three of the five net
-additional UG repairs.
-
-All **400 attempts** used 19 reconciled AWS allocations, including two
-with zero attempts. The **31.13** summed GPU-window hours spanned
-**8.88 elapsed hours**, a **3.50×** scheduling gain against the same
-windows in sequence. This corresponds to 45.02 attempts per elapsed
-hour and 12.85 per summed GPU-window hour. Sampled utilization averaged
-64.8% for B and 64.6% for UG. Generation averaged 16.94 and 16.93 tokens
-per second, respectively. Peak sampled memory was 41,059 MiB for B and
-44,467 MiB for UG. Historical Spot price intervals imply **$60.12** across
-the launch-to-receipt windows ($30.90 for B and $29.22 for UG). CPU staging,
-storage and final billing are separate.
-
-### Interim comparison across the two completed seeds
-
-The two paired effects were 0.0 and −2.5 percentage points. The interim
-mean was **−1.25 points**, with a 95% Student t interval across the two
-training seeds of **−17.13 to +14.63 points**. Crossed seed-family bootstrap
-sensitivity gave **−7.0 to +4.5 points**. Its seed resampling reuses two
-training runs and its family resampling reuses the same 200 task families
-across seeds. The observed effects leave substantial uncertainty about
-the study mean and the ±5-point practical threshold. Both remaining
-pairs have verified 512-attempt endpoints. Seed 2027 completed its first
-40 frozen attempts and seed 2028 entered evaluation.
+All 1,600 attempts settled across **71 evaluation allocations** and
+**137.34 GPU-window hours**, for an estimated **$317.10**. The 66
+training allocations add **313.27 GPU-window hours** and **$633.63**.
+Together these launch-to-receipt GPU windows total **450.61 hours** and
+**$950.74**. The price estimate uses historical Spot prices and
+on-demand quotes. CPU staging, storage, separate benchmarks, credit
+application and final billing are outside this estimate. Both AWS
+regions reported zero active project allocations at final reconciliation.
 
 ### Evaluation startup on copied staging disks
 
@@ -513,26 +467,66 @@ upload delay. Each setting had two observations, and the gain applies
 to startup on this snapshot path. Later Ohio slices use the faster
 initialization. [AWS EBS initialization](https://docs.aws.amazon.com/ebs/latest/userguide/initalize-volume.html)
 
+## Limitations
+
+The unit of replication for the mean effect is the training seed. The
+four seeds reuse the same 200 families and one inference seed per family.
+The conditional family intervals reflect task variability within each
+trained pair. The crossed bootstrap resamples training seeds and the
+shared task families. With four trained pairs it is a sensitivity check
+with limited information about variation between training runs.
+
+The arms learn on their own sampled tasks. The shared proposer can take
+different paths as its adapter changes, so the estimate includes the
+effects of each objective on its ensuing curriculum. Gradient norm
+matching applies to the auxiliary term computed on each UG batch before
+RL, proposer gradients, clipping and AdamW. The archived replay holds
+trajectories fixed and informs a different mechanism question.
+
+The panel measures one attempt per family from Qwen3.5-4B under the
+Original budget with Python repairs and an isolated verifier. Truncation
+and invalid calls contribute to performance under that interface. Public
+problems leave prior model exposure uncertain, and the 12 HackerRank
+families give limited source-specific precision. Replication with more
+training seeds, additional held-out families and another model or
+inference budget would establish how broadly the result transfers.
+
+Timing ratios come from matched workloads or from the measured overlap
+of identical allocation windows. The matched engine timings cover
+a small number of updates. The Blackwell and CUDA-graph screens use
+separate execution identities and a small development workload. AWS
+prices give launch-to-receipt GPU-window estimates before ancillary
+charges, credits and final billing.
+
 ## Reproduction
 
 The [execution record](../investigations/task29-status.md) gives input,
-allocation and recovery checks. With the private archive available,
-reconstruct the training figure from the research worktree.
+allocation and recovery checks. The trainer is pinned at `0eab1ff`
+and the evaluator at `39fd3cf`. The private archive contains endpoint
+identities, versioned SHA-256 receipts, bounded dispatch reservations and
+diagnostics. The ledger analyzer verifies both full 200-offset arms
+for each requested seed and checks that the same task, family, source
+and inference seed appear in every cell.
+
+From the research worktree with the private archive available, run the
+four-seed analysis and recreate the aggregate figures.
 
 ```bash
 p=runs/preservation/aws-h100-pilot
-uv run python scripts/summarize_portable_training.py "$p" --seeds 2026 > "$p/t29/curves.json"
-uv run python scripts/plot_portable_online.py "$p/t29/curves.json" "$p/panel-2026-summary.json" docs/figures/task29/panel-2026.png --effects-output docs/figures/task29/panel-2026-effects.png
+out="$p/t29/reproducibility-check"
+mkdir -p "$out"
+uv run python scripts/summarize_independent_panel.py --ledger-root "$p" --compare B UG > "$out/independent-panel.json"
+uv run python scripts/summarize_portable_training.py "$p" --seeds 2026 2027 2028 2029 > "$out/learning-curves.json"
+uv run python scripts/plot_portable_online.py "$out/learning-curves.json" "$out/independent-panel.json" "$out/workshop-panel.png" --effects-output "$out/workshop-effects.png"
+for seed in 2026 2027 2028 2029; do
+  uv run python scripts/panel_accounting.py "$p" --seed "$seed" > "$out/accounting-$seed.json"
+done
 ```
 
-After coverage verification the follower wrote `panel-2026-summary.json`
-and `panel-2029-summary.json` under the private root. To reproduce the
-seed-2029 figures, replace 2026 with 2029 in the commands above. The
-ledger-based analysis verifies both complete arms for every requested
-seed. Use `--training-seeds 2026 2029` for the two completed pairs or
-omit that option when all four pairs have finished.
-
-```bash
-uv run python scripts/summarize_independent_panel.py --ledger-root "$p" --training-seeds 2026 2029 --compare B UG
-uv run python scripts/panel_accounting.py "$p" --seed 2029
-```
+Use `--training-seeds 2026` with the panel analyzer to reproduce the
+single-seed comparison. It reports the conditional family interval, and
+the seed-level and crossed intervals require at least two complete seeds.
+The [historical runtime and engineering benchmark entry point](../../scripts/benchmark_portable.py)
+document the separate timing identities. The repository contains the
+sanitized aggregate figures. The task data, checkpoints and per-attempt
+evidence remain in the private archive.
