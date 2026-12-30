@@ -21,8 +21,8 @@ checkpoints are verified at 512 episodes. Seed 2029 completed all 400
 frozen attempts with 76/200 gated and 81/200 ungated repairs. The paired
 interval is −9.0 to +4.0 points, conditional on the seed. Its 19 settled
 allocations used 31.13 GPU-window hours over 8.88 elapsed hours (3.50×).
-UG/2027 has reached its verified 512-attempt endpoint. UG/2028 has
-reached 448 attempts and its next allocation was reserved. The larger
+All eight 512-attempt endpoints are verified. Seed 2027 has 40 verified
+panel attempts and seed 2028 entered frozen evaluation. The larger
 24-attempt update benchmark verified a 1.119× time ratio with matching
 scientific evidence. The additional-training hold was released. The
 original workshop retains its historical runtime. Record the actual GPU

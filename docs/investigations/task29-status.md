@@ -1,5 +1,26 @@
 # Task 29 execution record
 
+## All training endpoints verified on December 30, 2026 UTC
+
+Restored AWS access and reconciled the three elapsed GPU allocations.
+UG/2028 committed 24, 28 and 12 attempts at iterations 19–21, reached
+512 episodes, and exited 0. All three versioned checkpoint and trace
+commits, the terminal archive, and the endpoint passed verification.
+The final training reconciliation covers 66 AWS allocations with zero
+unsettled, 313.27 GPU-window hours and an estimated $633.63 for GPU time.
+The 48 new continuation windows committed 2,656 attempts in 226.52 summed
+GPU-window hours over 65.06 elapsed hours. The full training receipt is
+`t29/workshop-training-cost-final-20261230.json`.
+
+Both seed-2027 initial workers completed offsets 0–19 and exited 0.
+Their checksum-verified results brought the frozen ledger to 840
+confirmed attempts. Reused tickets 041–044 each staged once. Their four
+Spot placements were rejected before allocation. The original scopes
+are retained while the verified staging disks are copied for on-demand
+placement. The two seed-2028 initial slices use the bookable smaller
+L40S price of $2.24208/hour under the existing per-allocation ceiling.
+Both market paths use the same evaluator, checkpoints and isolated worker.
+
 ## Seven verified endpoints on December 29, 2026 UTC
 
 The training summaries reconstructed the complete curves at 512 attempts

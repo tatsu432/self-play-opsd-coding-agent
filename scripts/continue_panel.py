@@ -552,6 +552,7 @@ def run(
     *,
     workshop_pairs: bool = False,
     on_demand_slots: int = 0,
+    workshop_spot_slots: int = 6,
 ):
     ledger = root / "panel-dispatch.json"
     seeds = (2027, 2028, 2029) if workshop_pairs else (seed,)
@@ -565,6 +566,11 @@ def run(
         raise ValueError("Both timing reservations are required")
     if on_demand_slots and (not workshop_pairs or not 1 <= on_demand_slots <= 6):
         raise ValueError("On-demand capacity is scoped to the workshop pool")
+    if not 0 <= workshop_spot_slots <= 6 or (
+        workshop_spot_slots != 6
+        and (not workshop_pairs or not workshop_spot_slots + on_demand_slots)
+    ):
+        raise ValueError("Invalid workshop Spot slot limit")
     on_demand_rate = on_demand_panel_rate() if on_demand_slots else None
 
     def allowed():
@@ -574,7 +580,7 @@ def run(
             and file_hash(root / "aws-compute-paused") == pause_hash
         )
 
-    maximum_slots = first_pair_slots if seeds == (2026,) else 6
+    maximum_slots = first_pair_slots if seeds == (2026,) else workshop_spot_slots
     completed = set()
     with concurrent.futures.ThreadPoolExecutor(max_workers=maximum_slots + on_demand_slots) as pool:
         workers = []
@@ -809,6 +815,7 @@ if __name__ == "__main__":
     parser.add_argument("--prefetch-model", action="store_true")
     parser.add_argument("--first-pair-slots", type=int, choices=(4, 5, 6), default=6)
     parser.add_argument("--on-demand-slots", type=int, choices=range(7), default=0)
+    parser.add_argument("--workshop-spot-slots", type=int, choices=range(7), default=6)
     args = parser.parse_args()
     os.umask(0o077)
     os.environ.update(AWS_PROFILE="selfplay-research", AWS_REGION="us-east-1", AWS_PAGER="")
@@ -825,4 +832,5 @@ if __name__ == "__main__":
             args.first_pair_slots,
             workshop_pairs=args.workshop_pairs,
             on_demand_slots=args.on_demand_slots,
+            workshop_spot_slots=args.workshop_spot_slots,
         )

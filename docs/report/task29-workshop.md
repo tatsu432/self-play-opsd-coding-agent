@@ -1,6 +1,7 @@
 # Does token-level gating help beyond gradient magnitude?
 
-*Seed-2026 and seed-2029 independent evaluations complete. Their pairs account for 800 of 1,600 planned attempts.*
+*All eight training endpoints are verified. Seeds 2026 and 2029 completed
+their independent evaluations. Seed 2027 verified its first 40 attempts.*
 
 An agent repairs Python programs by editing source and using public tests.
 The verifier also checks hidden tests. Gated on-policy self-distillation (B)
@@ -94,15 +95,24 @@ graph removes this redundancy.
 The totals exclude startup, checkpoint handling outside updates and failed
 work. An earlier memory failure motivates the full-update regression.
 
-### Completed seed-2029 training
+### Completed training across all seeds
 
-Each seed-2029 arm completed 448 attempted episodes after the shared
-anchor, across 20 updates. B solved 299 training cases and UG solved 305
-on their respective on-policy task streams. Committed update time was
-30.09 hours for B and 34.08 for UG, including 23.86 and 23.45 hours of
-student generation. Peak allocated memory was 37.50 and 42.33 GiB.
-Both arms recorded zero joint clipping and student support exits.
-Their frozen paired evaluation is reported below.
+Each seed and arm added 448 training attempts after its anchor.
+The counts measure verification on the arm's own on-policy task stream.
+
+| Seed | Updates B / UG | Verified training attempts B / UG | Committed hours B / UG | Student generation hours B / UG | Peak allocated GiB B / UG |
+|---|---:|---:|---:|---:|---:|
+| 2026 | 17 / 18 | 282 / 259 | 36.35 / 43.23 | 29.31 / 31.12 | 35.78 / 41.43 |
+| 2027 | 17 / 18 | 271 / 297 | 34.97 / 37.37 | 27.39 / 24.20 | 41.91 / 42.81 |
+| 2028 | 18 / 18 | 287 / 271 | 37.74 / 42.39 | 30.56 / 30.54 | 39.05 / 41.72 |
+| 2029 | 20 / 20 | 299 / 305 | 30.09 / 34.08 | 23.86 / 23.45 | 37.50 / 42.33 |
+
+All eight traces recorded zero joint clipping and zero student support exits.
+The 48 new continuation allocations completed 2,656 training attempts
+and used 226.52 GPU-window hours over 65.06 elapsed hours, a **3.48×**
+scheduling gain relative to the same windows in sequence.
+
+![Verified training trajectories and committed update hours across four seeds](../figures/task29/workshop-training.png)
 
 ## Generation benchmark
 
@@ -475,10 +485,9 @@ training seeds of **−17.13 to +14.63 points**. Crossed seed-family bootstrap
 sensitivity gave **−7.0 to +4.5 points**. Its seed resampling reuses two
 training runs and its family resampling reuses the same 200 task families
 across seeds. The observed effects leave substantial uncertainty about
-the study mean and the ±5-point practical threshold. The seed-2027
-checkpoints have both reached 512 training attempts and their frozen
-evaluation is underway. Seed-2028 UG has committed 448 attempts and
-requires 64 more before the last pair can enter evaluation.
+the study mean and the ±5-point practical threshold. Both remaining
+pairs have verified 512-attempt endpoints. Seed 2027 completed its first
+40 frozen attempts and seed 2028 entered evaluation.
 
 ## Reproduction
 

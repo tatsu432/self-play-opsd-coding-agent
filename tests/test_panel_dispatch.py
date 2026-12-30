@@ -1076,5 +1076,6 @@ def test_workshop_scheduler_refills_before_new_timing_slices_settle(
         try_smaller_host=True,
         workshop_pairs=True,
         on_demand_slots=on_demand_slots,
+        workshop_spot_slots=0 if on_demand_slots else 6,
     )
     assert Counter(submitted) == {"B": 2, "UG": 2}
