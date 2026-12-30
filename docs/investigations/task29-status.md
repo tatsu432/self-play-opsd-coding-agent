@@ -21,6 +21,27 @@ placement. The two seed-2028 initial slices use the bookable smaller
 L40S price of $2.24208/hour under the existing per-allocation ceiling.
 Both market paths use the same evaluator, checkpoints and isolated worker.
 
+After repeated Virginia capacity refusals, we verified that each affected
+request created zero GPU instances and preserved its exact reservation.
+Two seed-2027 slices launched on on-demand L40S instances in Virginia.
+The other two seed-2027 slices and both seed-2028 initial slices reused
+their staged disk snapshots on on-demand L40S instances in Ohio. The
+regions expose the same December 15 Deep Learning Base GPU AMI name,
+owner, architecture and root device. Four additional slices staged
+directly for Ohio. By 01:12 UTC, all ten workers had independently verified
+cutoffs. No evaluator identity or disjoint task range changed.
+
+Two of the four new Ohio workers requested 300 MiB/s initialization on
+their 35 GiB input volumes. The other two use normal snapshot restore.
+The catalog rate is $0.0036 per GB of snapshot data in Ohio, within the
+existing ancillary reservation. The timing readout separates startup
+from the first attempt duration. [AWS EBS initialization](https://docs.aws.amazon.com/ebs/latest/userguide/initalize-volume.html)
+
+The separate disk-backed vLLM retry received a Virginia on-demand
+capacity refusal. Its exact EC2 request and versioned object prefix
+showed zero GPU allocations and zero results. Its temporary access
+resources were removed. No vLLM speed comparison is available.
+
 ## Seven verified endpoints on December 29, 2026 UTC
 
 The training summaries reconstructed the complete curves at 512 attempts
