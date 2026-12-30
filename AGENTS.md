@@ -2,33 +2,19 @@
 
 ## Task 29 in progress
 
-Read the [execution record](docs/investigations/task29-status.md) and private
-panel ledger before any dispatch. Both seed-2026 endpoints are verified.
-Evaluation uses frozen pairs as they become ready. Preserve all anchors and
-resume each arm from its latest verified commit. Never release Yale 38384058,
-its dependency 38384068 or the obsolete Yale diagnostic 38645213. Keep
-the global AWS pause and reconcile the scoped benchmark receipts and panel
-ledger before any retry. Seed 2026 completed all 400 frozen attempts with
-65/200 verified repairs in each arm. The conditional paired interval is
-−6.0 to +6.0 points. Evaluation measured a 2.66× elapsed gain across 19
-reconciled allocations. The smaller L40S passed the initial timing screen.
-The original workshop continuations use the historical runtime. Candidate
-runs retain their research identities. Keep training decisions independent
-of panel outcomes.
+All eight original B and dynamic UG endpoints are verified at 512 training
+attempts. Preserve the historical trainer, evaluator and frozen 200-family
+panel with matched inference seed 36001. Never redo a verified endpoint or
+settled offset. Seed 2026 scored 65/200 in both arms. Seed 2029 scored
+76/200 B and 81/200 UG. Continue only the remaining frozen seed-2027 and
+seed-2028 evaluation under the existing bounds. Keep training decisions
+independent of panel outcomes and preserve separate development identities.
 
-All four gated checkpoints and the seed-2026 and seed-2029 ungated
-checkpoints are verified at 512 episodes. Seed 2029 completed all 400
-frozen attempts with 76/200 gated and 81/200 ungated repairs. The paired
-interval is −9.0 to +4.0 points, conditional on the seed. Its 19 settled
-allocations used 31.13 GPU-window hours over 8.88 elapsed hours (3.50×).
-All eight 512-attempt endpoints are verified. Seed 2027 has 40 verified
-panel attempts and seed 2028 entered frozen evaluation. The larger
-24-attempt update benchmark verified a 1.119× time ratio with matching
-scientific evidence. The additional-training hold was released. The
-original workshop retains its historical runtime. Record the actual GPU
-and separate runtime identity for the development benchmarks. Use
-available AWS credits and preserve the allocation records and fixed
-panel offsets.
+Read the [execution record](docs/investigations/task29-status.md) and private
+ledger before dispatch. Keep the global AWS pause active outside permitted
+scope. Reconcile regional reservations, verified receipts and independent
+cloud cutoffs before retries. Never release Yale jobs 38384058, 38384068
+or 38645213. Keep datasets, traces, checkpoints and private receipts ignored.
 
 ## Research follow-up
 

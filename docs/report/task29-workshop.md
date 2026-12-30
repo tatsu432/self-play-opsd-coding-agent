@@ -347,8 +347,13 @@ in the settled cohort. Six launched allocations were still open.
 The December 28 reconciliation covered all **45 AWS continuation
 allocations** and **2,448 committed attempts** in **40.48 elapsed hours**
 over **209.10 summed GPU-window hours**, a **5.17×** scheduling gain.
-The cohort includes failed windows and scheduling gaps. Two ungated arms
-have 208 training attempts outstanding under the current allocation limit.
+The cohort includes failed windows and scheduling gaps. At that
+reconciliation, the two remaining ungated arms needed 208 more attempts.
+They both reached 512 under the authorized continuation. The final
+training ledger covers 66 AWS allocations and **313.27 GPU-window hours**
+across historical and Phase III work. Spot price histories and on-demand
+quotes imply **$633.63** in GPU-window charges before ancillary charges,
+credits and final billing.
 
 Allowing a fourth update under the same deadlines also reduced handoffs
 in a live B/2029 segment. It verified 88 attempts from episode 356 to 444.

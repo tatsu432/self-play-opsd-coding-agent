@@ -40,15 +40,23 @@ initialization. Each setting contributed one B and one UG worker. Later
 Ohio slices reuse the provisioned setting. The private acceptance receipt
 is `t29/panel-ohio-provisioned-initialization-release.json`. [AWS EBS initialization](https://docs.aws.amazon.com/ebs/latest/userguide/initalize-volume.html)
 
-The supplemental Ohio Spot request for ticket 051 created zero GPU
-allocations. Its detached staging copy is ready, its temporary access
-resources were removed, and the original offsets are reserved for the
-next Ohio on-demand slot.
+After the first Ohio wave settled, the checksum-verified ledger held
+1,077 frozen attempts. Tickets 051–058 continued eight disjoint slices
+on six Ohio and two Virginia on-demand L40S workers. The larger Virginia
+host exposed the same single L40S and used the same frozen inputs. The
+next seven slices staged before their launch slots opened. A capped
+wider Spot request in each region returned zero allocated GPUs. Those
+exact reservations kept their offsets and their verified inputs for Ohio
+on-demand placement. Ohio's 64-vCPU on-demand quota was full. A request
+to match Virginia's 96-vCPU quota was opened without changing the
+experiment's allocation cap or pre-credit spending ceiling.
 
 The separate disk-backed vLLM retry received a Virginia on-demand
 capacity refusal. Its exact EC2 request and versioned object prefix
 showed zero GPU allocations and zero results. Its temporary access
-resources were removed. No vLLM speed comparison is available.
+resources were removed. We verified its retained encrypted snapshot
+and removed its redundant detached 80 GiB staging disk. No vLLM speed
+comparison is available.
 
 ## Seven verified endpoints on December 29, 2026 UTC
 
