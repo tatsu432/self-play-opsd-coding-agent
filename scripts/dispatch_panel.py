@@ -405,8 +405,12 @@ def reserve(
         raise ValueError("Unsupported smaller-host zone")
     if on_demand_rate is not None and (availability_zone is None or not 0 < on_demand_rate <= 3):
         raise ValueError("On-demand panels require a reserved smaller-host zone and rate")
-    if region != "us-east-1" and (region != "us-east-2" or on_demand_rate is None):
-        raise ValueError("The second region requires bounded on-demand placement")
+    if region != "us-east-1" and (
+        region != "us-east-2"
+        or expected["training_seed"] not in (2027, 2028)
+        or availability_zone is None
+    ):
+        raise ValueError("The second region requires a bounded workshop reservation")
     if (
         minutes != 323
         or len(records) >= 80
@@ -465,7 +469,7 @@ def reserve(
             market="on-demand", quoted_hourly_usd=on_demand_rate, placement="provider-selected"
         )
     if region != "us-east-1":
-        job["region"] = region
+        job.update(region=region, placement="provider-selected")
     records.append(job)
     return job
 

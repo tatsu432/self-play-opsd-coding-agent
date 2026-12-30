@@ -88,6 +88,17 @@ def test_workshop_timing_reuses_only_compatible_verified_receipts(dispatcher, mo
     assert second["timing_reference"] == reference
     assert third["market"] == "on-demand" and third["quoted_hourly_usd"] == 2.24208
     assert third["placement"] == "provider-selected"
+    ohio_spot = dispatcher.reserve(
+        records,
+        current,
+        50,
+        instance_type="g6e.2xlarge",
+        availability_zone="us-east-1a",
+        timing_reference=reference,
+        region="us-east-2",
+    )
+    assert (ohio_spot["start"], ohio_spot["stop"]) == (68, 92)
+    assert ohio_spot["placement"] == "provider-selected" and ohio_spot["region"] == "us-east-2"
     with pytest.raises(ValueError, match="reserved smaller-host zone and rate"):
         dispatcher.reserve(records, current, 50, instance_type="g6e.2xlarge", on_demand_rate=3.01)
     older[1]["result"]["seconds"][0] = 499

@@ -232,7 +232,9 @@ def fetch_telemetry(run_dir: Path):
         raise ValueError("Progress diverged from terminal evidence")
 
 
-def prepare_provider_selected_launch(cell: Path, stage: Path, *, region: str = "us-east-1") -> Path:
+def prepare_provider_selected_launch(
+    cell: Path, stage: Path, *, region: str = "us-east-1", market: str = "on-demand"
+) -> Path:
     """Make a portable copy of the verified CPU stage before allocating a GPU."""
     helper = cell.parent / "t29/prepare-flex-workshop-launch.py"
     source = (stage / "volume").read_text().strip()
@@ -248,7 +250,8 @@ def prepare_provider_selected_launch(cell: Path, stage: Path, *, region: str = "
         or {"Key": "Name", "Value": stage.name} not in volume["Tags"]
     ):
         raise ValueError("Expected the detached verified staging volume")
-    subprocess.run([sys.executable, str(helper), "--panel", str(cell)], check=True)
+    flag = "--panel-spot" if market == "spot" else "--panel"
+    subprocess.run([sys.executable, str(helper), flag, str(cell)], check=True)
     launch = cell / "gpu-aws-flex.sh"
     subprocess.run(["bash", "-n", str(launch)], check=True)
     snapshot = aws(
@@ -643,7 +646,9 @@ def run(ticket: Path):
             ):
                 raise ValueError("CPU staging is not reconciled")
             if job.get("placement") == "provider-selected":
-                script = prepare_provider_selected_launch(cell, stage, region=region)
+                script = prepare_provider_selected_launch(
+                    cell, stage, region=region, market=job.get("market", "spot")
+                )
                 if (
                     file_hash(root / "aws-compute-paused") != pause_hash
                     or (root / "stop-panel").exists()
