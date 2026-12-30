@@ -24,9 +24,41 @@ from dispatch_panel import (
 from selfplay_opsd.core import read_json
 from selfplay_opsd.storage import atomic_json, file_hash
 
+SPOT_OPTIONS = """ --instance-market-options '{"MarketType":"spot","SpotOptions":{"MaxPrice":"3.00","SpotInstanceType":"one-time","InstanceInterruptionBehavior":"terminate"}}'"""
+
 
 def aws(*args):
     return subprocess.check_output(["aws", *args], text=True, timeout=60).strip()
+
+
+def on_demand_panel_rate() -> float:
+    catalog = json.loads(
+        aws(
+            "pricing",
+            "get-products",
+            "--region",
+            "us-east-1",
+            "--service-code",
+            "AmazonEC2",
+            "--filters",
+            "Type=TERM_MATCH,Field=instanceType,Value=g6e.2xlarge",
+            "Type=TERM_MATCH,Field=location,Value=US East (N. Virginia)",
+            "Type=TERM_MATCH,Field=operatingSystem,Value=Linux",
+            "Type=TERM_MATCH,Field=tenancy,Value=Shared",
+            "Type=TERM_MATCH,Field=preInstalledSw,Value=NA",
+            "Type=TERM_MATCH,Field=capacitystatus,Value=Used",
+        )
+    )
+    rates = {
+        float(dimension["pricePerUnit"]["USD"])
+        for row in catalog["PriceList"]
+        if (product := json.loads(row))["product"]["attributes"]["operation"] == "RunInstances"
+        for term in product["terms"]["OnDemand"].values()
+        for dimension in term["priceDimensions"].values()
+    }
+    if len(rates) != 1 or not 0 < (rate := rates.pop()) <= 3:
+        raise ValueError("No bounded on-demand quote for the qualified L40S host")
+    return rate
 
 
 def once(text, pattern):
@@ -110,6 +142,16 @@ def validate_scripts(cell: Path, job: dict) -> None:
     launch = (cell / "gpu-aws.sh").read_text()
     execution = job["expected"]
     instance_type = job.get("instance_type", L40S_HOST_TYPES[0])
+    market = job.get("market", "spot")
+    if market == "on-demand":
+        valid_market = (
+            instance_type == L40S_HOST_TYPES[1]
+            and 0 < job.get("quoted_hourly_usd", 0) <= 3
+            and "--instance-market-options" not in launch
+            and launch.count(".Market==null") == 1
+        )
+    else:
+        valid_market = market == "spot" and SPOT_OPTIONS in launch
     workload = int(once(script, r"timeout -k 20s (\d+)m apptainer"))
     worker = minutes(once(script, r"--time=([\d:]+)"))
     partition = minutes(once(boot, r"MaxTime=([\d:]+)"))
@@ -121,7 +163,7 @@ def validate_scripts(cell: Path, job: dict) -> None:
         or once(launch, r"--instance-type (g6e\.[\w]+) ") != instance_type
         or once(cutoff, r'\.Type=="(g6e\.[\w]+)"') != instance_type
         or f"+ {deadline} * 60" not in settle
-        or 'MaxPrice":"3.00"' not in launch
+        or not valid_market
         or "permit-own-termination.sh" not in launch
         or "arm-fixed-cutoff.sh" not in launch
         or "all(.Disks[]; .Ebs.DeleteOnTermination)" not in launch
@@ -324,6 +366,14 @@ fi""",
             )
         )
     configure_instance_type(cell, job.get("instance_type", L40S_HOST_TYPES[0]))
+    if job.get("market") == "on-demand":
+        launch = cell / "gpu-aws.sh"
+        text = launch.read_text()
+        if text.count(SPOT_OPTIONS) != 1 or text.count('.Market=="spot"') != 1:
+            raise ValueError("Unexpected market in qualified L40S template")
+        launch.write_text(
+            text.replace(SPOT_OPTIONS, "").replace('.Market=="spot"', ".Market==null")
+        )
     for path in (
         run,
         stage,
@@ -376,6 +426,8 @@ def run(ticket: Path):
     account = aws("sts", "get-caller-identity", "--query", "Account", "--output", "text")
     if account != (root / "archive-auth-account").read_text().strip():
         raise ValueError("Unexpected account")
+    if job.get("market") == "on-demand" and on_demand_panel_rate() != job["quoted_hourly_usd"]:
+        raise ValueError("The on-demand quote changed before launch")
     if job.get("instance_type") == L40S_HOST_TYPES[1]:
         configure_smaller_host_zone(
             cell, job.get("availability_zone", "us-east-1d" if arm == "B" else "us-east-1a")
@@ -465,6 +517,8 @@ def run(ticket: Path):
             (instance,) = read_json(run_dir / "launch.json")["Instances"]
             if instance["Placement"]["AvailabilityZone"] != job["availability_zone"]:
                 raise ValueError("The observed zone differs from the reservation")
+            if instance.get("InstanceLifecycle", "on-demand") != job.get("market", "spot"):
+                raise ValueError("The observed market differs from the reservation")
         fetch_telemetry(run_dir)
         subprocess.run(
             [

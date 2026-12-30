@@ -394,6 +394,7 @@ def reserve(
     prefetch_model: bool = False,
     availability_zone: str | None = None,
     timing_reference: dict | None = None,
+    on_demand_rate: float | None = None,
 ) -> dict | None:
     if instance_type not in L40S_HOST_TYPES:
         raise ValueError("Unsupported L40S host type")
@@ -401,6 +402,8 @@ def reserve(
         instance_type != L40S_HOST_TYPES[1] or availability_zone not in SMALL_L40S_ZONES
     ):
         raise ValueError("Unsupported smaller-host zone")
+    if on_demand_rate is not None and (availability_zone is None or not 0 < on_demand_rate <= 3):
+        raise ValueError("On-demand panels require a reserved smaller-host zone and rate")
     if (
         minutes != 323
         or len(records) >= 80
@@ -454,6 +457,8 @@ def reserve(
         job["availability_zone"] = availability_zone
     if use_reference:
         job["timing_reference"] = timing_reference
+    if on_demand_rate is not None:
+        job.update(market="on-demand", quoted_hourly_usd=on_demand_rate)
     records.append(job)
     return job
 
@@ -515,6 +520,7 @@ def main() -> None:
     parser.add_argument("--remaining-usd", type=float)
     parser.add_argument("--prefetch-model", action="store_true")
     parser.add_argument("--reuse-completed-workshop-timing", action="store_true")
+    parser.add_argument("--on-demand-rate", type=float)
     parser.add_argument("--instance-type", choices=L40S_HOST_TYPES, default=L40S_HOST_TYPES[0])
     parser.add_argument("--availability-zone", choices=SMALL_L40S_ZONES)
     parser.add_argument(
@@ -612,6 +618,7 @@ def main() -> None:
             prefetch_model=args.prefetch_model,
             availability_zone=args.availability_zone,
             timing_reference=timing_reference,
+            on_demand_rate=args.on_demand_rate,
         )
         if job is None:
             print("No unreserved work")

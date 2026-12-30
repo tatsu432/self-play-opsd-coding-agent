@@ -76,10 +76,19 @@ def test_workshop_timing_reuses_only_compatible_verified_receipts(dispatcher, mo
         records, current, 50, instance_type="g6e.2xlarge", timing_reference=reference
     )
     third = dispatcher.reserve(
-        records, current, 50, instance_type="g6e.2xlarge", timing_reference=reference
+        records,
+        current,
+        50,
+        instance_type="g6e.2xlarge",
+        availability_zone="us-east-1d",
+        timing_reference=reference,
+        on_demand_rate=2.24208,
     )
     assert (second["start"], second["stop"], third["start"], third["stop"]) == (20, 44, 44, 68)
     assert second["timing_reference"] == reference
+    assert third["market"] == "on-demand" and third["quoted_hourly_usd"] == 2.24208
+    with pytest.raises(ValueError, match="reserved smaller-host zone and rate"):
+        dispatcher.reserve(records, current, 50, instance_type="g6e.2xlarge", on_demand_rate=3.01)
     older[1]["result"]["seconds"][0] = 499
     with pytest.raises(ValueError, match="verified receipt"):
         dispatcher.workshop_timing_reference(older, current)
@@ -997,8 +1006,9 @@ def test_workshop_scheduler_refills_across_verified_pairs(dispatcher, tmp_path, 
     }
 
 
+@pytest.mark.parametrize("on_demand_slots", [0, 4])
 def test_workshop_scheduler_refills_before_new_timing_slices_settle(
-    dispatcher, tmp_path, monkeypatch
+    dispatcher, tmp_path, monkeypatch, on_demand_slots
 ):
     import datetime as dt
     from collections import Counter
@@ -1037,7 +1047,11 @@ def test_workshop_scheduler_refills_before_new_timing_slices_settle(
 
     monkeypatch.setattr(continue_panel, "cutoff_instance", cutoff)
     monkeypatch.setattr(continue_panel, "smaller_host_qualified", lambda jobs: True)
-    monkeypatch.setattr(continue_panel, "remaining_spot_vcpus", lambda: 32)
+    monkeypatch.setattr(
+        continue_panel, "remaining_spot_vcpus", lambda: 0 if on_demand_slots else 32
+    )
+    monkeypatch.setattr(continue_panel, "remaining_panel_vcpus", lambda market: 32)
+    monkeypatch.setattr(continue_panel, "on_demand_panel_rate", lambda: 2.24208)
     monkeypatch.setattr(continue_panel, "staged_training_vcpus", lambda root: 0)
     monkeypatch.setattr(continue_panel, "headroom", lambda *args, **kwargs: 1500)
     sleep = continue_panel.time.sleep
@@ -1047,6 +1061,7 @@ def test_workshop_scheduler_refills_before_new_timing_slices_settle(
 
     def launch(command, *, check):
         assert check and "--reuse-completed-workshop-timing" in command
+        assert ("--on-demand-rate" in command) == bool(on_demand_slots)
         assert cutoff_checks == [None, "existing-ug"]
         with lock:
             submitted.append(command[4])
@@ -1060,5 +1075,6 @@ def test_workshop_scheduler_refills_before_new_timing_slices_settle(
         file_hash(pause),
         try_smaller_host=True,
         workshop_pairs=True,
+        on_demand_slots=on_demand_slots,
     )
     assert Counter(submitted) == {"B": 2, "UG": 2}

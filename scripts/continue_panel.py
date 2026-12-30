@@ -27,7 +27,7 @@ from dispatch_panel import (
     validate_rows,
 )
 from panel_accounting import accounting, launch_and_receipt, schedule_measurement
-from panel_aws import aws, fetch_telemetry
+from panel_aws import aws, fetch_telemetry, on_demand_panel_rate
 
 from selfplay_opsd.core import read_json
 from selfplay_opsd.storage import atomic_json, file_hash
@@ -407,15 +407,28 @@ def model_prefetch_helps(jobs: list) -> bool:
 
 
 def remaining_spot_vcpus() -> int:
+    return remaining_panel_vcpus("spot")
+
+
+def remaining_panel_vcpus(market: str) -> int:
+    on_demand = market == "on-demand"
     types = json.loads(
         aws(
             "ec2",
             "describe-instances",
             "--filters",
-            "Name=instance-lifecycle,Values=spot",
+            *(
+                ["Name=instance-type,Values=g*,vt*"]
+                if on_demand
+                else ["Name=instance-lifecycle,Values=spot"]
+            ),
             "Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down",
             "--query",
-            "Reservations[].Instances[].InstanceType",
+            (
+                "Reservations[].Instances[?InstanceLifecycle==null].InstanceType[]"
+                if on_demand
+                else "Reservations[].Instances[].InstanceType"
+            ),
             "--output",
             "json",
         )
@@ -428,7 +441,7 @@ def remaining_spot_vcpus() -> int:
                 "--service-code",
                 "ec2",
                 "--quota-code",
-                "L-3819A6DF",
+                "L-DB2E81BA" if on_demand else "L-3819A6DF",
                 "--query",
                 "Quota.Value",
                 "--output",
@@ -538,6 +551,7 @@ def run(
     first_pair_slots: int = 6,
     *,
     workshop_pairs: bool = False,
+    on_demand_slots: int = 0,
 ):
     ledger = root / "panel-dispatch.json"
     seeds = (2027, 2028, 2029) if workshop_pairs else (seed,)
@@ -549,6 +563,9 @@ def run(
         if job["expected"]["training_seed"] == 2026 and job["start"] == 0 and job["stop"] == 20
     } != set(ARMS):
         raise ValueError("Both timing reservations are required")
+    if on_demand_slots and (not workshop_pairs or not 1 <= on_demand_slots <= 6):
+        raise ValueError("On-demand capacity is scoped to the workshop pool")
+    on_demand_rate = on_demand_panel_rate() if on_demand_slots else None
 
     def allowed():
         return (
@@ -559,7 +576,7 @@ def run(
 
     maximum_slots = first_pair_slots if seeds == (2026,) else 6
     completed = set()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=maximum_slots) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=maximum_slots + on_demand_slots) as pool:
         workers = []
         while allowed():
             for worker in workers[:]:
@@ -669,19 +686,35 @@ def run(
             if smaller_ready and (timing or refill):
                 history = root / "panel-spot-capacity-history.json"
                 rejections = read_json(history) if history.is_file() else []
-                candidates = timing + refill * maximum_slots
-                jobs_to_submit = refill_panel_slots(
+                candidates = timing + refill * (maximum_slots + on_demand_slots)
+                spot_pending = [job for job in pending if job.get("market", "spot") == "spot"]
+                spot_jobs = refill_panel_slots(
                     candidates,
-                    pending,
+                    spot_pending,
                     spare_vcpus,
                     recent_capacity_rejections(jobs + rejections, dt.datetime.now(dt.UTC)),
                     maximum=maximum_slots,
                 )[: len(candidates)]
+                jobs_to_submit = [(target, host, zone, None) for target, host, zone in spot_jobs]
+                unassigned = candidates[len(spot_jobs) :]
+                if on_demand_slots and unassigned:
+                    on_demand_pending = [job for job in pending if job.get("market") == "on-demand"]
+                    on_demand_jobs = refill_panel_slots(
+                        unassigned,
+                        on_demand_pending,
+                        remaining_panel_vcpus("on-demand"),
+                        maximum=on_demand_slots,
+                    )[: len(unassigned)]
+                    jobs_to_submit.extend(
+                        (target, host, zone, on_demand_rate)
+                        for target, host, zone in on_demand_jobs
+                    )
             else:
                 jobs_to_submit = [
                     (
                         target,
                         L40S_HOST_TYPES[1] if target == trial_target else L40S_HOST_TYPES[0],
+                        None,
                         None,
                     )
                     for target in standard
@@ -691,9 +724,11 @@ def run(
                 raise ValueError("Panel allocation limit reached")
             jobs_to_submit = jobs_to_submit[: max(0, remaining_allocations)]
             required_vcpus = sum(
-                8 if host == L40S_HOST_TYPES[1] else 16 for _, host, _ in jobs_to_submit
+                8 if host == L40S_HOST_TYPES[1] else 16
+                for _, host, _, rate in jobs_to_submit
+                if rate is None
             )
-            if not jobs_to_submit or required_vcpus > spare_vcpus:
+            if not jobs_to_submit or required_vcpus > max(0, spare_vcpus):
                 time.sleep(60)
                 continue
             remaining = headroom(root, jobs, benchmarks, permit_active_panel=bool(pending))
@@ -708,7 +743,7 @@ def run(
                 use_prefetch=use_prefetch,
                 early_refill=early_refill,
             ):
-                target, host, zone = job
+                target, host, zone, rate = job
                 pair_seed, arm = target
                 if allowed():
                     subprocess.run(
@@ -731,6 +766,7 @@ def run(
                                 if target in early_refill
                                 else []
                             ),
+                            *(["--on-demand-rate", str(rate)] if rate is not None else []),
                             "--remaining-usd",
                             str(remaining),
                             "--runner",
@@ -772,6 +808,7 @@ if __name__ == "__main__":
     parser.add_argument("--try-smaller-host", action="store_true")
     parser.add_argument("--prefetch-model", action="store_true")
     parser.add_argument("--first-pair-slots", type=int, choices=(4, 5, 6), default=6)
+    parser.add_argument("--on-demand-slots", type=int, choices=range(7), default=0)
     args = parser.parse_args()
     os.umask(0o077)
     os.environ.update(AWS_PROFILE="selfplay-research", AWS_REGION="us-east-1", AWS_PAGER="")
@@ -787,4 +824,5 @@ if __name__ == "__main__":
             args.prefetch_model,
             args.first_pair_slots,
             workshop_pairs=args.workshop_pairs,
+            on_demand_slots=args.on_demand_slots,
         )
