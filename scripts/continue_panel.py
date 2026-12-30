@@ -199,7 +199,7 @@ def concurrent_training(root: Path) -> tuple[set[str], float]:
     return permitted, reserved_usd
 
 
-def active_panel_instances(root: Path, jobs: list) -> set[str]:
+def active_panel_instances(root: Path, jobs: list, region: str = "us-east-1") -> set[str]:
     permitted = set()
     for job in jobs:
         if "result" in job:
@@ -215,9 +215,13 @@ def active_panel_instances(root: Path, jobs: list) -> set[str]:
         cell = (root / f"panel-b{seed}-{arm}-i{job['start']:03d}").resolve()
         if cell.parent != root or not (cell / "t29-reserved").is_file():
             continue
-        permitted.update(
-            instance for instance in (cutoff_instance(cell), staging_instance(cell)) if instance
-        )
+        market_region = job.get("region", "us-east-1")
+        if market_region not in ("us-east-1", "us-east-2"):
+            raise ValueError("Unexpected panel allocation region")
+        if market_region == region and (instance := cutoff_instance(cell)):
+            permitted.add(instance)
+        if region == "us-east-1" and (stage := staging_instance(cell)):
+            permitted.add(stage)
     return permitted
 
 
@@ -290,7 +294,14 @@ def headroom(
         active_benchmarks += len(active_ids & allowed_ids)
     elif aws(*primary, "length(Reservations[].Instances[])", "--output", "text") != "0":
         raise ValueError("Outstanding EC2 allocations")
-    for region, permitted in secondary_benchmarks.items():
+    secondary_regions = set(secondary_benchmarks)
+    if permit_active_panel and any(job.get("region") == "us-east-2" for job in jobs):
+        secondary_regions.add("us-east-2")
+    for region in sorted(secondary_regions):
+        region_benchmarks = secondary_benchmarks.get(region, set())
+        permitted = region_benchmarks | (
+            active_panel_instances(root, jobs, region) if permit_active_panel else set()
+        )
         active_ids = set(
             aws(
                 *query,
@@ -304,7 +315,7 @@ def headroom(
         ) - {"None"}
         if not active_ids <= permitted:
             raise ValueError(f"Outstanding EC2 allocations in {region}")
-        active_benchmarks += len(active_ids)
+        active_benchmarks += len(active_ids & region_benchmarks)
     if active_benchmarks > 4:
         raise ValueError("Outstanding EC2 allocations exceed the benchmark limit")
     end = dt.datetime.now(dt.UTC).date() + dt.timedelta(days=1)
@@ -410,12 +421,14 @@ def remaining_spot_vcpus() -> int:
     return remaining_panel_vcpus("spot")
 
 
-def remaining_panel_vcpus(market: str) -> int:
+def remaining_panel_vcpus(market: str, *, region: str = "us-east-1") -> int:
     on_demand = market == "on-demand"
     types = json.loads(
         aws(
             "ec2",
             "describe-instances",
+            "--region",
+            region,
             "--filters",
             *(
                 ["Name=instance-type,Values=g*,vt*"]
@@ -438,6 +451,8 @@ def remaining_panel_vcpus(market: str) -> int:
             aws(
                 "service-quotas",
                 "get-service-quota",
+                "--region",
+                region,
                 "--service-code",
                 "ec2",
                 "--quota-code",
@@ -452,7 +467,14 @@ def remaining_panel_vcpus(market: str) -> int:
     if not types:
         return capacity
     details = json.loads(
-        aws("ec2", "describe-instance-types", "--instance-types", *sorted(set(types)))
+        aws(
+            "ec2",
+            "describe-instance-types",
+            "--region",
+            region,
+            "--instance-types",
+            *sorted(set(types)),
+        )
     )
     by_type = {
         row["InstanceType"]: row["VCpuInfo"]["DefaultVCpus"] for row in details["InstanceTypes"]

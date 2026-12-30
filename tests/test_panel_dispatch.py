@@ -697,6 +697,40 @@ def test_provider_selected_launch_verifies_a_portable_stage_before_gpu(
         panel_aws.prepare_provider_selected_launch(cell, stage)
 
 
+def test_panel_headroom_reconciles_the_region_of_each_scoped_instance(
+    dispatcher, tmp_path, monkeypatch
+):
+    import continue_panel
+
+    (tmp_path / "archive-auth-account").write_text("expected")
+    cell = tmp_path / "panel-b2027-B-i020"
+    cell.mkdir()
+    (cell / "t29-reserved").touch()
+    job = dict(
+        expected=dict(training_seed=2027, method="B"),
+        start=20,
+        stop=43,
+        max_usd=19.15,
+        region="us-east-2",
+    )
+    monkeypatch.setattr(continue_panel, "cutoff_instance", lambda _: "i-ohio")
+    monkeypatch.setattr(continue_panel, "staging_instance", lambda _: "i-virginia-stage")
+    active = {"us-east-1": "i-virginia-stage", "us-east-2": "i-ohio"}
+
+    def aws(command, *args):
+        if command == "sts":
+            return "expected"
+        if command == "ec2":
+            return active[args[args.index("--region") + 1]]
+        return json.dumps({"ResultsByTime": [{"Groups": []}]})
+
+    monkeypatch.setattr(continue_panel, "aws", aws)
+    assert continue_panel.headroom(tmp_path, [job], permit_active_panel=True) == 4480.85
+    active["us-east-2"] = "i-ohio i-unreserved"
+    with pytest.raises(ValueError, match="Outstanding EC2 allocations in us-east-2"):
+        continue_panel.headroom(tmp_path, [job], permit_active_panel=True)
+
+
 def test_scaling_uses_token_throughput_and_spot_vcpu_headroom(dispatcher, monkeypatch):
     import continue_panel
 
