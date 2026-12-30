@@ -87,6 +87,7 @@ def test_workshop_timing_reuses_only_compatible_verified_receipts(dispatcher, mo
     assert (second["start"], second["stop"], third["start"], third["stop"]) == (20, 44, 44, 68)
     assert second["timing_reference"] == reference
     assert third["market"] == "on-demand" and third["quoted_hourly_usd"] == 2.24208
+    assert third["placement"] == "provider-selected"
     with pytest.raises(ValueError, match="reserved smaller-host zone and rate"):
         dispatcher.reserve(records, current, 50, instance_type="g6e.2xlarge", on_demand_rate=3.01)
     older[1]["result"]["seconds"][0] = 499
@@ -640,6 +641,60 @@ vpc=$(jq -er '.Instances[0].VpcId' "$old")
     for entry in ("stage-aws.sh", "gpu-aws.sh"):
         assert 'jq -er .SubnetId "$p/target-subnet.json"' in (cell / entry).read_text()
     assert '.AvailabilityZone=="us-east-1d"' in (cell / "gpu-aws.sh").read_text()
+
+
+def test_provider_selected_launch_verifies_a_portable_stage_before_gpu(
+    dispatcher, tmp_path, monkeypatch
+):
+    import panel_aws
+
+    cell = tmp_path / "panel"
+    stage = cell / "stage"
+    stage.mkdir(parents=True)
+    (stage / "volume").write_text("vol-original\n")
+    volume = dict(
+        VolumeId="vol-original",
+        State="available",
+        Encrypted=True,
+        Size=35,
+        Attachments=[],
+        Tags=[{"Key": "Name", "Value": stage.name}],
+    )
+    snapshot = dict(
+        SnapshotId="snap-prepared",
+        VolumeId="vol-original",
+        State="completed",
+        Encrypted=True,
+        VolumeSize=35,
+    )
+    calls = []
+
+    def aws(*args):
+        calls.append(args[1])
+        if args[1] == "describe-volumes":
+            return json.dumps(volume)
+        if args[1] == "create-snapshot":
+            return snapshot["SnapshotId"]
+        return json.dumps(snapshot)
+
+    def shell(command, **kwargs):
+        calls.append(command[1])
+
+    monkeypatch.setattr(panel_aws, "aws", aws)
+    monkeypatch.setattr(panel_aws.subprocess, "run", shell)
+    assert panel_aws.prepare_provider_selected_launch(cell, stage).name == "gpu-aws-flex.sh"
+    assert calls == [
+        "describe-volumes",
+        str(tmp_path / "t29/prepare-flex-workshop-launch.py"),
+        "-n",
+        "create-snapshot",
+        "ec2",
+        "describe-snapshots",
+    ]
+    assert json.loads((cell / "placement-snapshot-verified.json").read_text()) == snapshot
+    snapshot["Encrypted"] = False
+    with pytest.raises(ValueError, match="Unexpected portable staging snapshot"):
+        panel_aws.prepare_provider_selected_launch(cell, stage)
 
 
 def test_scaling_uses_token_throughput_and_spot_vcpu_headroom(dispatcher, monkeypatch):

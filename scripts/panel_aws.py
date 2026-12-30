@@ -231,6 +231,60 @@ def fetch_telemetry(run_dir: Path):
         raise ValueError("Progress diverged from terminal evidence")
 
 
+def prepare_provider_selected_launch(cell: Path, stage: Path) -> Path:
+    """Make a portable copy of the verified CPU stage before allocating a GPU."""
+    helper = cell.parent / "t29/prepare-flex-workshop-launch.py"
+    source = (stage / "volume").read_text().strip()
+    volume = json.loads(
+        aws("ec2", "describe-volumes", "--volume-ids", source, "--query", "Volumes[0]")
+    )
+    if (
+        volume["VolumeId"] != source
+        or not volume["Encrypted"]
+        or volume["State"] != "available"
+        or volume["Size"] != 35
+        or volume["Attachments"]
+        or {"Key": "Name", "Value": stage.name} not in volume["Tags"]
+    ):
+        raise ValueError("Expected the detached verified staging volume")
+    subprocess.run([sys.executable, str(helper), "--panel", str(cell)], check=True)
+    launch = cell / "gpu-aws-flex.sh"
+    subprocess.run(["bash", "-n", str(launch)], check=True)
+    snapshot = aws(
+        "ec2",
+        "create-snapshot",
+        "--volume-id",
+        source,
+        "--description",
+        f"Frozen panel input for {cell.name}",
+        "--tag-specifications",
+        f"ResourceType=snapshot,Tags=[{{Key=Project,Value=repair-selfplay}},{{Key=Name,Value={cell.name}-flex-placement}}]",
+        "--query",
+        "SnapshotId",
+        "--output",
+        "text",
+    )
+    (cell / "placement-snapshot").write_text(snapshot + "\n")
+    subprocess.run(
+        ["aws", "ec2", "wait", "snapshot-completed", "--snapshot-ids", snapshot],
+        check=True,
+        timeout=1800,
+    )
+    receipt = json.loads(
+        aws("ec2", "describe-snapshots", "--snapshot-ids", snapshot, "--query", "Snapshots[0]")
+    )
+    if (
+        receipt["SnapshotId"],
+        receipt["VolumeId"],
+        receipt["State"],
+        receipt["Encrypted"],
+        receipt["VolumeSize"],
+    ) != (snapshot, source, "completed", True, 35):
+        raise ValueError("Unexpected portable staging snapshot")
+    atomic_json(cell / "placement-snapshot-verified.json", receipt)
+    return launch
+
+
 def configure_staging_receipt_acknowledgment(cell: Path) -> None:
     """Keep the CPU instance available until its staged receipt is read."""
     boot = cell / "stage-template-boot.sh"
@@ -489,6 +543,7 @@ def run(ticket: Path):
     (cell / "dispatch-claim").mkdir()
     pause_hash = file_hash(root / "aws-compute-paused")
     for phase in ("stage", "gpu"):
+        script = cell / f"{phase}-aws.sh"
         if phase == "gpu":
             if (
                 file_hash(root / "aws-compute-paused") != pause_hash
@@ -501,10 +556,15 @@ def run(ticket: Path):
                 or not (stage / "staged-receipt").stat().st_size
             ):
                 raise ValueError("CPU staging is not reconciled")
+            if job.get("placement") == "provider-selected":
+                script = prepare_provider_selected_launch(cell, stage)
+                if (
+                    file_hash(root / "aws-compute-paused") != pause_hash
+                    or (root / "stop-panel").exists()
+                ):
+                    raise ValueError("Dispatch stopped after copying the verified stage")
         with (cell / f"{phase}-live.log").open("x") as log:
-            result = subprocess.run(
-                ["bash", str(cell / f"{phase}-aws.sh")], stdout=log, stderr=subprocess.STDOUT
-            )
+            result = subprocess.run(["bash", str(script)], stdout=log, stderr=subprocess.STDOUT)
         if phase == "stage":
             result.check_returncode()
     run_dir = cell / (cell / "gpu-prepared").read_text().strip()
@@ -515,7 +575,10 @@ def run(ticket: Path):
             raise ValueError("The observed host differs from the reserved L40S type")
         if job.get("availability_zone"):
             (instance,) = read_json(run_dir / "launch.json")["Instances"]
-            if instance["Placement"]["AvailabilityZone"] != job["availability_zone"]:
+            if (
+                job.get("placement") != "provider-selected"
+                and instance["Placement"]["AvailabilityZone"] != job["availability_zone"]
+            ):
                 raise ValueError("The observed zone differs from the reservation")
             if instance.get("InstanceLifecycle", "on-demand") != job.get("market", "spot"):
                 raise ValueError("The observed market differs from the reservation")

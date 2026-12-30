@@ -458,7 +458,9 @@ def reserve(
     if use_reference:
         job["timing_reference"] = timing_reference
     if on_demand_rate is not None:
-        job.update(market="on-demand", quoted_hourly_usd=on_demand_rate)
+        job.update(
+            market="on-demand", quoted_hourly_usd=on_demand_rate, placement="provider-selected"
+        )
     records.append(job)
     return job
 
